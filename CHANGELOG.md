@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Remove the keywords from the title page
+
+Issues: #7
+
+- Removed: the keywords from the title page. The PDF metadata still has them.
+
 ### 2026-10-11: Build only in the release workflow
 
 Issues: none (requests of the author in a chat with the agent)
