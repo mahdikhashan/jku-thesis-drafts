@@ -156,3 +156,32 @@
 \renewcommand{\floatpagefraction}{0.75}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
+
+% Link boxes of the contents and of the two lists (issue #28). XeTeX makes each link box from the full
+% height and depth of the font. That box is taller than the distance between two lines, so the boxes of
+% neighbor entries overlap, and the box edges touch the first and the last letter. Thus each entry gets
+% a link box with its own size: the text width plus \tocboxpadx at each side, and the height of "h" and
+% the depth of "g" plus \tocboxpady. thesis.tex sets the border and its color with \hypersetup.
+\newlength{\tocboxpadx}
+\setlength{\tocboxpadx}{2pt}
+\newlength{\tocboxpady}
+\setlength{\tocboxpady}{1.4pt}
+\makeatletter
+\protected\def\Hy@toclinkstart#1\Hy@toclinkend{%
+  \leavevmode
+  \sbox\z@{#1}%
+  \begingroup
+    \protected@edef\Hy@testname{\Hy@tocdestname}%
+    \Hy@pstringdef\Hy@testname{\expandafter\HyperDestNameFilter\expandafter{\Hy@testname}}%
+    \@tempdima=\dimexpr\wd\z@+2\tocboxpadx\relax
+    \@tempdimb=\dimexpr\fontcharht\font`h+\tocboxpady\relax
+    \@tempdimc=\dimexpr\fontchardp\font`g+\tocboxpady\relax
+    \kern-\tocboxpadx
+    \special{pdf:ann width \the\@tempdima\space height \the\@tempdimb\space depth \the\@tempdimc\space
+      <</Type/Annot/Subtype/Link\Hy@setpdfborder/C[\@linkbordercolor]%
+        /A<</S/GoTo/D(\Hy@testname)>>>>}%
+    \kern\tocboxpadx
+  \endgroup
+  \box\z@
+  \kern\tocboxpadx}
+\makeatother
