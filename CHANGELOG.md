@@ -29,7 +29,7 @@ An agent does only step 2. Steps 1, 3 and 4 belong to the author.
 When the author gives you several issues, rank them in this order:
 
 1. Wrong facts, wrong numbers and build errors.
-2. Missing data on the title page or in the front matter, for example the supervisor, the study program, the institute or the Kurzfassung.
+2. Missing data on the title page or in the front matter, for example the supervisor, the study program or the institute.
 3. Text: new or rewritten sections, captions and tables.
 4. Figures and plots.
 5. Layout and style.
@@ -98,6 +98,11 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Remove the Kurzfassung page
+
+Issues: #4
+
+- Removed: the page for the German abstract (Kurzfassung) after the abstract.
 ### 2026-10-11: Add the supervisors to the title page
 
 Issues: #2
