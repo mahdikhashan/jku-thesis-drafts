@@ -37,7 +37,6 @@ The front matter and the appendices are not part of the 50 pages.
 
 - Title page
 - Abstract (one page, with the main numbers)
-- Declaration of the use of AI tools (see appendix G)
 - Table of contents, list of figures, list of tables
 - List of abbreviations: GLA, SWA, AWA, RoPE, LoRA, MSE, KL, XAI, SE, TV
 
@@ -185,7 +184,6 @@ The front matter and the appendices are not part of the 50 pages.
 | D. All runs and scores | One table with every run, its loss and its scores | [Docs index](https://github.com/mahdikhashan/lolcats/blob/main/docs/README.md#experiments), [document 18](https://github.com/mahdikhashan/lolcats/blob/main/docs/18-gap-timeline.md) |
 | E. MMLU for each subject | The score of each subject for the teacher and the models | [Document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md), appendix, [MMLU summary](https://github.com/mahdikhashan/lolcats/blob/main/docs/experiments/window-rope/mmlu_full_summary.md) |
 | F. How to reproduce the results | The commands for training, evaluation and XAI | [Document 10](https://github.com/mahdikhashan/lolcats/blob/main/docs/10-open-issues-and-next-steps.md), [scripts](https://github.com/mahdikhashan/lolcats/blob/main/scripts/README.md) |
-| G. Use of AI tools | Claude Code wrote the pull requests with the author. Some documents keep ChatGPT answers without changes. | [Docs index](https://github.com/mahdikhashan/lolcats/blob/main/docs/README.md), [evaluation](https://github.com/mahdikhashan/lolcats/blob/main/docs/evaluation.md), [document 17](https://github.com/mahdikhashan/lolcats/blob/main/docs/17-reproduction-studies.md), [document 22](https://github.com/mahdikhashan/lolcats/blob/main/docs/22-mmlu-xai-methods.md) |
 
 ## Figures and tables
 

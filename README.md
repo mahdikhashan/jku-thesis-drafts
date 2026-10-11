@@ -4,7 +4,7 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 | File | Contents |
 |---|---|
-| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 51 pages of main text, front matter and appendices A–G |
+| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 51 pages of main text, front matter and appendices A–F |
 | [`CHANGELOG.md`](CHANGELOG.md) | The guideline for agents and the list of changes |
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
 | [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data, the data of the MMLU appendix and the lint tool |
