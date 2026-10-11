@@ -48,6 +48,13 @@
   ItalicFont=*-BlackItalic, BoldItalicFont=*-BlackItalic, Ligatures=TeX]
 \setkomafont{title}{\sftitlefamily\fontsize{28pt}{32.2pt}\selectfont}
 
+% Wording of the title page as on the JKU title pages: "Master Thesis" and "to obtain the academic degree of"
+% (the template has "Master's Thesis" and "to confer the academic degree of")
+\makeatletter
+\defcaptionname{english,USenglish,american,UKenglish,british,canadian,australian,newzealand}{\jkureport@mastersthesisname}{Master Thesis}
+\defcaptionname{english,USenglish,american,UKenglish,british,canadian,australian,newzealand}{\jkureport@conferdegreename}{to obtain the academic degree of}
+\makeatother
+
 % Short notation
 % Transpose: Fira Math has no glyph U+22A4 in superscripts, so \top gives a sans-serif T
 \AtBeginDocument{\renewcommand{\top}{\mathsf{T}}}
