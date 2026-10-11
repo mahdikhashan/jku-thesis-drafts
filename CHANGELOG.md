@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Match the wording of the JKU title page
+
+Issues: none (a request of the author in a chat with the agent)
+
+- Changed: the title page says `Master Thesis` and `to obtain the academic degree of`, as on the JKU title page from issue #9.
+- Changed: the title page names the study program: Artificial Intelligence.
+
 ### 2026-10-11: Make the title on the title page heavier
 
 Issues: #9
