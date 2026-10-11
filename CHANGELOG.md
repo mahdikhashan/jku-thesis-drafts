@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Remove the declarations of AI use
+
+Issues: #3
+
+- Removed: the front-matter page "Declaration of the Use of AI Tools" and appendix G "Use of AI Tools". The appendices are now A to F.
+- Removed: both items from `outline.md`.
+
 ### 2026-10-11: Build only in the release workflow
 
 Issues: none (requests of the author in a chat with the agent)
