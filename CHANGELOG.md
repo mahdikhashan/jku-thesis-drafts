@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Add the supervisors to the title page
+
+Issues: #2
+
+- Changed: the title page names the thesis supervisor, Günter Klambauer, and the assistant thesis supervisor, Pieter-Jan Hoedt.
+
 ### 2026-10-11: Build only in the release workflow
 
 Issues: none (requests of the author in a chat with the agent)
