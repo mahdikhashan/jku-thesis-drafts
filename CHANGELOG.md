@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Remove section F.4 from the thesis
+
+Issues: #21
+
+- Removed: section F.4 "This document" of appendix F.
+
 ### 2026-10-11: Use the Latin Modern fonts of the reference theses
 
 Issues: #20
