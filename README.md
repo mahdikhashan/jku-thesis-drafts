@@ -8,13 +8,13 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 | [`CHANGELOG.md`](CHANGELOG.md) | The guideline for agents and the list of changes |
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
 | [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data, the data of the MMLU appendix and the lint tool |
-| [`.github/`](.github/) | The CI and release workflows |
+| [`.github/`](.github/) | The release workflow |
 | [`.claude/skills/asd-ste100/`](.claude/skills/asd-ste100/) | The ASD-STE100 skill with the linter that `make lint` uses (copy from `mahdikhashan/lolcats`, MIT license) |
 
 ## Pipeline
 
 1. The author writes a detailed issue for each change.
-2. An agent fixes the issue and opens a pull request. The CI builds and checks the thesis.
+2. An agent fixes the issue, runs the checks and opens a pull request. No workflow runs on pull requests or merges.
 3. The author merges the pull request.
 4. The author starts the workflow "Release thesis" by hand. It publishes the PDF with the revision date, for example "October 11, 2026".
 

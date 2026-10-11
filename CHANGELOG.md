@@ -60,19 +60,20 @@ make lint       # the text must have 0 violations
 
 Then look at the pages that you changed in `src/thesis.pdf`. Check the place of each figure and table.
 
-The CI workflow runs the same checks for each pull request. It keeps the PDF of each run as an artifact for 14 days. If the CI fails, fix the cause and push again.
+No workflow runs on pull requests or merges. Only the release workflow builds the PDF, and it runs the same checks. A failed check stops the release. Thus run the checks yourself before you push, and write their results in the pull request.
 
 ### The pull request
 
 - The title describes the change in a few words.
 - The body has `Closes #N` for each issue, a list of the changes, the results of the checks and the open questions for the author.
-- The author reviews the pull request when the CI passes.
+- The author reviews the pull request.
 
 ### The release (step 4)
 
 - The author starts it on GitHub: Actions, then "Release thesis", then "Run workflow" on the branch `main`.
 - The revision is the date of the run in Linz. The PDF shows it in the watermark, for example "Revision October 11, 2026". The PDF metadata has the same text. The title page shows the month and the year.
 - The tag is `rev-2026-10-11` and the file is `thesis-rev-2026-10-11.pdf`. A second release on the same day gets "(2)" in the PDF and `.2` in the tag.
+- The workflow runs `make lint`, `make` and `make check`. If one of them fails, the workflow publishes nothing.
 - The release notes list the entries of this file that are new since the previous release.
 - The latest PDF is always at [releases/latest](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest).
 
@@ -97,11 +98,12 @@ Issues: #4
 
 ## Entries
 
-### 2026-10-11: Fix the CI build on GitHub
+### 2026-10-11: Build only in the release workflow
 
-Issues: none (a request of the author in a chat with the agent)
+Issues: none (requests of the author in a chat with the agent)
 
-- Fixed: the CI build stopped with "Font pzdr not loadable". hyperref loads this font under XeLaTeX. `src/tools/install-deps.sh` now also installs `texlive-fonts-recommended`, the package of this font.
+- Removed: the CI workflow. No workflow runs on pull requests or merges. Only the release workflow builds the PDF.
+- Fixed: the build on GitHub stopped with "Font pzdr not loadable". hyperref loads this font under XeLaTeX. `src/tools/install-deps.sh` now also installs `texlive-fonts-recommended`, the package of this font.
 
 ### 2026-10-11: Build pipeline, CI and releases
 

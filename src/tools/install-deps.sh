@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the packages that build and check the thesis (Debian or Ubuntu).
-# The CI and release workflows use this script. Agents can use it in a new container.
+# The release workflow uses this script. Agents can use it in a new container.
 # Usage: sudo bash src/tools/install-deps.sh   (as root: bash src/tools/install-deps.sh)
 set -euo pipefail
 
