@@ -41,6 +41,13 @@
 \newtcolorbox{finding}[1][]{enhanced,colback=jkuGrey!10,opacityback=1.0,colframe=jkuDarkGrey,boxrule=0pt,leftrule=2.5pt,arc=0pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small,before skip=8pt,after skip=8pt,#1}
 
+% Title on the title page: Public Sans Black, as on the JKU title pages. The template uses ExtraBold.
+% A family with Black as its upright face, because the title page sets the subtitle font after the
+% title font, and a \bfseries in the title font would make the subtitle lines bold too.
+\newfontfamily\sftitlefamily{PublicSans}[NFSSFamily=sftitle, UprightFont=*-Black, BoldFont=*-Black,
+  ItalicFont=*-BlackItalic, BoldItalicFont=*-BlackItalic, Ligatures=TeX]
+\setkomafont{title}{\sftitlefamily\fontsize{28pt}{32.2pt}\selectfont}
+
 % Short notation
 % Transpose: Fira Math has no glyph U+22A4 in superscripts, so \top gives a sans-serif T
 \AtBeginDocument{\renewcommand{\top}{\mathsf{T}}}

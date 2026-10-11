@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Make the title on the title page heavier
+
+Issues: #9
+
+- Changed: the title on the title page uses Public Sans Black instead of ExtraBold. Its weight now matches the JKU title page in the issue.
+
 ### 2026-10-11: Fix the README status and the changelog layout
 
 Issues: none (found after the merges of #13 and #14)
