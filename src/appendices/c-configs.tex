@@ -35,7 +35,7 @@ LoLCATs control & \nolinkurl{distill_llama3_1_1b_lk_smd_wtk64_fd64_w01} & \nolin
 The distill configs start with \code{distill_alpaca_clean_xent0_mse1000}. The table writes this part as \code{...} too. The model config of the LoLCATs control sets the window to 128 and the feature dimension to 128, although its name says 64.
 
 The main settings of the model config of \code{window_rope}:
-\begin{verbatim}
+\begin{lstlisting}[language=yaml]
 attention:
   attention_type: lolcats_llama_lizard_v2
   feature_dim: 128
@@ -45,4 +45,4 @@ attention:
   alpha_init: 1.0
   window_rope: true
   softmax_attentions: []
-\end{verbatim}
+\end{lstlisting}

@@ -108,6 +108,30 @@
 \renewcommand{\jkureport@verbfamily}{\ttfamily}
 \makeatother
 
+% Code blocks: a box with a background, a thin border and line numbers, as in the reference listings
+% of the author. Keywords in a rust color, comments in gray. The colors come from the reference images.
+\usepackage{listings}
+\definecolor{codebg}{HTML}{ECE5E9}
+\definecolor{codeframe}{HTML}{302F2F}
+\definecolor{codekeyword}{HTML}{C16340}
+\definecolor{codecomment}{HTML}{7C7C7C}
+\definecolor{codenumber}{HTML}{808080}
+\lstdefinelanguage{yaml}{keywords={true,false,null}, sensitive=true, comment=[l]{\#}, morestring=[b]"}
+% Shell commands: only real keywords of these commands (the bash language of listings also colors
+% words such as "in" and "env" inside placeholders and names)
+\lstdefinelanguage{shell}{keywords={export}, sensitive=true, alsoletter={-}, comment=[l]{\#}, morestring=[b]"}
+\lstset{
+  basicstyle=\fontsize{9pt}{11pt}\ttfamily,
+  backgroundcolor=\color{codebg},
+  frame=single, framerule=0.4pt, rulecolor=\color{codeframe},
+  numbers=left, numberstyle=\fontsize{6pt}{7pt}\ttfamily\color{codenumber}, numbersep=0.8em,
+  xleftmargin=2.4em, framexleftmargin=2.4em, xrightmargin=0.4em, framexrightmargin=0.4em,
+  framextopmargin=2pt, framexbottommargin=2pt,
+  keywordstyle=\color{codekeyword}, commentstyle=\color{codecomment}, stringstyle={},
+  showstringspaces=false, breaklines=true, columns=fullflexible, keepspaces=true,
+  aboveskip=0.8\baselineskip, belowskip=0.8\baselineskip,
+}
+
 % Short notation
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\vq}{\mathbf{q}}

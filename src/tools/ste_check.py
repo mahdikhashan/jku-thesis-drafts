@@ -19,7 +19,8 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent.parent
 LINT = HERE.parent / '.claude' / 'skills' / 'asd-ste100' / 'scripts' / 'ste-lint.py'
 DROP_ENVS = ('tabular', 'tabularx', 'longtable', 'equation', 'equation*', 'align', 'align*',
-             'tikzpicture', 'displaymath', 'gather', 'gather*', 'multline', 'verbatim')
+             'tikzpicture', 'displaymath', 'gather', 'gather*', 'multline', 'verbatim',
+             'lstlisting')
 
 
 def strip_env(text, env):
