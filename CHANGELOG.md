@@ -97,6 +97,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Fix the CI build on GitHub
+
+Issues: none (a request of the author in a chat with the agent)
+
+- Fixed: the CI build stopped with "Font pzdr not loadable". hyperref loads this font under XeLaTeX. `src/tools/install-deps.sh` now also installs `texlive-fonts-recommended`, the package of this font.
+
 ### 2026-10-11: Build pipeline, CI and releases
 
 Issues: none (a request of the author in a chat with the agent)
