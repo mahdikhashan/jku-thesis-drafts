@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Use the Latin Modern fonts of the reference theses
+
+Issues: #20
+
+- Changed: the text and the headings use Latin Modern Sans, and the code uses Latin Modern Mono. The formulas use Latin Modern Math with italic letters. This matches the reference pages of the issue.
+- Changed: the plots use Latin Modern Sans and Computer Modern for their formulas.
+- Unchanged: the title and the JKU name on the title page keep the Public Sans of the template.
+
 ### 2026-10-11: Add the DVR number to the title page
 
 Issues: #19

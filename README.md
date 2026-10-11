@@ -26,9 +26,10 @@ The thesis uses the [JKU LaTeX thesis template](https://github.com/michaelroland
 
 - `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/` are copies of the template files without changes.
 - The template files are under the Mozilla Public License 2.0 ([`src/JKU-TEMPLATE-LICENSE.txt`](src/JKU-TEMPLATE-LICENSE.txt)).
-- The fonts are Merriweather, Public Sans and Inconsolata. Each font has its license file in `src/fonts/`.
+- The text, the headings, the code and the formulas use Latin Modern from TeX Live: Sans, Mono, Roman (text in formulas) and Math. These are the fonts of the JKU theses that the author gave as references.
+- The title and the JKU name on the title page use Public Sans from the template. The template fonts are in `src/fonts/`, each with its license file.
 - The thesis uses the gray JKU color scheme of the template. The template option `TNF` gives the blue color scheme of the Faculty of Engineering and Natural Sciences.
-- The plots use the colors and the sans font of the template.
+- The plots use the colors of the template and Latin Modern Sans.
 
 ## Build
 
