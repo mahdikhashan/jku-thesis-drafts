@@ -105,6 +105,12 @@ Issues: #3
 - Removed: the front-matter page "Declaration of the Use of AI Tools" and appendix G "Use of AI Tools". The appendices are now A to F.
 - Removed: both items from `outline.md`.
 
+### 2026-10-11: Name the institute on the title page
+
+Issues: #5
+
+- Changed: the title page names the institute: Institute for Machine Learning.
+
 ### 2026-10-11: Build only in the release workflow
 
 Issues: none (requests of the author in a chat with the agent)
