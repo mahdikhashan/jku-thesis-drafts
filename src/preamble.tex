@@ -82,9 +82,33 @@
 }
 \makeatother
 
+% Fonts of the text, the headings and the formulas: Latin Modern (the Computer Modern fonts of TeX), as in
+% the JKU theses that the author gave as references. Latin Modern Sans for the text and the headings, Latin
+% Modern Mono for code and Latin Modern Math for the formulas. The title and the JKU name in the imprint keep
+% the Public Sans of the template (\sftitlefamily and \sfblackfamily).
+% The template sets default features for its own font files (path ./fonts, extension .ttf), so reset them first.
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf, ItalicFont=lmsans10-oblique.otf,
+  BoldItalicFont=lmsans10-boldoblique.otf]
+\setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf, ItalicFont=lmsans10-oblique.otf,
+  BoldItalicFont=lmsans10-boldoblique.otf]
+\setmonofont{lmmono10-regular.otf}[BoldFont=lmmonolt10-bold.otf, ItalicFont=lmmono10-italic.otf,
+  BoldItalicFont=lmmonolt10-boldoblique.otf]
+% The template loads euler-math, which sets upright math letters. TeX style: italic Latin letters.
+\unimathsetup{math-style=TeX, bold-style=TeX}
+\setmathfont{latinmodern-math.otf}
+% Text in formulas (\mathrm, \exp, ...): Latin Modern Roman, as in the classic TeX look of the references.
+\setmathrm{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf, ItalicFont=lmroman10-italic.otf,
+  BoldItalicFont=lmroman10-bolditalic.otf]
+\setmathsf{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf, ItalicFont=lmsans10-oblique.otf,
+  BoldItalicFont=lmsans10-boldoblique.otf]
+\setmathtt{lmmono10-regular.otf}
+% Verbatim blocks: Latin Modern Mono too (the template uses its condensed Inconsolata)
+\makeatletter
+\renewcommand{\jkureport@verbfamily}{\ttfamily}
+\makeatother
+
 % Short notation
-% Transpose: Fira Math has no glyph U+22A4 in superscripts, so \top gives a sans-serif T
-\AtBeginDocument{\renewcommand{\top}{\mathsf{T}}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\vq}{\mathbf{q}}
 \newcommand{\vk}{\mathbf{k}}
