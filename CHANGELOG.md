@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Fix the README status and the changelog layout
+
+Issues: none (found after the merges of #13 and #14)
+
+- Fixed: the README no longer calls the Kurzfassung a placeholder. The merge of #13 kept the older README line.
+- Fixed: blank lines before three changelog headings. The conflict resolutions of the merges removed them.
+
 ### 2026-10-11: Remove the declarations of AI use
 
 Issues: #3
