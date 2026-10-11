@@ -1,0 +1,48 @@
+# Builds and checks the thesis for each pull request and each push to main.
+# The PDF of each run is an artifact of the run, for 14 days.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, check and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set the revision
+        id: rev
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          day=$(TZ=Europe/Vienna date +%F)
+          text=$(TZ=Europe/Vienna LC_ALL=C date '+%B %-d, %Y')
+          {
+            echo "date=$day"
+            echo "text=$text, CI build ${SHA::7}"
+            echo "short=${SHA::7}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/build-thesis
+        with:
+          revision: ${{ steps.rev.outputs.text }}
+          revision-date: ${{ steps.rev.outputs.date }}
+
+      - name: Upload the PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: thesis-ci-${{ steps.rev.outputs.short }}
+          path: src/thesis.pdf
+          retention-days: 14

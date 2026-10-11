@@ -4,10 +4,21 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 | File | Contents |
 |---|---|
-| [`thesis.pdf`](thesis.pdf) | The first full draft: 51 pages of main text, front matter and appendices A–G |
+| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 51 pages of main text, front matter and appendices A–G |
+| [`CHANGELOG.md`](CHANGELOG.md) | The guideline for agents and the list of changes |
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
 | [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data, the data of the MMLU appendix and the lint tool |
+| [`.github/`](.github/) | The CI and release workflows |
 | [`.claude/skills/asd-ste100/`](.claude/skills/asd-ste100/) | The ASD-STE100 skill with the linter that `make lint` uses (copy from `mahdikhashan/lolcats`, MIT license) |
+
+## Pipeline
+
+1. The author writes a detailed issue for each change.
+2. An agent fixes the issue and opens a pull request. The CI builds and checks the thesis.
+3. The author merges the pull request.
+4. The author starts the workflow "Release thesis" by hand. It publishes the PDF with the revision date, for example "October 11, 2026".
+
+[`CHANGELOG.md`](CHANGELOG.md) gives the details and the rules for agents.
 
 ## Layout
 
@@ -21,15 +32,18 @@ The thesis uses the [JKU LaTeX thesis template](https://github.com/michaelroland
 
 ## Build
 
-The build needs TeX Live with XeLaTeX, biber and `latexmk`. On Debian or Ubuntu, install these packages: `texlive-xetex`, `texlive-latex-extra`, `texlive-fonts-extra`, `texlive-bibtex-extra`, `texlive-lang-german`, `texlive-plain-generic` and `biber`. The plots need Python 3 with matplotlib and numpy.
+The build needs TeX Live with XeLaTeX, biber and `latexmk`. On Debian or Ubuntu, `sudo bash src/tools/install-deps.sh` installs them. The plots need Python 3 with matplotlib and numpy.
 
 ```bash
 cd src
 make figures PLOTPY=python3        # draws the new plots into figures/
 python3 tools/make_mmlu_table.py   # writes appendix E from data/mmlu_per_subject.csv
 make                               # builds thesis.pdf and copies it to the repository root
+make check                         # checks the LaTeX log
 make lint                          # checks the prose with the ASD-STE100 linter
 ```
+
+The revision in the PDF is the date of the build. To set it, use for example `make REVISION="October 11, 2026" REVISION_DATE=2026-10-11`.
 
 ## Sources
 

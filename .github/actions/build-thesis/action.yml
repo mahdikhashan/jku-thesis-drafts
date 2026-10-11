@@ -1,0 +1,32 @@
+name: Build the thesis
+description: Lint the text, install TeX Live, build src/thesis.pdf with a revision and check the LaTeX log.
+
+inputs:
+  revision:
+    description: Revision text in the PDF, for example "October 11, 2026".
+    required: true
+  revision-date:
+    description: Revision date as YYYY-MM-DD. It sets the date on the title page.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Lint the text (ASD-STE100)
+      shell: bash
+      run: make -C src lint
+
+    - name: Install TeX Live
+      shell: bash
+      run: sudo bash src/tools/install-deps.sh
+
+    - name: Build the PDF
+      shell: bash
+      env:
+        REVISION: ${{ inputs.revision }}
+        REVISION_DATE: ${{ inputs.revision-date }}
+      run: make -C src thesis.pdf
+
+    - name: Check the LaTeX log
+      shell: bash
+      run: make -C src check

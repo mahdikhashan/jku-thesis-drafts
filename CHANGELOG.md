@@ -1,0 +1,117 @@
+# Changelog and guideline for agents
+
+This file has two parts:
+
+1. **Guideline for agents.** The rules for AI agents that change this repository. People can use the same rules.
+2. **Entries.** One entry for each merged change, with the newest entry at the top.
+
+## Guideline for agents
+
+### The pipeline
+
+| Step | Who | What |
+|---|---|---|
+| 1 | The author | Writes a detailed issue for each change. |
+| 2 | An agent | Fixes the issue on a new branch and opens a pull request. |
+| 3 | The author | Reviews and merges the pull request. |
+| 4 | The author | Starts the workflow "Release thesis" by hand. The workflow builds the PDF and publishes it as a release. |
+
+An agent does only step 2. Steps 1, 3 and 4 belong to the author.
+
+### Before you start
+
+- Read this file, [README.md](README.md) and the issue with all its comments.
+- In a new container, install the tools with `sudo bash src/tools/install-deps.sh`. The plots also need Python 3 with matplotlib and numpy.
+- Work only on the issues that the author asks you to fix.
+
+### Several issues: the order
+
+When the author gives you several issues, rank them in this order:
+
+1. Wrong facts, wrong numbers and build errors.
+2. Missing data on the title page or in the front matter, for example the supervisor, the study program, the institute or the Kurzfassung.
+3. Text: new or rewritten sections, captions and tables.
+4. Figures and plots.
+5. Layout and style.
+
+In the same group, fix the smaller issue first. Write the ranking in a comment, so that the author can change it.
+
+### Rules for a fix
+
+1. One issue gives one branch and one pull request. Put several issues in one pull request only when the author asks for it.
+2. Change only what the issue asks for. Do not rewrite other sections. Do not draw other plots again.
+3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/lolcats](https://github.com/mahdikhashan/lolcats). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
+4. Write in B2-level English. Follow ASD-STE100: sentences of at most 25 words, no semicolons, active voice and one word for one meaning.
+5. For a plot, change `src/plots/make_plots.py` and run `make figures`. Commit only the plot files that changed. The comment above each data block names the source of the numbers.
+6. Do not change the template files: `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/`. They are copies of the JKU template without changes (MPL-2.0).
+7. Do not commit `thesis.pdf` or `src/revision.tex`. The release workflow builds the PDF.
+8. Do not create tags or releases, and do not start the release workflow.
+9. Add an entry to this file in the same pull request (see "Format of an entry").
+
+### Checks before you push
+
+Run these commands in `src/`:
+
+```bash
+make            # builds src/thesis.pdf
+make check      # the LaTeX log must have 0 problems
+make lint       # the text must have 0 violations
+```
+
+Then look at the pages that you changed in `src/thesis.pdf`. Check the place of each figure and table.
+
+The CI workflow runs the same checks for each pull request. It keeps the PDF of each run as an artifact for 14 days. If the CI fails, fix the cause and push again.
+
+### The pull request
+
+- The title describes the change in a few words.
+- The body has `Closes #N` for each issue, a list of the changes, the results of the checks and the open questions for the author.
+- The author reviews the pull request when the CI passes.
+
+### The release (step 4)
+
+- The author starts it on GitHub: Actions, then "Release thesis", then "Run workflow" on the branch `main`.
+- The revision is the date of the run in Linz. The PDF shows it in the watermark, for example "Revision October 11, 2026". The PDF metadata has the same text. The title page shows the month and the year.
+- The tag is `rev-2026-10-11` and the file is `thesis-rev-2026-10-11.pdf`. A second release on the same day gets "(2)" in the PDF and `.2` in the tag.
+- The release notes list the entries of this file that are new since the previous release.
+- The latest PDF is always at [releases/latest](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest).
+
+### Format of an entry
+
+- Add the entry at the top of "Entries".
+- Do not change old entries. The release workflow compares the headings with the headings of the previous release.
+- The heading is `### YYYY-MM-DD: short title`, with the date of the pull request. Each heading must be unique.
+- The first line is `Issues: #N, #M` or `Issues: none`.
+- Then a list. Each item starts with Added, Changed, Fixed or Removed. Name the chapter, section, figure or table.
+
+Example:
+
+```markdown
+### 2026-10-12: Rewrite section 6.3
+
+Issues: #4
+
+- Changed: section 6.3 explains the removed branches with one table.
+- Fixed: Table 6.3 gives the accuracy with one decimal.
+```
+
+## Entries
+
+### 2026-10-11: Build pipeline, CI and releases
+
+Issues: none (a request of the author in a chat with the agent)
+
+- Added: the CI workflow (`.github/workflows/ci.yml`). It runs for each pull request and each push to `main`. It lints the text, builds the PDF, checks the LaTeX log and keeps the PDF as an artifact.
+- Added: the release workflow (`.github/workflows/release.yml`). The author starts it by hand. It publishes the PDF as a release with the revision date.
+- Added: the revision date in the PDF: the watermark, the PDF metadata and the date of the title page. The Makefile writes `src/revision.tex`.
+- Added: `make check` (`src/tools/check_log.py`), `src/tools/install-deps.sh`, this file and `CLAUDE.md`.
+- Changed: `make lint` also checks `README.md`, `CHANGELOG.md` and `outline.md`.
+- Changed: the plot files have no creation date, so the same plot gives the same file.
+- Fixed: the transpose sign was missing in all formulas, because Fira Math has no glyph for it in superscripts. It is now a sans-serif T.
+- Removed: `thesis.pdf` from the repository. The PDF is now in the releases.
+
+### 2026-10-11: Move the thesis from lolcats
+
+Issues: none
+
+- Added: the outline and the thesis draft in the JKU template, with their history, from `docs/thesis` of mahdikhashan/lolcats (pull request #1).
