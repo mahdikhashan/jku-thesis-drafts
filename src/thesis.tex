@@ -1,0 +1,74 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% !TeX spellcheck = en_US
+% !BIB program = biber
+%%
+%% Master thesis: Lizard on Llama-3.2-1B
+%% Layout: the JKU LaTeX thesis template (jkureport.sty) by Michael Roland,
+%% https://github.com/michaelroland/jku-templates-report-latex, MPL-2.0 (see JKU-TEMPLATE-LICENSE.txt).
+%% Build: make (XeLaTeX and biber through latexmk). Output: thesis.pdf, copied to ../thesis.pdf
+%%
+\documentclass[a4paper,oneside,10pt,ngerman,english]{scrbook}
+
+\usepackage[mathesis,fancyfonts,mathastext]{jkureport}
+%% The template uses the JKU (gray) color scheme by default.
+%% The option TNF selects the color scheme of the Faculty of Engineering and Natural Sciences.
+
+\input{preamble}
+\addbibresource{references.bib}
+
+%% Draft watermark of the template. Remove this line for the final version.
+\setwatermark{DRAFT}{First full draft from the project notes}
+
+\begin{document}
+\frontmatter
+
+%% Thesis information. Replace the values in brackets.
+\title{Linearizing Llama-3.2-1B with Lizard: A Reproduction Study and a Search for the Gap to the Paper}
+\titleshort{Linearizing Llama-3.2-1B with Lizard}
+\author{Mahdi~Khashan}
+\supervisor{[Name of the supervisor]}
+\degree{Master of Science}{[Name of the study program]}
+\submissiondepartment{[Name of the institute]}
+\keywords{linear attention, linearization, distillation, Lizard, LoLCATs, rotary position embedding, reproduction study, interpretability}
+\maketitle
+
+\input{frontmatter/abstract}
+\input{frontmatter/ai-declaration}
+
+\cleardoubleoddpage
+\tableofcontents
+\cleardoubleoddpage
+\listoffigures
+\cleardoubleoddpage
+\listoftables
+\cleardoubleoddpage
+\input{frontmatter/abbreviations}
+
+\mainmatter
+\input{chapters/01-introduction}
+\input{chapters/02-background}
+\input{chapters/03-related-work}
+\input{chapters/04-lizard-implementation}
+\input{chapters/05-setup}
+\input{chapters/06-reproduction}
+\input{chapters/07-gap-search}
+\input{chapters/08-xai}
+\input{chapters/09-window-rope}
+\input{chapters/10-discussion}
+\input{chapters/11-conclusion}
+
+\cleardoubleoddpage
+\printbibliography
+
+\appendix
+\input{appendices/a-definitions}
+\input{appendices/b-formulas}
+\input{appendices/c-configs}
+\input{appendices/d-runs}
+\input{appendices/e-mmlu-subjects}
+\input{appendices/f-reproduce}
+\input{appendices/g-ai-tools}
+
+\cleardoubleoddpage
+\end{document}
