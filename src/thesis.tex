@@ -44,12 +44,16 @@
 
 \input{frontmatter/abstract}
 
+%% Red link borders around the entries of the contents and of the two lists (shown in PDF viewers, not
+%% printed). The template sets pdfborder={0 0 0}, so the other links of the thesis keep no border.
+\hypersetup{pdfborder={0 0 1}, linkbordercolor={1 0 0}}
 \cleardoubleoddpage
 \tableofcontents
 \cleardoubleoddpage
 \listoffigures
 \cleardoubleoddpage
 \listoftables
+\hypersetup{pdfborder={0 0 0}}
 \cleardoubleoddpage
 \input{frontmatter/abbreviations}
 

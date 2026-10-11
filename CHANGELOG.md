@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Show link borders in the contents and the lists
+
+Issues: #28
+
+- Changed: the entries of the table of contents and of the lists of figures and tables have a thin red link border. This matches the reference image. PDF viewers show the border, but it is not printed. The other links of the thesis have no border.
+
 ### 2026-10-11: Put a frame around each figure
 
 Issues: #29
