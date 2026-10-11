@@ -98,22 +98,38 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Make the title on the title page heavier
+
+Issues: #9
+
+- Changed: the title on the title page uses Public Sans Black instead of ExtraBold. Its weight now matches the JKU title page in the issue.
+
+### 2026-10-11: Fix the README status and the changelog layout
+
+Issues: none (found after the merges of #13 and #14)
+
+- Fixed: the README no longer calls the Kurzfassung a placeholder. The merge of #13 kept the older README line.
+- Fixed: blank lines before three changelog headings. The conflict resolutions of the merges removed them.
+
 ### 2026-10-11: Remove the declarations of AI use
 
 Issues: #3
 
 - Removed: the front-matter page "Declaration of the Use of AI Tools" and appendix G "Use of AI Tools". The appendices are now A to F.
 - Removed: both items from `outline.md`.
+
 ### 2026-10-11: Remove the Kurzfassung page
 
 Issues: #4
 
 - Removed: the page for the German abstract (Kurzfassung) after the abstract.
+
 ### 2026-10-11: Add the supervisors to the title page
 
 Issues: #2
 
 - Changed: the title page names the thesis supervisor, Günter Klambauer, and the assistant thesis supervisor, Pieter-Jan Hoedt.
+
 ### 2026-10-11: Remove the keywords from the title page
 
 Issues: #7
