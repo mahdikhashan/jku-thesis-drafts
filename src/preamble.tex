@@ -108,6 +108,13 @@
 \renewcommand{\jkureport@verbfamily}{\ttfamily}
 \makeatother
 
+% Frame around the content of each figure, as in the reference figures of the author: a thin gray
+% border with white space inside. The caption stays below the frame. The color comes from the reference images.
+\definecolor{figureframe}{HTML}{4E4E4E}
+\newtcolorbox{figurebox}{enhanced, colback=white, opacityback=1.0, colframe=figureframe, boxrule=0.5pt,
+  arc=0pt, left=8pt, right=8pt, top=8pt, bottom=8pt, halign=center, width=\linewidth,
+  before skip=0pt, after skip=0pt}
+
 % Code blocks: a box with a background, a thin border and line numbers, as in the reference listings
 % of the author. Keywords in a rust color, comments in gray. The colors come from the reference images.
 \usepackage{listings}

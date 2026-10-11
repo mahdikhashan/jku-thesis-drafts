@@ -15,6 +15,7 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 
 \begin{figure}[t]
 \centering
+\begin{figurebox}
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
   font=\small, >={Stealth[length=2.2mm]}, node distance=6mm,
@@ -57,6 +58,7 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 \node[right=1mm of l2, font=\footnotesize, align=left] {teacher weights,\\LoRA in stage 2};
 \end{tikzpicture}%
 }
+\end{figurebox}
 \caption[One Lizard attention layer]{One Lizard attention layer. The teacher projections give the queries $\vq$, the keys $\vk$ and the values $\vv$. Blue parts are the Lizard parameters. Gray parts are the weights of the teacher. The purple RoPE box is the change of \cref{ch:rope}. The original Lizard has no RoPE in either branch.}
 \label{fig:lizard-layer}
 \end{figure}
@@ -98,6 +100,7 @@ The code of this work uses 1000 times the mean squared error of each layer. This
 
 \begin{figure}[t]
 \centering
+\begin{figurebox}
 \begin{subfigure}{0.82\linewidth}
 \includegraphics[width=\linewidth]{lizard-stage1}
 \caption{Stage 1: attention transfer with the MSE loss.}
@@ -106,6 +109,7 @@ The code of this work uses 1000 times the mean squared error of each layer. This
 \includegraphics[width=\linewidth]{lizard-stage2}
 \caption{Stage 2: LoRA with the next-token loss.}
 \end{subfigure}
+\end{figurebox}
 \caption[The two training stages of Lizard]{The two training stages of Lizard, as the paper describes them. The paper uses 8B teachers in this description. This thesis uses Llama-3.2-1B. Source: the figures of the project notes, drawn by the author.}
 \label{fig:stages}
 \end{figure}

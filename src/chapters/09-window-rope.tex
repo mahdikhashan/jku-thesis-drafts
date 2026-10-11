@@ -43,7 +43,9 @@ RoPE is only in the window branch. The function \code{window_inputs} rotates the
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=0.66\linewidth]{gate_decay}
+\end{figurebox}
 \caption[Weight that the gate keeps after $n$ tokens]{Weight $\gamma^n$ that a constant gate keeps after $n$ tokens. In \code{window_rope}, almost all gates of layers 1--15 are above 0.999. Then the gated branch hardly prefers recent tokens.}
 \label{fig:gate-decay}
 \end{figure}
@@ -95,7 +97,9 @@ $\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=\linewidth]{rope_layer_mse}
+\end{figurebox}
 \caption[Layer-wise MSE of \code{window_rope} against Run~1]{Layer-wise MSE of \code{window_rope} against Run~1 and the LoLCATs control. (a)~$1000 \times$ MSE for each layer. (b)~The factor by which the MSE falls from Run~1 to \code{window_rope}. Data: the JSON files of \enquote{XAI: layer-wise MSE} in the project notes.}
 \label{fig:rope-layer}
 \end{figure}
@@ -104,14 +108,18 @@ The branch decomposition explains why the accuracy rose less than the loss (\cre
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=\linewidth]{rope_branch_fit}
+\end{figurebox}
 \caption[Branch decomposition at positions 0--127]{Branch decomposition at positions 0--127 for Run~1 (left) and \code{window_rope} (right). Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope}, the window W alone is almost exact (light cells), but the trained output (last column) is not. Data: the JSON files of \enquote{XAI: branch decomposition} in the project notes.}
 \label{fig:rope-branch}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=0.82\linewidth]{rope_position_heatmap}
+\end{figurebox}
 \caption[Relative MSE by layer and position bucket]{Relative MSE by layer and position bucket for Run~1 (left) and \code{window_rope} (right). Short positions now have the largest error, most of all in layers 2 and 3. Data: the JSON files of \enquote{XAI: MSE by token position} in the project notes.}
 \label{fig:position-heatmap}
 \end{figure}
@@ -141,7 +149,9 @@ Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=\linewidth]{percent_of_teacher}
+\end{figurebox}
 \caption[PIQA and ARC-Easy as a share of the teacher]{PIQA and ARC-Easy as a share of the teacher in this harness (74.43 and 65.32). After stage 2, \code{window_rope} reaches 98.2\% and 97.7\%. The LoLCATs control reaches a similar level after stage 1 alone.}
 \label{fig:percent}
 \end{figure}
@@ -233,14 +243,18 @@ Entropy over the four letters & 1.904 bits & 1.900 bits \\
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=0.62\linewidth]{mmlu_groups}
+\end{figurebox}
 \caption[MMLU by subject group]{MMLU by subject group, with the number of questions. The values are means over the questions of each group.}
 \label{fig:mmlu-groups}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=0.55\linewidth]{mmlu_subjects}
+\end{figurebox}
 \caption[MMLU for each subject]{MMLU for each of the 57 subjects. Points below the diagonal are subjects where the student loses. Data in Appendix~\ref{app:mmlu}.}
 \label{fig:mmlu-subjects}
 \end{figure}
@@ -254,7 +268,9 @@ Entropy over the four letters & 1.904 bits & 1.900 bits \\
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=0.66\linewidth]{mmlu_letters}
+\end{figurebox}
 \caption[Selected letters on all MMLU questions]{Selected letters on all MMLU questions, and the share of each letter among the right answers.}
 \label{fig:mmlu-letters}
 \end{figure}

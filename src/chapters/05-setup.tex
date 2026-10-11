@@ -63,6 +63,7 @@ Checkpoint & Not given & Best validation loss \\
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[font=\small, >={Stealth[length=2mm]},
   pbox/.style={draw=lizardcolor, fill=lizardcolor!8, rounded corners=1.5pt, align=center, text width=2.4cm, minimum height=1.55cm, inner sep=3pt, line width=0.6pt},
@@ -83,6 +84,7 @@ Checkpoint & Not given & Best validation loss \\
 \draw[arr] (docs.south) -- ++(0,-0.35) -| node[pos=0.25, below, font=\footnotesize, text=inksecondary] {next experiment} (git.south);
 \end{tikzpicture}%
 }
+\end{figurebox}
 \caption[The path from a code change to a result]{The path from a code change to a result. HF is short for Hugging Face. Each experiment is a pull request with a config. A new Docker image is necessary when the code or the config changes.}
 \label{fig:pipeline}
 \end{figure}

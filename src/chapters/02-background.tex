@@ -83,7 +83,9 @@ The sinks take part of the weight but add no value. Thus the window weights sum 
 
 \begin{figure}[t]
 \centering
+\begin{figurebox}
 \includegraphics[width=\linewidth]{attention_patterns}
+\end{figurebox}
 \caption[Keys that each type of attention uses]{Keys that each type of attention uses, in a toy example with 20 positions. Each row is a query and each column is a key. Darker cells have more weight. (a)~Softmax attention can use every earlier key. (b)~The window branch uses only the last $w$ keys, plus the sink logits on the left. (c)~The gated branch uses every earlier key, but the gate makes the weight smaller with the distance. Panel (c) uses a constant gate of 0.82.}
 \label{fig:patterns}
 \end{figure}
