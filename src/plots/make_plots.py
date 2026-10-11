@@ -9,6 +9,7 @@ Output: vector PDF files in figures/. Run from the folder src:
 import csv
 import datetime as dt
 import pathlib
+import subprocess
 
 import matplotlib
 
@@ -46,11 +47,15 @@ BLUE_RAMP = [_mix('#FFFFFF', JKU_BLUE, f) for f in np.linspace(0.18, 1.0, 9)] + 
             [_mix(JKU_BLUE, '#012A3B', f) for f in np.linspace(0.25, 1.0, 4)]
 SEQ = LinearSegmentedColormap.from_list('jkublue', ['#FFFFFF'] + BLUE_RAMP)
 
-# The sans font of the JKU template (Public Sans), from the fonts folder of the template
-FONT_DIR = SRC / 'fonts'
-for _f in sorted(FONT_DIR.glob('PublicSans-*.ttf')):
-    font_manager.fontManager.addfont(str(_f))
-FONT = 'Public Sans' if any(FONT_DIR.glob('PublicSans-Regular.ttf')) else 'DejaVu Sans'
+# The text font of the thesis (Latin Modern Sans), from TeX Live. The formulas use Computer Modern
+# (mathtext 'cm'), as the text. Latin Modern is an OpenType font with CFF outlines, so the PDF files
+# embed it as Type 3 (pdf.fonttype 3). Type 42 embedding would store CFF data as TrueType.
+FONT = 'DejaVu Sans'
+for _name in ('lmsans10-regular.otf', 'lmsans10-bold.otf', 'lmsans10-oblique.otf'):
+    _path = subprocess.run(['kpsewhich', _name], capture_output=True, text=True).stdout.strip()
+    if _path:
+        font_manager.fontManager.addfont(_path)
+        FONT = 'Latin Modern Sans'
 
 TEXT_WIDTH = 5.3  # inches, the text width of the JKU template (384 pt)
 
@@ -62,7 +67,7 @@ plt.rcParams.update({
     'axes.grid': True, 'grid.color': GRID, 'grid.linewidth': 0.6, 'grid.linestyle': '-',
     'axes.axisbelow': True, 'axes.spines.top': False, 'axes.spines.right': False,
     'legend.frameon': False, 'lines.linewidth': 1.6, 'lines.solid_capstyle': 'round',
-    'pdf.fonttype': 42, 'savefig.bbox': 'tight', 'savefig.pad_inches': 0.03,
+    'mathtext.fontset': 'cm', 'pdf.fonttype': 3, 'savefig.bbox': 'tight', 'savefig.pad_inches': 0.03,
 })
 
 
