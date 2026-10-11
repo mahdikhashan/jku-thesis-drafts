@@ -29,7 +29,7 @@ An agent does only step 2. Steps 1, 3 and 4 belong to the author.
 When the author gives you several issues, rank them in this order:
 
 1. Wrong facts, wrong numbers and build errors.
-2. Missing data on the title page or in the front matter, for example the supervisor, the study program, the institute or the Kurzfassung.
+2. Missing data on the title page or in the front matter, for example the supervisor, the study program or the institute.
 3. Text: new or rewritten sections, captions and tables.
 4. Figures and plots.
 5. Layout and style.
@@ -104,6 +104,21 @@ Issues: #3
 
 - Removed: the front-matter page "Declaration of the Use of AI Tools" and appendix G "Use of AI Tools". The appendices are now A to F.
 - Removed: both items from `outline.md`.
+### 2026-10-11: Remove the Kurzfassung page
+
+Issues: #4
+
+- Removed: the page for the German abstract (Kurzfassung) after the abstract.
+### 2026-10-11: Add the supervisors to the title page
+
+Issues: #2
+
+- Changed: the title page names the thesis supervisor, Günter Klambauer, and the assistant thesis supervisor, Pieter-Jan Hoedt.
+### 2026-10-11: Remove the keywords from the title page
+
+Issues: #7
+
+- Removed: the keywords from the title page. The PDF metadata still has them.
 
 ### 2026-10-11: Name the institute on the title page
 
