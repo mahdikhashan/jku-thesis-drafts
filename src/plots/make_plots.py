@@ -67,7 +67,8 @@ plt.rcParams.update({
 
 
 def save(fig, name):
-    fig.savefig(OUT / f'{name}.pdf')
+    # No creation date in the file: the same plot gives the same bytes, so git shows only real changes.
+    fig.savefig(OUT / f'{name}.pdf', metadata={'CreationDate': None})
     plt.close(fig)
     print('wrote', name)
 

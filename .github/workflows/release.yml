@@ -1,0 +1,81 @@
+# Builds the thesis from main and publishes it as a GitHub release.
+# Start it by hand: Actions > Release thesis > Run workflow.
+#
+# The revision is the date of the run in Linz (Europe/Vienna):
+# - text in the PDF: "October 11, 2026" (a second release on the same day: "October 11, 2026 (2)")
+# - tag: rev-2026-10-11 (second release on the same day: rev-2026-10-11.2)
+# - file: thesis-rev-2026-10-11.pdf
+# The release notes list the CHANGELOG.md entries that are new since the previous release.
+name: Release thesis
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: Text at the top of the release notes (optional)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and release the PDF
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # all tags, and the CHANGELOG.md of the previous release
+
+      - name: Choose the revision
+        id: rev
+        run: |
+          day=$(TZ=Europe/Vienna date +%F)
+          text=$(TZ=Europe/Vienna LC_ALL=C date '+%B %-d, %Y')
+          tag="rev-$day"
+          n=1
+          while git rev-parse -q --verify "refs/tags/$tag" > /dev/null; do
+            n=$((n + 1))
+            tag="rev-$day.$n"
+          done
+          if [ "$n" -gt 1 ]; then text="$text ($n)"; fi
+          previous=$(git tag --list 'rev-*' | sort -V | tail -n 1)
+          {
+            echo "date=$day"
+            echo "text=$text"
+            echo "tag=$tag"
+            echo "previous=$previous"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/build-thesis
+        with:
+          revision: ${{ steps.rev.outputs.text }}
+          revision-date: ${{ steps.rev.outputs.date }}
+
+      - name: Write the release notes
+        env:
+          TEXT: ${{ steps.rev.outputs.text }}
+          PREVIOUS: ${{ steps.rev.outputs.previous }}
+          NOTES: ${{ inputs.notes }}
+        run: python3 .github/scripts/release_notes.py > release-notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rev.outputs.tag }}
+          TEXT: ${{ steps.rev.outputs.text }}
+        run: |
+          pdf="thesis-$TAG.pdf"
+          cp src/thesis.pdf "$pdf"
+          gh release create "$TAG" "$pdf" \
+            --target "$GITHUB_SHA" \
+            --title "Thesis revision $TEXT" \
+            --notes-file release-notes.md

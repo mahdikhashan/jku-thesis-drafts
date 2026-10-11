@@ -17,8 +17,13 @@
 \input{preamble}
 \addbibresource{references.bib}
 
-%% Draft watermark of the template. Remove this line for the final version.
-\setwatermark{DRAFT}{First full draft from the project notes}
+%% Revision: make writes revision.tex with \thesisrevision (for example "October 11, 2026")
+%% and the date of the title page. Without make, the revision is the date of the build.
+\InputIfFileExists{revision}{}{\newcommand{\thesisrevision}{\today}}
+\hypersetup{pdfsubject={Revision \thesisrevision}}
+
+%% Draft watermark of the template, with the revision. Remove this line for the final version.
+\setwatermark{DRAFT}{Revision \thesisrevision}
 
 \begin{document}
 \frontmatter
