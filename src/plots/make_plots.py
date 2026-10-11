@@ -1,9 +1,9 @@
 """Make the new plots of the thesis.
 
-Every number comes from the project notes in docs/. The comment above each data block names
+Every number comes from the project notes in docs/ of mahdikhashan/lolcats. The comment above each data block names
 the source document. The per-subject MMLU values come from data/mmlu_per_subject.csv.
 
-Output: vector PDF files in figures/. Run from the folder docs/thesis/src:
+Output: vector PDF files in figures/. Run from the folder src:
     python plots/make_plots.py
 """
 import csv
@@ -378,8 +378,9 @@ def timeline():
     save(fig, 'timeline')
 
 
-# 11-14. Redraws of four XAI figures of the project notes, from their JSON files in docs/experiments
-EXP = SRC.parent.parent / 'experiments'
+# 11-14. Redraws of four XAI figures of the project notes, from their JSON files in docs/experiments.
+# data/experiments has copies of the JSON files that these plots read.
+EXP = SRC / 'data' / 'experiments'
 
 
 def _load(folder, name):

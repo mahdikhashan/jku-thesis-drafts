@@ -4,7 +4,7 @@ The CSV has one row for each MMLU subject: the number of questions and the accur
 teacher, the first Lizard model (docs/07-results.md, appendix) and window_rope after stage 2
 (the write-out files of the full MMLU run, docs/experiments/window-rope.md).
 
-Usage (from docs/thesis/src): python3 tools/make_mmlu_table.py
+Usage (from src): python3 tools/make_mmlu_table.py
 """
 import csv
 import pathlib
