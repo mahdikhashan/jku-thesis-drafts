@@ -103,6 +103,16 @@ Issues: #4
 Issues: #4
 
 - Removed: the page for the German abstract (Kurzfassung) after the abstract.
+### 2026-10-11: Add the supervisors to the title page
+
+Issues: #2
+
+- Changed: the title page names the thesis supervisor, Günter Klambauer, and the assistant thesis supervisor, Pieter-Jan Hoedt.
+### 2026-10-11: Remove the keywords from the title page
+
+Issues: #7
+
+- Removed: the keywords from the title page. The PDF metadata still has them.
 
 ### 2026-10-11: Name the institute on the title page
 
