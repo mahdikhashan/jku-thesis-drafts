@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Put the code blocks in boxes
+
+Issues: #22
+
+- Changed: the five code blocks in appendices C and F are in a box, as in the reference listings. The box has a light background, a thin border and line numbers. Keywords are in a rust color and comments in gray.
+
 ### 2026-10-11: Remove section F.4 from the thesis
 
 Issues: #21
