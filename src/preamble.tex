@@ -42,6 +42,8 @@
   left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small,before skip=8pt,after skip=8pt,#1}
 
 % Short notation
+% Transpose: Fira Math has no glyph U+22A4 in superscripts, so \top gives a sans-serif T
+\AtBeginDocument{\renewcommand{\top}{\mathsf{T}}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\vq}{\mathbf{q}}
 \newcommand{\vk}{\mathbf{k}}
