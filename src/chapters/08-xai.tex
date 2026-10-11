@@ -11,7 +11,9 @@ The scores of \cref{ch:repro,ch:gap} show that the model is weak, but not why. T
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=\linewidth]{xai_layer_mse}
+\end{figurebox}
 \caption[Layer-wise MSE of all Lizard stage 1 runs and the LoLCATs control]{Layer-wise MSE of seven Lizard stage 1 runs (gray) and the LoLCATs control (blue). (a)~$1000 \times$ MSE, the scale of the stage 1 loss. (b)~The MSE divided by the mean square of the teacher output, on a log scale. The control has a lower error in every layer. Data: the JSON files of \enquote{XAI: layer-wise MSE} in the project notes.}
 \label{fig:layer-mse}
 \end{figure}
@@ -34,7 +36,9 @@ The scores of \cref{ch:repro,ch:gap} show that the model is weak, but not why. T
 
 \begin{figure}[ht]
 \centering
+\begin{figurebox}
 \includegraphics[width=0.94\linewidth]{xai-sample-attention-weight/trained_heads0-3_head0}
+\end{figurebox}
 \caption[Attention weights of head 0 in five layers]{Attention weights of head 0 in five layers. The first row is the teacher. The other rows are three Lizard checkpoints. Each panel shows the last 32 queries against the first 32 keys (left of the dashed line) and the last 32 keys. The teacher has a sharp local pattern in layer 0. All Lizard checkpoints lose it. Source: project notes, \enquote{XAI: sample attention weights}.}
 \label{fig:weights}
 \end{figure}

@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Put a frame around each figure
+
+Issues: #29
+
+- Changed: all 18 figures have a thin gray frame around the image or diagram, as in the reference figures. The caption stays below the frame.
+
 ### 2026-10-11: Put the code blocks in boxes
 
 Issues: #22
