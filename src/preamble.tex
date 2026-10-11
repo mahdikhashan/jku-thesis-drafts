@@ -55,6 +55,33 @@
 \defcaptionname{english,USenglish,american,UKenglish,british,canadian,australian,newzealand}{\jkureport@conferdegreename}{to obtain the academic degree of}
 \makeatother
 
+% Imprint of the title page with the DVR number of JKU under the address. Copy of
+% \jkureport@insertimprint of the template, with one more line.
+\makeatletter
+\renewcommand{\jkureport@insertimprint}{%
+    \parbox[t]{\jkureport@titlepage@marginpar}{%
+        \raggedright%
+        \linespread{1.0}%
+        \setlength{\parindent}{0pt}%
+        \setlength{\parskip}{0pt}%
+        \usekomafont{imprint}%
+        \begingroup
+        \usekomafont{imprintname}%
+        \MakeUppercase{Johannes Kepler}\\
+        \ifcurrentbaselanguage{german}{%
+            \MakeUppercase{Universit\"{a}t Linz}
+        }{%
+            \MakeUppercase{University Linz}
+        }\\
+        \endgroup
+        Altenberger Stra{\ss}e 69\\
+        4040 Linz, Austria\\
+        \href{https://jku.at/}{\color{jkureport@fg}jku.at}\\
+        DVR 0093696\\
+    }%
+}
+\makeatother
+
 % Short notation
 % Transpose: Fira Math has no glyph U+22A4 in superscripts, so \top gives a sans-serif T
 \AtBeginDocument{\renewcommand{\top}{\mathsf{T}}}

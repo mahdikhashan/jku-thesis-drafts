@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Add the DVR number to the title page
+
+Issues: #19
+
+- Changed: the imprint of the title page shows `DVR 0093696` under the address of JKU.
+
 ### 2026-10-11: Add the academic titles of the supervisors
 
 Issues: #18
