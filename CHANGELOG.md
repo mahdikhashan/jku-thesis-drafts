@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-11: Add the academic titles of the supervisors
+
+Issues: #18
+
+- Changed: the title page shows the academic titles of the supervisors: Univ.-Prof. Mag. Dr. Günter Klambauer and Dipl.-Ing. Dr. Pieter-Jan Hoedt.
+
 ### 2026-10-11: Match the wording of the JKU title page
 
 Issues: none (a request of the author in a chat with the agent)
