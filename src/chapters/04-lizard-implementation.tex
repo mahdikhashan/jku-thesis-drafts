@@ -139,23 +139,6 @@ The training of this work uses the LoLCATs code base~\cite{lolcats,lolcatsrepo}.
 
 \Cref{tab:jku-vs-lolcats} shows the differences between the two code bases. The LoLCATs recipe became the first recipe of this work, because the task was to keep the existing configs.
 
-\begin{table}[ht]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}lLL@{}}
-\toprule
-Aspect & Reference pipeline & LoLCATs pipeline \\
-\midrule
-Stage 1 loss & Summed squared error for each layer & 1000 $\times$ mean squared error for each layer \\
-Stage 2 parameters & LoRA on $q, k, v$ and the Lizard parameters & LoRA on $q, k, v, o$. Lizard parameters frozen. \\
-Precision & float32 & bf16 model, Lizard computations in float32 \\
-Recipe & The recipe of the paper & The LoLCATs configs: learning rate $10^{-2}$ in stage 1 and $10^{-4}$ in stage 2 \\
-\bottomrule
-\end{tabularx}
-\caption[The reference pipeline against the LoLCATs pipeline]{The reference pipeline (\code{jku-thesis}) against the LoLCATs pipeline of the first runs (project notes, document~1).}
-\label{tab:jku-vs-lolcats}
-\end{table}
-
 \section{Tests of the attention layer}
 \label{sec:tests}
 
@@ -199,27 +182,6 @@ The written sink term $\sum_j t_j$ can make the denominator zero or negative (\c
 \label{sec:v2}
 
 A second attention file (v2) makes each open point an option. With the default options, v2 gives exactly the outputs of v1. \Cref{tab:v2-options} lists the options.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}lp{3.3cm}L@{}}
-\toprule
-Option & Values & Meaning \\
-\midrule
-\code{gla_norm} & \code{row}, \code{none}, \code{joint}, \code{hybrid} & Row sum of the gated branch (D1). \code{joint} and \code{hybrid} use one denominator for both branches and the sinks. \code{hybrid} is the LoLCATs form. \\
-\code{alpha_per_head} & false, true & One $\alpha$ for each head \\
-\code{alpha_init} & 1.0, any number & Start value of $\alpha$ \\
-\code{feature_map_per_head} & false, true & One feature map for each head (D2) \\
-\code{feature_activation} & softmax, exp & D3 \\
-\code{gate_per_head} & false, true & One gate for each head \\
-\code{gate_bias_init} & none, a number & A bias in the gate with a start value \\
-\code{window_rope} & false, true & RoPE in the window branch only \\
-\bottomrule
-\end{tabularx}
-\caption[The options of Lizard attention v2]{The options of Lizard attention v2. The first value is the default (project notes, document~13).}
-\label{tab:v2-options}
-\end{table}
 
 \section{Proofs and float64 tests}
 \label{sec:proofs}

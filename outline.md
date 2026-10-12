@@ -186,6 +186,8 @@ The front matter and the appendices are not part of the 50 pages.
 | E. All runs and scores | One table with every run, its loss and its scores | [Docs index](https://github.com/mahdikhashan/lolcats/blob/main/docs/README.md#experiments), [document 18](https://github.com/mahdikhashan/lolcats/blob/main/docs/18-gap-timeline.md) |
 | F. MMLU for each subject | The score of each subject for the teacher and the models | [Document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md), appendix, [MMLU summary](https://github.com/mahdikhashan/lolcats/blob/main/docs/experiments/window-rope/mmlu_full_summary.md) |
 | G. How to reproduce the results | The commands for training, evaluation and XAI | [Document 10](https://github.com/mahdikhashan/lolcats/blob/main/docs/10-open-issues-and-next-steps.md), [scripts](https://github.com/mahdikhashan/lolcats/blob/main/scripts/README.md) |
+| H. Detail tables | The two code bases, the options of v2, the training data, and the time and cost. The main text refers to each table. | [Document 1](https://github.com/mahdikhashan/lolcats/blob/main/docs/01-lizard-in-lolcats.md), [document 2](https://github.com/mahdikhashan/lolcats/blob/main/docs/02-compute-and-cost.md), [document 13](https://github.com/mahdikhashan/lolcats/blob/main/docs/13-lizard-attention-v2.md) |
+| I. Sources of the figures | The script function or file and the data of each figure | `src/plots/make_plots.py`, `src/data/` |
 
 ## Figures and tables
 

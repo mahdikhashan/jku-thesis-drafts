@@ -98,6 +98,19 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Add error bars, self-contained captions and figure sources
+
+Issues: #44
+
+- Added: error bars of 1 binomial SE in Figures 6.1, 7.2, 7.3, 9.5 and 9.6. Each run has one seed, so the bars show no variance between runs. The paper values in Figure 6.1 have no bars, because the paper reports no SE.
+- Changed: the captions of the score figures give the metric, the number of questions and the meaning of the error bars. The captions of the XAI figures give the data, and Figure 9.1 says that it is a calculation.
+- Changed: the captions of the score tables in chapters 6, 7 and 9 and Table E.1 give the metric and the number of questions.
+- Fixed: Tables 6.3, 9.4 and E.1 and the text of section 7.4 give all accuracies with one decimal. For example, 67.95 is now 68.0.
+- Changed: four tables move to the new Appendix H "Detail Tables". They give the two code bases, the options of v2, the training data, and the time and cost.
+- Added: Appendix I "Sources of the Figures" names the script function or file and the data of each figure.
+- Changed: section 5.4 splits one long sentence on the H200 into two.
+- Changed: `outline.md` lists Appendices H and I.
+
 ### 2026-10-12: Add paired tests of window_rope against the teacher
 
 Issues: #34
