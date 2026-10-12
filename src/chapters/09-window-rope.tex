@@ -188,7 +188,7 @@ The gate split the layers into two groups. In 7 layers, the gate stayed open, an
 \section{Table 9 of the paper}
 \label{sec:table9}
 
-\Cref{tab:table9} compares \code{window_rope} with Table~9 of the paper. The paper used a newer harness, so only the teacher rows of the same harness give the real gap. ARC-Challenge and HellaSwag ran on 2026-10-11, and WinoGrande on 2026-10-12.
+\Cref{tab:table9} compares \code{window_rope} with Table~9 of the paper. The paper used a newer harness, so only the teacher rows of the same harness give the real gap. ARC-Challenge and HellaSwag ran on 2026-10-11, and WinoGrande on 2026-10-12. The teacher ran on the three tasks on 2026-10-12.
 
 \begin{table}[ht]
 \centering
@@ -198,7 +198,7 @@ The gate split the layers into two groups. In 7 layers, the gate stayed open, an
 \toprule
 Model & PIQA & ARC-e & ARC-c & \makecell[r]{Hella-\\Swag} & \makecell[r]{Wino-\\Grande} & MMLU \\
 \midrule
-Teacher, this harness & 74.4 & 65.3 & -- & -- & -- & 31.7 \\
+Teacher, this harness & 74.4 & 65.3 & 36.3 & 63.7 & 60.1 & 31.7 \\
 \code{window_rope}, this harness & 73.1 & 63.8 & 36.1 & 60.7 & 59.6 & 27.2 \\
 \midrule
 Teacher, paper & 74.1 & 65.4 & 36.4 & 63.8 & 60.0 & 31.0 \\
@@ -210,7 +210,7 @@ Lizard, paper & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 29.8 \\
 \label{tab:table9}
 \end{table}
 
-On ARC-Challenge, \code{window_rope} gets 36.1 with \code{acc_norm} (33.2 with \code{acc}). This is within 0.4 points of the paper values for the teacher and for Lizard. On HellaSwag, it gets 60.7 $\pm$ 0.5 with \code{acc_norm} (47.1 with \code{acc}). This is 3.1 points below the teacher of the paper (63.8), a larger gap than on the other short tasks. On WinoGrande, it gets 59.6 $\pm$ 1.4 with \code{acc}. This is 0.4 points below the teacher of the paper (60.0) and 0.1 points below Lizard (59.7). The teacher of this harness has no value on these tasks yet. If the two harness versions agree here as on PIQA and ARC-Easy, \code{window_rope} keeps approximately 95\% of the teacher on HellaSwag.
+On ARC-Challenge, \code{window_rope} gets 36.1 with \code{acc_norm} (33.2 with \code{acc}). This is within 0.4 points of the paper values for the teacher and for Lizard. On HellaSwag, it gets 60.7 $\pm$ 0.5 with \code{acc_norm} (47.1 with \code{acc}). This is 3.1 points below the teacher of the paper (63.8), a larger gap than on the other short tasks. On WinoGrande, it gets 59.6 $\pm$ 1.4 with \code{acc}. This is 0.4 points below the teacher of the paper (60.0) and 0.1 points below Lizard (59.7). The teacher of this harness gets 36.3, 63.7 and 60.1 on these tasks, within 0.1 points of the paper. Against this teacher, \code{window_rope} is 0.2 points below on ARC-Challenge ($z \approx -0.1$) and 0.5 points below on WinoGrande ($z \approx -0.3$). These differences are not clear. On HellaSwag, it is 3.0 points below ($z \approx -4.4$), approximately 95\% of the teacher. HellaSwag is the only short task with a clear gap.
 
 \section{MMLU on all questions}
 \label{sec:mmlu-full}

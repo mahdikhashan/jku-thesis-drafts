@@ -103,7 +103,7 @@ The front matter and the appendices are not part of the 50 pages.
 | 5.5 Compute and cost | Memory, GPU choice, time and cost of each run | [Document 2](https://github.com/mahdikhashan/lolcats/blob/main/docs/02-compute-and-cost.md) |
 | 5.6 The evaluation | The harness version, the tasks, the metrics, and the problems found during the setup | [Document 6](https://github.com/mahdikhashan/lolcats/blob/main/docs/06-evaluation-setup.md) |
 | 5.7 Statistics | Standard error, z values, paired tests and McNemar's test | [Document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md), [`window_rope`](https://github.com/mahdikhashan/lolcats/blob/main/docs/experiments/window-rope.md), MMLU section |
-| 5.8 The teacher in this harness | PIQA 74.4, ARC-Easy 65.3 and MMLU 31.7 | [Teacher X0](https://github.com/mahdikhashan/lolcats/blob/main/docs/teacher-x0/summary.md), [document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md) |
+| 5.8 The teacher in this harness | PIQA 74.4, ARC-Easy 65.3, ARC-Challenge 36.3, HellaSwag 63.7, WinoGrande 60.1 and MMLU 31.7 | [Teacher X0](https://github.com/mahdikhashan/lolcats/blob/main/docs/teacher-x0/summary.md), [document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md) |
 | 5.9 The analysis scripts | `letters.py`, `ablate.py`, `compare_stages.sh` and the XAI scripts | [Scripts](https://github.com/mahdikhashan/lolcats/blob/main/scripts/README.md) |
 
 ## Chapter 6: Results of the reproduction (5 pages)
@@ -225,7 +225,6 @@ These parts of the outline need data or text that the docs do not have yet.
 
 | Part | What is missing | Status |
 |---|---|---|
-| 9.6 | The teacher on ARC-Challenge, HellaSwag and WinoGrande in this harness | Not run |
 | 1.1, 10.3 | Speed and memory of the trained model for long inputs | Not measured. The training speeds are in [document 2](https://github.com/mahdikhashan/lolcats/blob/main/docs/02-compute-and-cost.md). |
 | 10.4 | A second seed for the best model | Not run |
 | 2.10, 9.7 | The MMLU checks without training: 0-shot, rotated options, BOS | Planned in [document 21](https://github.com/mahdikhashan/lolcats/blob/main/docs/21-mmlu-options.md), section 3 |
