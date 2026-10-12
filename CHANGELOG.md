@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Align the formulas to the left
+
+Issues: #47
+
+- Changed: all formulas on their own line start at the left, with a small indent, as in the reference image. The equation number stays at the right margin. The fonts do not change.
+
 ### 2026-10-11: Show link borders in the contents and the lists
 
 Issues: #28

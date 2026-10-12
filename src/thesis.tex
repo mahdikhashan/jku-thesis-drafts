@@ -8,7 +8,7 @@
 %% https://github.com/michaelroland/jku-templates-report-latex, MPL-2.0 (see JKU-TEMPLATE-LICENSE.txt).
 %% Build: make (XeLaTeX and biber through latexmk). Output: thesis.pdf, copied to ../thesis.pdf
 %%
-\documentclass[a4paper,oneside,10pt,ngerman,english]{scrbook}
+\documentclass[a4paper,oneside,10pt,ngerman,english,fleqn]{scrbook}
 
 \usepackage[mathesis,fancyfonts]{jkureport}
 %% fancyfonts: the title page keeps the Public Sans of the template. The preamble sets Latin Modern
@@ -17,6 +17,8 @@
 %% The option TNF selects the color scheme of the Faculty of Engineering and Natural Sciences.
 
 \input{preamble}
+%% Left-aligned displayed formulas (fleqn), indented by \mathindent. The equation number stays at the right margin.
+\setlength{\mathindent}{1.5em}
 \addbibresource{references.bib}
 
 %% Revision: make writes revision.tex with \thesisrevision (for example "October 11, 2026")
