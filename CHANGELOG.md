@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Change the title of the thesis
+
+Issues: #38
+
+- Changed: the title is now "Reproducing Lizard on Llama-3.2-1B: Diagnosing the Accuracy Gap". The short title in the page headers is "Reproducing Lizard on Llama-3.2-1B".
+- Changed: the abstract says in a few words what MMLU, PIQA and ARC-Easy test.
+
 ### 2026-10-12: Add the story summary as appendix A
 
 Issues: #37
