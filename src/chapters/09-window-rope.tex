@@ -215,6 +215,8 @@ On ARC-Challenge, \code{window_rope} gets 36.1 with \code{acc_norm} (33.2 with \
 \section{Paired tests against the teacher}
 \label{sec:paired}
 
+A paired test compares two models on the same questions. For each question, it records if each model gives the right answer. Most questions get the same result from both models, so they do not show a difference between the models. The test uses only the questions that one model answers right and the other model answers wrong. The unpaired tests of the earlier sections treat the two scores as independent, so their standard error is larger than necessary. The paired test removes the noise that both models share, so it can find smaller differences with the same number of questions.
+
 \Cref{tab:paired} compares \code{window_rope} after stage 2 with the teacher on the same questions (\cref{sec:stats}).
 
 \begin{table}[ht]
@@ -236,7 +238,11 @@ WinoGrande & $-0.6$ & 1.47 & $-0.4$ & 169 / 176 & 1 & $[-3.3, +2.4]$ \\
 \label{tab:paired}
 \end{table}
 
-The paired tests keep the conclusions of the unpaired tests. Only HellaSwag is clearly below the teacher. But the paired SE is approximately two thirds of the unpaired SE on PIQA and ARC-Easy. There, $z$ changes from approximately $-1$ to $-1.9$, and the McNemar p-values are 0.063 and 0.06. After the Holm correction, both are 0.24. The upper ends of the two intervals are at +0.0. Thus the small losses on PIQA and ARC-Easy are not clear, but a second seed or more questions could make them clear.
+On HellaSwag, only the teacher answers 637 questions right, and only the student answers 336 questions right. Chance cannot explain this difference (Holm $p = 1.6 \cdot 10^{-21}$), so the gap of 3.0 points is real. On ARC-Challenge and WinoGrande, the two counts are almost equal: 92 against 95 and 169 against 176. These differences are well within chance.
+
+On PIQA and ARC-Easy, the teacher wins more questions: 96 against 71 and 191 against 155. There, the paired SE is approximately two thirds of the unpaired SE, and $z$ changes from approximately $-1$ to $-1.9$. The McNemar p-values are 0.063 and 0.06. After the Holm correction, both are 0.24. The upper ends of the two intervals are at +0.0.
+
+Thus the paired tests keep the conclusions of the unpaired tests: only HellaSwag is clearly below the teacher. The small losses on PIQA and ARC-Easy are not clear, but a second seed or more questions could make them clear.
 
 \section{MMLU on all questions}
 \label{sec:mmlu-full}
