@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Add WinoGrande of window_rope to Table 9.6
+
+Issues: #34
+
+- Added: WinoGrande for `window_rope` after stage 2 in Table 9.6 and in section 9.6: 59.6 ± 1.4 (`acc`). The paper gives 60.0 for the teacher and 59.7 for Lizard. The source is the run of the author on 2026-10-12, recorded in mahdikhashan/lolcats#95.
+- Changed: the answer to RQ3 in section 10.1 says that ARC-Challenge and WinoGrande reach the paper values. Future work item 1 in section 11.2 no longer asks for WinoGrande of `window_rope`.
+- Removed: the WinoGrande line from the missing data of `outline.md` and from the status in `README.md`.
+
 ### 2026-10-12: Cut the abstract to 250 words
 
 Issues: #38
