@@ -103,8 +103,9 @@ Issues: #4
 Issues: #34
 
 - Added: section E.1 "Run registry" with Table E.2. For each training run, it gives the target, the GPU, the first 8 characters of the checkpoint SHA-256 and the status of the command: used, partly recorded or reconstructed. All runs use the seed 0.
-- Added: the command of each run in a listing, with its status, and Table E.3 with the software versions, the data, the evaluation settings and the lolcats commits of the evaluations.
-- The sources are the project notes in mahdikhashan/lolcats: documents 3, 4, 6 and 13 and the experiment documents. The notes do not record the Docker image digest, the training commits, or the revisions of the teacher and the data. The registry says so.
+- Added: a listing with the command of each run and its status.
+- Added: Table E.3 with the software versions, the data, the evaluation settings and the lolcats commits of the evaluations.
+- The sources are the project notes in mahdikhashan/lolcats: documents 3, 4, 6 and 13 and the experiment documents. The notes do not record the Docker image digest or the training commits. They also do not record the revisions of the teacher and the data. The registry says so.
 
 ### 2026-10-12: Cut the abstract to 250 words
 
