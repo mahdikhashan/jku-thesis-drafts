@@ -98,6 +98,16 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Add paired tests of window_rope against the teacher
+
+Issues: #34
+
+- Added: section 9.7 "Paired tests against the teacher" with Table 9.7. For the five short tasks, it gives the difference, the paired SE and z. It also gives the questions that only one model answers right, the Holm p-value and the bootstrap interval. The source is the run of `scripts/paired_tests.py` by the author, recorded in mahdikhashan/lolcats#97.
+- Changed: section 5.6 describes the paired tests: McNemar's exact test, the paired bootstrap and the Holm correction.
+- Changed: the finding of section 9.4 and the text of section 9.6 use the paired values. Only HellaSwag is clearly below the teacher. On PIQA and ARC-Easy, the paired z is −1.9, and the Holm p-value is 0.24.
+- Changed: the limit "Unpaired statistics" in section 10.4 now covers only the comparisons between training runs.
+- Changed: `outline.md` lists section 9.7. The sections on MMLU become 9.8 and 9.9.
+
 ### 2026-10-12: Add the teacher on the Table 9 tasks
 
 Issues: #34
