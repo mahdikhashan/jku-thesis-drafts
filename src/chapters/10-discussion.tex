@@ -31,7 +31,7 @@ Some differences from the paper remain. The paper has no public code. The open p
 \item \textbf{One seed.} Each run has one random seed. Thus the variance from run to run is not known, and small differences between runs can be noise.
 \item \textbf{Small question sets.} Many early decisions used the MMLU subset, with an SE of 2.6 points. Only the final models ran on all questions.
 \item \textbf{bf16 ties.} The bf16 logits give ties in 20--24\% of the MMLU answers, and the harness then selects the first letter. This changes the accuracy by up to 0.7 points.
-\item \textbf{Unpaired statistics.} Most comparisons use unpaired SEs. Paired tests would be more sensitive.
+\item \textbf{Unpaired statistics between runs.} Paired tests cover \code{window_rope} against the teacher (\cref{sec:paired}). The comparisons between training runs use unpaired SEs, because most runs have no per-question answers.
 \item \textbf{No efficiency measurement.} The code is a dense reference that materializes $L \times L$ matrices. This thesis does not measure the speed or the memory of the trained model on long inputs.
 \item \textbf{Unchecked sources.} Some related work comes from web searches and from ChatGPT answers. The full texts of these sources were not read.
 \end{itemize}

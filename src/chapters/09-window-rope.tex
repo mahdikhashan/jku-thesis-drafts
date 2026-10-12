@@ -157,7 +157,7 @@ Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
 \end{figure}
 
 \begin{finding}
-After stage 2, \code{window_rope} is the best Lizard model of this work. It gets 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy (\cref{fig:percent}). The differences to the teacher are $-1.4$ points ($z \approx -0.9$) and $-1.5$ points ($z \approx -1.1$), so they are not clear. The gain of stage 1 grows in stage 2: from +3.9 to +5.1 points on PIQA, and from +4.3 to +9.0 points on ARC-Easy.
+After stage 2, \code{window_rope} is the best Lizard model of this work. It gets 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy (\cref{fig:percent}). The differences to the teacher are $-1.4$ and $-1.5$ points. A paired test gives $z \approx -1.9$ for both and a Holm p-value of 0.24, so they are not clear, but they are near the limit (\cref{sec:paired}). The gain of stage 1 grows in stage 2: from +3.9 to +5.1 points on PIQA, and from +4.3 to +9.0 points on ARC-Easy.
 \end{finding}
 
 \section{The shared denominator does not help}
@@ -210,7 +210,39 @@ Lizard, paper & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 29.8 \\
 \label{tab:table9}
 \end{table}
 
-On ARC-Challenge, \code{window_rope} gets 36.1 with \code{acc_norm} (33.2 with \code{acc}). This is within 0.4 points of the paper values for the teacher and for Lizard. On HellaSwag, it gets 60.7 $\pm$ 0.5 with \code{acc_norm} (47.1 with \code{acc}). This is 3.1 points below the teacher of the paper (63.8), a larger gap than on the other short tasks. On WinoGrande, it gets 59.6 $\pm$ 1.4 with \code{acc}. This is 0.4 points below the teacher of the paper (60.0) and 0.1 points below Lizard (59.7). The teacher of this harness gets 36.3, 63.7 and 60.1 on these tasks, within 0.1 points of the paper. Against this teacher, \code{window_rope} is 0.2 points below on ARC-Challenge ($z \approx -0.1$) and 0.5 points below on WinoGrande ($z \approx -0.3$). These differences are not clear. On HellaSwag, it is 3.0 points below ($z \approx -4.4$), approximately 95\% of the teacher. HellaSwag is the only short task with a clear gap.
+On ARC-Challenge, \code{window_rope} gets 36.1 with \code{acc_norm} (33.2 with \code{acc}). This is within 0.4 points of the paper values for the teacher and for Lizard. On HellaSwag, it gets 60.7 $\pm$ 0.5 with \code{acc_norm} (47.1 with \code{acc}). This is 3.1 points below the teacher of the paper (63.8), a larger gap than on the other short tasks. On WinoGrande, it gets 59.6 $\pm$ 1.4 with \code{acc}. This is 0.4 points below the teacher of the paper (60.0) and 0.1 points below Lizard (59.7). The teacher of this harness gets 36.3, 63.7 and 60.1 on these tasks, within 0.1 points of the paper. Against this teacher, \code{window_rope} is 0.3 points below on ARC-Challenge and 0.6 points below on WinoGrande. These differences are not clear. On HellaSwag, it is 3.0 points below, approximately 95\% of the teacher. HellaSwag is the only short task with a clear gap (\cref{sec:paired}).
+
+\section{Paired tests against the teacher}
+\label{sec:paired}
+
+A paired test compares two models on the same questions. For each question, it records if each model gives the right answer. Most questions get the same result from both models, so they do not show a difference between the models. The test uses only the questions that one model answers right and the other model answers wrong. The unpaired tests of the earlier sections treat the two scores as independent, so their standard error is larger than necessary. The paired test removes the noise that both models share, so it can find smaller differences with the same number of questions.
+
+\Cref{tab:paired} compares \code{window_rope} after stage 2 with the teacher on the same questions (\cref{sec:stats}).
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Task & Difference & Paired SE & $z$ & \makecell[r]{Only student /\\only teacher} & \makecell[r]{Holm\\$p$} & 95\% interval \\
+\midrule
+PIQA & $-1.4$ & 0.70 & $-1.9$ & 71 / 96 & 0.24 & $[-2.7, +0.0]$ \\
+ARC-Easy & $-1.5$ & 0.78 & $-1.9$ & 155 / 191 & 0.24 & $[-3.0, +0.0]$ \\
+ARC-Challenge & $-0.3$ & 1.17 & $-0.2$ & 92 / 95 & 1 & $[-2.6, +2.0]$ \\
+HellaSwag & $\mathbf{-3.0}$ & 0.31 & $-9.7$ & 336 / 637 & $\mathbf{1.6 \cdot 10^{-21}}$ & $[-3.6, -2.4]$ \\
+WinoGrande & $-0.6$ & 1.47 & $-0.4$ & 169 / 176 & 1 & $[-3.3, +2.4]$ \\
+\bottomrule
+\end{tabular*}
+\caption[Paired tests of \code{window_rope} against the teacher]{Paired tests of \code{window_rope} after stage 2 against the teacher in this harness. The difference is the student minus the teacher, in points. \enquote{Only student / only teacher} counts the questions that only one model answers right. The Holm $p$ adjusts the McNemar $p$ over the five tasks. The interval comes from a paired bootstrap (project notes, \enquote{RoPE in the window branch}, finding 26).}
+\label{tab:paired}
+\end{table}
+
+On HellaSwag, only the teacher answers 637 questions right, and only the student answers 336 questions right. Chance cannot explain this difference (Holm $p = 1.6 \cdot 10^{-21}$), so the gap of 3.0 points is real. On ARC-Challenge and WinoGrande, the two counts are almost equal: 92 against 95 and 169 against 176. These differences are well within chance.
+
+On PIQA and ARC-Easy, the teacher wins more questions: 96 against 71 and 191 against 155. There, the paired SE is approximately two thirds of the unpaired SE, and $z$ changes from approximately $-1$ to $-1.9$. The McNemar p-values are 0.063 and 0.06. After the Holm correction, both are 0.24. The upper ends of the two intervals are at +0.0.
+
+Thus the paired tests keep the conclusions of the unpaired tests: only HellaSwag is clearly below the teacher. The small losses on PIQA and ARC-Easy are not clear, but a second seed or more questions could make them clear.
 
 \section{MMLU on all questions}
 \label{sec:mmlu-full}
