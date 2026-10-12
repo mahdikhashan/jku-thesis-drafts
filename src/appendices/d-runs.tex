@@ -41,3 +41,108 @@ LoLCATs control & 1 & 0.4442 & 73.5 & 62.8 & 26.0 & 19.3\% \\
 }
 
 On all MMLU questions, the teacher gets 31.7, the first Lizard model 23.3 and \code{window_rope} after stage 2 27.2. On ARC-Challenge and HellaSwag, \code{window_rope} after stage 2 gets 36.1 and 60.7 (\code{acc_norm}).
+
+\section{Run registry}
+\label{sec:run-registry}
+
+\Cref{tab:run-registry} records how each training run started, which checkpoint it gave and how sure the record of its command is. All runs used the seed 0 and the replicate 0, as the checkpoint names show (\code{s=0}, \code{re=0}). All checkpoints are in the Hugging Face repository \code{nanoman1/lolcats-lizard-llama-3.2-1b}. The SHA-256 column gives the first 8 characters of the hash that the evaluation script recorded.
+
+The status of a command has three values:
+\begin{itemize}
+\item \emph{Used}: the project notes say that the run used this command.
+\item \emph{Partly recorded}: the notes give the target and some settings, but not the full command.
+\item \emph{Reconstructed}: the notes have no command. The command below comes from the Makefile and the checkpoint name.
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.4cm}ll@{}}
+\toprule
+Run & Target, GPU & SHA-256 & Command \\
+\midrule
+\endfirsthead
+\toprule
+Run & Target, GPU & SHA-256 & Command \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\caption[Run registry]{Run registry: the start of each training run, its checkpoint and the status of its command. Sources: project notes, documents~4 and 13, and the experiment documents.}\label{tab:run-registry}\\
+\endlastfoot
+Run 1, stage 1 & \code{hf-job}, H200 & \code{7610c897} & Partly recorded \\
+First Lizard model (Run 2) & \code{hf-job-finetune}, H200 & \code{24c79d45} & Partly recorded \\
+Feature dimension 32 & \code{hf-job}, H200 & \code{768986c8} & Used \\
+Paper LR, bf16 & \code{hf-job}, H200 & \code{189cf945} & Used \\
+Paper LR, float32 & \code{hf-job}, H200 & \code{75e6eddb} & Used \\
+Config 1 & \code{hf-job}, H200 & \code{386ecbf4} & Used \\
+Config 2 & \code{hf-job}, H200 & \code{087d09e1} & Used \\
+Stage 2 on config 1 & \code{hf-job-finetune}, not recorded & \code{c5aa09d3} & Used \\
+C1 & \code{hf-job}, H200 & \code{3f359abe} & Used \\
+R1 (stopped) & \code{hf-job}, H200 & -- & Reconstructed \\
+R1b & \code{hf-job}, H200 & \code{03833215} & Used \\
+\code{window_rope}, stage 1 & \code{hf-job}, A100 & \code{4aa0a3d1} & Used \\
+\code{window_rope}, stage 2 & \code{hf-job-finetune}, not recorded & \code{c828d6b3} & Reconstructed \\
+\code{window_rope} + \code{hybrid} & \code{hf-job}, A100 & \code{345d5ef7} & Used \\
+LoLCATs control & \code{hf-job}, H200 & \code{200d27aa} & Used \\
+\end{longtable}
+}
+
+In the commands below, \code{$IMG} is the Docker image \code{mahdikhashan/lolcats}, and \code{$REPO} is the Hugging Face repository of the checkpoints.
+
+\begin{lstlisting}[language=shell]
+# Run 1, partly recorded: the notes give only the target and the GPU
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200
+# First Lizard model (Run 2), partly recorded: the target with its defaults
+make hf-job-finetune IMAGE=$IMG HF_REPO=$REPO
+# Feature dimension 32, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=2h ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4 --no_finetune"
+# Paper LR, bf16, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=2h ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4 --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_cosine_1b --no_finetune"
+# Paper LR, float32, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=3h ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4_fp32 --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_cosine_1b --no_finetune"
+# Config 1, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=3h ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4_fp32 --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
+# Config 2, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=3h ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4_fp32 --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_1b --no_finetune"
+# Stage 2 on config 1, used. CKPT is the stage 1 checkpoint of config 1:
+# checkpoints/distill_llama3_2_1b_lizard_w128_fd32_m4_fp32/dl-d=distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b-m=distill_llama3_2_1b_lizard_w128_fd32_m4_fp32-f=finetune_lora_qkvo_alpaca_clean_1b-s=0-se=0-re=0_distill.pt
+make hf-job-finetune IMAGE=$IMG HF_REPO=$REPO HF_TIMEOUT=12h DISTILL_CONFIG=distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b FINETUNE_CONFIG=finetune_lora_qkv_alpaca_clean_paper_noclip_1b DISTILL_CKPT=$CKPT ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4_fp32 --load_distill_checkpoint $CKPT"
+# C1, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_alphahead --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
+# R1 (stopped), reconstructed: the template of document 13 with the config of R1
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_perhead_joint --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
+# R1b, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_perhead_hybrid --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
+# window_rope, stage 1, used (the GPU and the time limit come from the results of the run)
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=a100-large HF_TIMEOUT=6h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope --no_finetune"
+# window_rope, stage 2, reconstructed. CKPT is the stage 1 checkpoint of window_rope:
+# checkpoints/distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope/dl-d=distill_alpaca_clean_xent0_mse1000_lr1e-2_1b-m=distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope-f=finetune_lora_qkvo_alpaca_clean_1b-s=0-se=0-re=0_distill.pt
+make hf-job-finetune IMAGE=$IMG HF_REPO=$REPO DISTILL_CKPT=$CKPT ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope"
+# window_rope + hybrid, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=a100-large HF_TIMEOUT=6h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope_hybrid --no_finetune"
+# LoLCATs control, used
+make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=2h TARGET=lolcats ARGS="--no_finetune"
+\end{lstlisting}
+
+\Cref{tab:run-software} gives the software, the data and the evaluation settings. The notes do not record the digest of the Docker image or the lolcats commit of each training run. They record the lolcats commit of the main evaluations.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Item & Value \\
+\midrule
+Python, PyTorch, CUDA & 3.11.16, 2.5.1, 12.4 \\
+\code{transformers}, \code{peft} & 4.43.1, 0.9.0 (pinned in \code{environment.yaml}) \\
+Evaluation harness & LM Evaluation Harness, commit \code{b281b09} \\
+Teacher & \code{meta-llama/Llama-3.2-1B}. The notes do not record its revision. \\
+Training data & \code{yahma/alpaca-cleaned}: 51,560 training and 200 validation examples. The notes do not record its revision. \\
+lolcats commit of the evaluations & \code{02b4ce9} (\code{window_rope}, stage 1), \code{84228c5} (stage 2), \code{c132d29} (all MMLU questions), \code{ba003ed} (ARC-Challenge, HellaSwag) \\
+Evaluation settings & Batch size 1, no beginning-of-text token, 0-shot for PIQA, ARC-Easy, ARC-Challenge, HellaSwag and WinoGrande, 5-shot for MMLU. The MMLU subset uses \code{--limit 5}. \\
+\bottomrule
+\end{tabularx}
+\caption[Software, data and evaluation settings]{Software, data and evaluation settings of the runs. Sources: the \code{env.txt} files of the evaluations and project notes, documents~3, 4 and~6.}
+\label{tab:run-software}
+\end{table}
