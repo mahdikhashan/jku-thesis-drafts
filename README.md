@@ -58,5 +58,3 @@ The revision in the PDF is the date of the build. To set it, use for example `ma
 ## Status
 
 The draft is not final. The author must check every statement, number and reference. WinoGrande of `window_rope` is still missing in Table 9.6.
-
-Each page shows the word DRAFT. To remove it, remove the line `\setwatermark` from `src/thesis.tex`.

@@ -71,7 +71,7 @@ No workflow runs on pull requests or merges. Only the release workflow builds th
 ### The release (step 4)
 
 - The author starts it on GitHub: Actions, then "Release thesis", then "Run workflow" on the branch `main`.
-- The revision is the date of the run in Linz. The PDF shows it in the watermark, for example "Revision October 11, 2026". The PDF metadata has the same text. The title page shows the month and the year.
+- The revision is the date of the run in Linz. The PDF metadata has it as the subject, for example "Revision October 11, 2026". The title page shows the month and the year. The pages have no watermark.
 - The tag is `rev-2026-10-11` and the file is `thesis-rev-2026-10-11.pdf`. A second release on the same day gets "(2)" in the PDF and `.2` in the tag.
 - The workflow runs `make lint`, `make` and `make check`. If one of them fails, the workflow publishes nothing.
 - The release notes list the entries of this file that are new since the previous release.
@@ -97,6 +97,12 @@ Issues: #4
 ```
 
 ## Entries
+
+### 2026-10-12: Remove the draft watermark
+
+Issues: none (a request of the author in a chat with the agent)
+
+- Removed: the watermark "DRAFT" with the revision date on every page. The revision date stays in the PDF metadata (subject), and the title page shows the month and the year.
 
 ### 2026-10-12: Move the table captions below the tables
 
