@@ -106,6 +106,7 @@ Issues: #34
 - Added: a listing with the command of each run and its status.
 - Added: Table E.3 with the software versions, the data, the evaluation settings and the lolcats commits of the evaluations.
 - The sources are the project notes in mahdikhashan/lolcats: documents 3, 4, 6 and 13 and the experiment documents. The notes do not record the Docker image digest or the training commits. They also do not record the revisions of the teacher and the data. The registry says so.
+
 ### 2026-10-12: Add WinoGrande of window_rope to Table 9.6
 
 Issues: #34
