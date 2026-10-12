@@ -156,7 +156,7 @@ The control run used the same pipeline, data, recipe and harness, with the origi
 \small
 \caption[The LoLCATs control against Lizard after stage 1]{The LoLCATs control against Lizard after stage 1 (project notes, \enquote{LoLCATs control}). Both runs use the LoLCATs recipe.}
 \label{tab:control}
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 Measure & Lizard, Run 1 & LoLCATs control & Difference \\
 \midrule
@@ -167,7 +167,7 @@ MMLU subset & 22.5 & 26.0 & +3.5 ($z \approx 1.0$) \\
 \enquote{A} on MMLU & 95.4\% & 19.3\% & -- \\
 Probability mass of the four letters & 0.018 & 0.962 & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 After stage 1 alone, the LoLCATs control is above the final first Lizard model on PIQA (+5.5 points) and ARC-Easy (+8.0 points). Thus the pipeline can train a much better model, and the gap comes from the Lizard layer. On short prompts, the control computes almost exactly the teacher attention. Its window has RoPE and covers 128--255 tokens. Its linear part acts only on tokens farther back. Its layer-wise MSE is 3.7 to 36.9 times lower than that of Lizard in every layer. Layer 0 has the largest difference. There, the control gives its window 79\% of the weight on far queries, but Lizard turned its window almost off ($\alpha = 0.042$). MMLU stays near chance for the control too, but the control keeps the answer format: 96.2\% of its probability goes to the four letters.

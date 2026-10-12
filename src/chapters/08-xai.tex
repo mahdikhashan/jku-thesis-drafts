@@ -109,14 +109,14 @@ The write-out files of the harness contain the prompt of each answer option. \Cr
 \small
 \caption[Prompt lengths of PIQA and ARC-Easy]{Prompt lengths of PIQA and ARC-Easy in characters (project notes, document~20). With approximately 4 characters for each token, the 95th percentile is approximately 88 tokens for PIQA and 77 tokens for ARC-Easy.}
 \label{tab:prompt-length}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 Task & Median & 95th percentile & Maximum & Longer than 512 characters \\
 \midrule
 PIQA & 132 & 355 & 1,106 & 1.1\% \\
 ARC-Easy & 139 & 311 & 802 & 0.3\% \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 Thus for almost every question, all keys are inside the window of 128 tokens. On such a prompt, the teacher computes softmax attention with RoPE over all tokens. The LoLCATs control computes the same, up to rounding. Lizard computes the gated branch over all tokens plus $\alpha$ times the window without RoPE over the same tokens. Thus the window of Lizard must do the work of the teacher, but without RoPE it cannot give the same weights. The gated branch adds weight to tokens that the window already counts.

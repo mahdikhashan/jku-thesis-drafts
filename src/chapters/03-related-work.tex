@@ -46,7 +46,7 @@ Other papers also report weak MMLU scores for linearized 1B models. \Cref{tab:rw
 \small
 \caption[Reported results of linearized Llama-3.2-1B models]{Reported results of linearized Llama-3.2-1B models. Each paper uses its own harness. The values are accuracies in \%.}
 \label{tab:rw-1b}
-\begin{tabular}{@{}llrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
 \toprule
 Source & Model & MMLU & PIQA & ARC-Easy \\
 \midrule
@@ -58,7 +58,7 @@ Liger paper, Table 4 & Teacher & 31.0 & -- & -- \\
  & Liger & 22.4 & 75.0 & 65.4 \\
 STILL & STILL & 29.8 & -- & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 Two more results connect to this thesis. RADLADS~\cite{radlads} uses a second stage with the Kullback--Leibler (KL) divergence to the teacher logits, not the next-token loss on new data. A report with the title \enquote{Stuck on A}~\cite{stuckona} describes a linearized 0.6B model with a perplexity near the teacher. But the model has chance accuracy on multiple-choice tasks, and it gives the answer \enquote{A} for 81\% of the questions. \Cref{ch:repro} describes the same symptom.

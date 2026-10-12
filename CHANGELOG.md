@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Make all tables full width
+
+Issues: #46
+
+- Changed: every table now spans the full text width. This includes the narrow tables of chapters 3 and 5 to 9 and the long tables of appendices C, D and E. The columns spread over the width. The content of the tables does not change.
+
 ### 2026-10-12: Align the formulas to the left
 
 Issues: #47
