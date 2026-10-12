@@ -115,8 +115,6 @@ MMLU uses a different format. The prompt lists four options with the letters A t
 \begin{table}[ht]
 \centering
 \small
-\caption[The benchmarks of this thesis]{The benchmarks of this thesis. All tasks are multiple choice. MMLU uses 5 examples before each question (5-shot). The other tasks use no examples (0-shot).}
-\label{tab:benchmarks}
 \begin{tabularx}{\linewidth}{@{}lLrcc@{}}
 \toprule
 Benchmark & Content & Questions & Options & Metric of the paper \\
@@ -129,6 +127,8 @@ HellaSwag~\cite{hellaswag} & The most probable end of a short story & 10,042 & 4
 WinoGrande~\cite{winogrande} & Pronoun resolution in a sentence & 1,267 & 2 & \code{acc} \\
 \bottomrule
 \end{tabularx}
+\caption[The benchmarks of this thesis]{The benchmarks of this thesis. All tasks are multiple choice. MMLU uses 5 examples before each question (5-shot). The other tasks use no examples (0-shot).}
+\label{tab:benchmarks}
 \end{table}
 
 The chance level is 25\% for four options and 50\% for two options. The teacher is a small model, and it gets only 31.0 on MMLU in the paper. Thus the MMLU scores of all 1B models lie close to chance, and small differences need many questions. Appendix~\ref{app:definitions} gives short definitions of further terms, such as packing and padding.

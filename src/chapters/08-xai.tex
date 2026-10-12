@@ -81,8 +81,6 @@ The script fits every combination, for example G+W or G+WR. It also reports the 
 \begin{table}[ht]
 \centering
 \small
-\caption[Results of the branch decomposition]{Results of the branch decomposition for the eight Lizard stage 1 checkpoints without RoPE (project notes, \enquote{XAI: branch decomposition}). Values are remaining errors divided by $\|\vy\|^2$.}
-\label{tab:branch-fit}
 \begin{tabularx}{\linewidth}{@{}LL@{}}
 \toprule
 Comparison & Result \\
@@ -95,6 +93,8 @@ Heads 14 and 23 of layer 15, WR alone & 0.017 and 0.134--0.136, against 0.57--0.
 Best weight of G in the G+W fit & Median 0.55--0.81, not 1. The gated branch has too much weight. \\
 \bottomrule
 \end{tabularx}
+\caption[Results of the branch decomposition]{Results of the branch decomposition for the eight Lizard stage 1 checkpoints without RoPE (project notes, \enquote{XAI: branch decomposition}). Values are remaining errors divided by $\|\vy\|^2$.}
+\label{tab:branch-fit}
 \end{table}
 
 \Cref{tab:branch-fit} gives the main results. The two heads with the largest error are window heads. With RoPE in the window, their error would almost disappear. The gated branch is not the main limit: outside the window, it carries the long range. But it has too much weight, because its weights always sum to 1 (\cref{tab:proofs}, P8).
@@ -107,8 +107,6 @@ The write-out files of the harness contain the prompt of each answer option. \Cr
 \begin{table}[ht]
 \centering
 \small
-\caption[Prompt lengths of PIQA and ARC-Easy]{Prompt lengths of PIQA and ARC-Easy in characters (project notes, document~20). With approximately 4 characters for each token, the 95th percentile is approximately 88 tokens for PIQA and 77 tokens for ARC-Easy.}
-\label{tab:prompt-length}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 Task & Median & 95th percentile & Maximum & Longer than 512 characters \\
@@ -117,6 +115,8 @@ PIQA & 132 & 355 & 1,106 & 1.1\% \\
 ARC-Easy & 139 & 311 & 802 & 0.3\% \\
 \bottomrule
 \end{tabular*}
+\caption[Prompt lengths of PIQA and ARC-Easy]{Prompt lengths of PIQA and ARC-Easy in characters (project notes, document~20). With approximately 4 characters for each token, the 95th percentile is approximately 88 tokens for PIQA and 77 tokens for ARC-Easy.}
+\label{tab:prompt-length}
 \end{table}
 
 Thus for almost every question, all keys are inside the window of 128 tokens. On such a prompt, the teacher computes softmax attention with RoPE over all tokens. The LoLCATs control computes the same, up to rounding. Lizard computes the gated branch over all tokens plus $\alpha$ times the window without RoPE over the same tokens. Thus the window of Lizard must do the work of the teacher, but without RoPE it cannot give the same weights. The gated branch adds weight to tokens that the window already counts.

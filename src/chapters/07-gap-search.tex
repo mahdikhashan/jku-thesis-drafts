@@ -21,8 +21,6 @@ The tests of \cref{sec:tests} excluded a bug in the formulas. The first gap anal
 \begin{table}[ht]
 \centering
 \small
-\caption[Ranking of the possible causes after the first reproduction]{Ranking of the possible causes after the first reproduction (project notes, document~11), and the later result of each test.}
-\label{tab:causes}
 \begin{tabularx}{\linewidth}{@{}rLL@{}}
 \toprule
 \# & Possible cause & Result of the test \\
@@ -38,6 +36,8 @@ The tests of \cref{sec:tests} excluded a bug in the formulas. The first gap anal
 9 & The version of the \code{transformers} library & Not tested \\
 \bottomrule
 \end{tabularx}
+\caption[Ranking of the possible causes after the first reproduction]{Ranking of the possible causes after the first reproduction (project notes, document~11), and the later result of each test.}
+\label{tab:causes}
 \end{table}
 
 \section{Precision: bf16 can discard small updates}
@@ -55,8 +55,6 @@ Each experiment changed one part of the recipe. These runs use feature dimension
 \begin{table}[ht]
 \centering
 \small
-\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes (project notes, documents~12 and 14). All runs use the original Lizard attention. Accuracy in \% after stage 1. PIQA has an SE of approximately 1.2 points, and ARC-Easy approximately 1.0 point.}
-\label{tab:recipe-runs}
 \begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
 \toprule
 Stage 1 run & Loss & MMLU subset & PIQA & ARC-Easy \\
@@ -69,6 +67,8 @@ Config 1: also $\beta_2 = 0.99$ and a minimum learning rate & 3.9764 & 26.7 & 57
 Config 2: config 1 with gradient clipping at 1.0 & 3.5092 & 23.2 & 57.5 & 35.6 \\
 \bottomrule
 \end{tabularx}
+\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes (project notes, documents~12 and 14). All runs use the original Lizard attention. Accuracy in \% after stage 1. PIQA has an SE of approximately 1.2 points, and ARC-Easy approximately 1.0 point.}
+\label{tab:recipe-runs}
 \end{table}
 
 Each step toward the recipe of the paper lowered the loss. With all optimizer settings of Table~13, the recipe of the paper came near the LoLCATs recipe, but it did not pass it. The accuracies stayed in small ranges: 55.8--57.7 on PIQA and 34.1--36.5 on ARC-Easy. With unpaired SEs, none of these differences is clear.
@@ -130,8 +130,6 @@ The options of v2 (\cref{tab:v2-options}) attack the limit. \Cref{tab:v2-runs} g
 \begin{table}[ht]
 \centering
 \small
-\caption[Stage 1 runs with options of Lizard v2]{Stage 1 runs with options of Lizard v2 (project notes, document~13). Accuracy in \% after stage 1.}
-\label{tab:v2-runs}
 \begin{tabularx}{\linewidth}{@{}Lrrrrr@{}}
 \toprule
 Run & Loss & PIQA & ARC-Easy & MMLU subset & \enquote{A} \\
@@ -142,6 +140,8 @@ R1: per-head $\alpha$ and maps, \code{joint} & stopped & -- & -- & -- & -- \\
 R1b: per-head $\alpha$ and maps, \code{hybrid}, $\alpha$ start 0.1 & \textbf{3.0542} & 55.9 & \textbf{29.9} & 24.9 & 90.2\% \\
 \bottomrule
 \end{tabularx}
+\caption[Stage 1 runs with options of Lizard v2]{Stage 1 runs with options of Lizard v2 (project notes, document~13). Accuracy in \% after stage 1.}
+\label{tab:v2-runs}
 \end{table}
 
 C1 lowered the loss by 4.2\%, but the accuracy did not change. R1 stopped at 19\% of the first epoch, because \code{joint} gives the gated branch almost no weight at the start values (\cref{tab:proofs}, P6). R1b gave the lowest loss of all Lizard runs at that time, 23.2\% below config 1. But ARC-Easy fell by 6.6 points ($z \approx -4.9$). In layer 15, the shared gate fell to 0.128. Heads 14 and 23 improved by 76--78\%, but 28 of the 32 heads got worse. A short gate gives position information, so it helps local heads. But one gate for all heads takes the long range from the other heads.
@@ -154,8 +154,6 @@ The control run used the same pipeline, data, recipe and harness, with the origi
 \begin{table}[ht]
 \centering
 \small
-\caption[The LoLCATs control against Lizard after stage 1]{The LoLCATs control against Lizard after stage 1 (project notes, \enquote{LoLCATs control}). Both runs use the LoLCATs recipe.}
-\label{tab:control}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 Measure & Lizard, Run 1 & LoLCATs control & Difference \\
@@ -168,6 +166,8 @@ MMLU subset & 22.5 & 26.0 & +3.5 ($z \approx 1.0$) \\
 Probability mass of the four letters & 0.018 & 0.962 & -- \\
 \bottomrule
 \end{tabular*}
+\caption[The LoLCATs control against Lizard after stage 1]{The LoLCATs control against Lizard after stage 1 (project notes, \enquote{LoLCATs control}). Both runs use the LoLCATs recipe.}
+\label{tab:control}
 \end{table}
 
 After stage 1 alone, the LoLCATs control is above the final first Lizard model on PIQA (+5.5 points) and ARC-Easy (+8.0 points). Thus the pipeline can train a much better model, and the gap comes from the Lizard layer. On short prompts, the control computes almost exactly the teacher attention. Its window has RoPE and covers 128--255 tokens. Its linear part acts only on tokens farther back. Its layer-wise MSE is 3.7 to 36.9 times lower than that of Lizard in every layer. Layer 0 has the largest difference. There, the control gives its window 79\% of the weight on far queries, but Lizard turned its window almost off ($\alpha = 0.042$). MMLU stays near chance for the control too, but the control keeps the answer format: 96.2\% of its probability goes to the four letters.
