@@ -178,12 +178,13 @@ The front matter and the appendices are not part of the 50 pages.
 
 | Appendix | Contents | Sources |
 |---|---|---|
-| A. Definitions | Short definitions of the basic terms | [Definitions](https://github.com/mahdikhashan/lolcats/blob/main/docs/appendix-definitions.md) |
-| B. Formulas and proofs | All formulas with their sources, and the proof audits | [Math formulas](https://github.com/mahdikhashan/lolcats/blob/main/docs/math-formula.md), [document 13](https://github.com/mahdikhashan/lolcats/blob/main/docs/13-lizard-attention-v2.md), [document 14](https://github.com/mahdikhashan/lolcats/blob/main/docs/14-liger-gla.md), [document 15](https://github.com/mahdikhashan/lolcats/blob/main/docs/15-attention-math-side-by-side.md) |
-| C. Hyperparameters and configs | The settings of each run | [Hyperparameters](https://github.com/mahdikhashan/lolcats/blob/main/docs/hyperparameters.md), [document 11](https://github.com/mahdikhashan/lolcats/blob/main/docs/11-gap-analysis.md), section 12 |
-| D. All runs and scores | One table with every run, its loss and its scores | [Docs index](https://github.com/mahdikhashan/lolcats/blob/main/docs/README.md#experiments), [document 18](https://github.com/mahdikhashan/lolcats/blob/main/docs/18-gap-timeline.md) |
-| E. MMLU for each subject | The score of each subject for the teacher and the models | [Document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md), appendix, [MMLU summary](https://github.com/mahdikhashan/lolcats/blob/main/docs/experiments/window-rope/mmlu_full_summary.md) |
-| F. How to reproduce the results | The commands for training, evaluation and XAI | [Document 10](https://github.com/mahdikhashan/lolcats/blob/main/docs/10-open-issues-and-next-steps.md), [scripts](https://github.com/mahdikhashan/lolcats/blob/main/scripts/README.md) |
+| A. Story summary | The answers to the questions of the IML story summary, at most 3 sentences each | [Issue #37](https://github.com/mahdikhashan/jku-thesis-drafts/issues/37) |
+| B. Definitions | Short definitions of the basic terms | [Definitions](https://github.com/mahdikhashan/lolcats/blob/main/docs/appendix-definitions.md) |
+| C. Formulas and proofs | All formulas with their sources, and the proof audits | [Math formulas](https://github.com/mahdikhashan/lolcats/blob/main/docs/math-formula.md), [document 13](https://github.com/mahdikhashan/lolcats/blob/main/docs/13-lizard-attention-v2.md), [document 14](https://github.com/mahdikhashan/lolcats/blob/main/docs/14-liger-gla.md), [document 15](https://github.com/mahdikhashan/lolcats/blob/main/docs/15-attention-math-side-by-side.md) |
+| D. Hyperparameters and configs | The settings of each run | [Hyperparameters](https://github.com/mahdikhashan/lolcats/blob/main/docs/hyperparameters.md), [document 11](https://github.com/mahdikhashan/lolcats/blob/main/docs/11-gap-analysis.md), section 12 |
+| E. All runs and scores | One table with every run, its loss and its scores | [Docs index](https://github.com/mahdikhashan/lolcats/blob/main/docs/README.md#experiments), [document 18](https://github.com/mahdikhashan/lolcats/blob/main/docs/18-gap-timeline.md) |
+| F. MMLU for each subject | The score of each subject for the teacher and the models | [Document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md), appendix, [MMLU summary](https://github.com/mahdikhashan/lolcats/blob/main/docs/experiments/window-rope/mmlu_full_summary.md) |
+| G. How to reproduce the results | The commands for training, evaluation and XAI | [Document 10](https://github.com/mahdikhashan/lolcats/blob/main/docs/10-open-issues-and-next-steps.md), [scripts](https://github.com/mahdikhashan/lolcats/blob/main/scripts/README.md) |
 
 ## Figures and tables
 

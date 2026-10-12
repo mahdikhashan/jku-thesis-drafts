@@ -4,7 +4,7 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 | File | Contents |
 |---|---|
-| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 51 pages of main text, front matter and appendices A–F |
+| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 51 pages of main text, front matter and appendices A–G |
 | [`CHANGELOG.md`](CHANGELOG.md) | The guideline for agents and the list of changes |
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
 | [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data, the data of the MMLU appendix and the lint tool |
@@ -38,7 +38,7 @@ The build needs TeX Live with XeLaTeX, biber and `latexmk`. On Debian or Ubuntu,
 ```bash
 cd src
 make figures PLOTPY=python3        # draws the new plots into figures/
-python3 tools/make_mmlu_table.py   # writes appendix E from data/mmlu_per_subject.csv
+python3 tools/make_mmlu_table.py   # writes appendix F from data/mmlu_per_subject.csv
 make                               # builds thesis.pdf and copies it to the repository root
 make check                         # checks the LaTeX log
 make lint                          # checks the prose with the ASD-STE100 linter

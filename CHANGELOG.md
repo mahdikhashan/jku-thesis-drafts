@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Add the story summary as appendix A
+
+Issues: #37
+
+- Added: appendix A "Story Summary" with the 9 questions of the IML story summary from issue #37. Each answer has at most 3 sentences and no abbreviations. The appendix does not answer the seminar question.
+- Changed: the other appendices move one letter: B Definitions, C Formulas, D Configurations, E Runs, F MMLU, G Reproduction. `outline.md` and `README.md` use the new letters.
+- Fixed: `src/tools/make_mmlu_table.py` writes the full-width table and the caption below it again. The pull requests for #46 changed only its output file.
+
 ### 2026-10-12: Remove the draft watermark
 
 Issues: none (a request of the author in a chat with the agent)
