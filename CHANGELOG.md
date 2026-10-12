@@ -98,6 +98,15 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Add the teacher on the Table 9 tasks
+
+Issues: #34
+
+- Added: the teacher in this harness on ARC-Challenge (36.3), HellaSwag (63.7) and WinoGrande (60.1) in Table 5.5 and Table 9.6. The source is the run of the author on 2026-10-12, recorded in mahdikhashan/lolcats#95.
+- Changed: section 9.6 compares `window_rope` with this teacher. Only HellaSwag has a clear gap: 3.0 points.
+- Changed: the answer to RQ3 in section 10.1 uses the teacher of the same harness for HellaSwag. Appendix E gives the teacher values too.
+- Removed: future work item "Complete Table 9" in section 11.2 and the line in the missing data of `outline.md`.
+
 ### 2026-10-12: Add a run registry to appendix E
 
 Issues: #34

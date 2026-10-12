@@ -155,7 +155,7 @@ For PIQA ($n = 1{,}838$), the SE is approximately 1.1 points. For ARC-Easy ($n =
 \section{The teacher in this harness}
 \label{sec:teacher}
 
-The paper used a newer version of the harness. Thus the real target is the teacher in the harness of this work. \Cref{tab:teacher} shows that the two harness versions give almost the same teacher scores on PIQA and ARC-Easy.
+The paper used a newer version of the harness. Thus the real target is the teacher in the harness of this work. \Cref{tab:teacher} shows that the two harness versions give almost the same teacher scores on all five short tasks.
 
 \begin{table}[ht]
 \centering
@@ -166,11 +166,14 @@ Task & This harness & Paper (Table 9) \\
 \midrule
 PIQA & 74.4 $\pm$ 1.0 & 74.1 \\
 ARC-Easy & 65.3 $\pm$ 1.0 & 65.4 \\
+ARC-Challenge (\code{acc_norm}) & 36.3 $\pm$ 1.4 & 36.4 \\
+HellaSwag (\code{acc_norm}) & 63.7 $\pm$ 0.5 & 63.8 \\
+WinoGrande & 60.1 $\pm$ 1.4 & 60.0 \\
 MMLU, all questions & 31.7 $\pm$ 0.4 & 31.0 \\
 MMLU subset (285 questions) & 33.7 & -- \\
 \bottomrule
 \end{tabular*}
-\caption[The teacher in this harness and in the paper]{The teacher in this harness and in the paper. Sources: project notes, document~7 and the teacher summary. Accuracy in \%.}
+\caption[The teacher in this harness and in the paper]{The teacher in this harness and in the paper. Sources: project notes, document~7, the teacher summary and \enquote{RoPE in the window branch}, finding 25. Accuracy in \%.}
 \label{tab:teacher}
 \end{table}
 
