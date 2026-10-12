@@ -6,7 +6,6 @@ Each run uses three config files of the LoLCATs code base. The model config is i
 
 {\small
 \begin{longtable}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
-\caption[Config files of the runs]{Config files of the runs. All model configs start with \code{distill_llama3_2_1b_lizard}, which the table writes as \code{...}.}\label{tab:configs}\\
 \toprule
 Run & Model config & Stage 1 / stage 2 config \\
 \midrule
@@ -17,6 +16,9 @@ Run & Model config & Stage 1 / stage 2 config \\
 \endhead
 \bottomrule
 \endfoot
+\bottomrule
+\caption[Config files of the runs]{Config files of the runs. All model configs start with \code{distill_llama3_2_1b_lizard}, which the table writes as \code{...}.}\label{tab:configs}\\
+\endlastfoot
 Run 1 and Run 2 & \nolinkurl{..._w128_fd128_m4} & \nolinkurl{..._lr1e-2_1b} / \nolinkurl{finetune_lora_qkvo_alpaca_clean_1b} \\
 Feature dimension 32 & \nolinkurl{..._w128_fd32_m4} & \nolinkurl{..._lr1e-2_1b} \\
 Paper LR, bf16 & \nolinkurl{..._w128_fd32_m4} & \nolinkurl{..._lr1e-3_cosine_1b} \\

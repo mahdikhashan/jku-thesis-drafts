@@ -12,8 +12,6 @@ The branch decomposition gave reference values for Run~1. A conversion of the re
 \begin{table}[ht]
 \centering
 \small
-\caption[Predictions before the \code{window_rope} run and the results]{Predictions before the \code{window_rope} run and the results (project notes, \enquote{RoPE in the window branch}). All six predictions hold.}
-\label{tab:predictions}
 \begin{tabularx}{\linewidth}{@{}LL@{}}
 \toprule
 Prediction & Result \\
@@ -26,6 +24,8 @@ Prediction & Result \\
 6. PIQA and ARC-Easy increase, PIQA by at least 3.2 points. & PIQA +3.9, ARC-Easy +4.3 \\
 \bottomrule
 \end{tabularx}
+\caption[Predictions before the \code{window_rope} run and the results]{Predictions before the \code{window_rope} run and the results (project notes, \enquote{RoPE in the window branch}). All six predictions hold.}
+\label{tab:predictions}
 \end{table}
 
 \section{What RoPE in the window means for the linearization}
@@ -55,8 +55,6 @@ RoPE is only in the window branch. The function \code{window_inputs} rotates the
 \begin{table}[ht]
 \centering
 \small
-\caption[Where each method uses RoPE]{Where each method uses RoPE (project notes, document~15 and \enquote{RoPE in the window branch}).}
-\label{tab:rope-methods}
 \begin{tabularx}{\linewidth}{@{}lLL@{}}
 \toprule
 Method & Window branch & Linear or gated branch \\
@@ -67,6 +65,8 @@ Liger & Paper: no RoPE. Code: RoPE. & No RoPE \\
 \code{window_rope} & RoPE & No RoPE. Position only from the gate. \\
 \bottomrule
 \end{tabularx}
+\caption[Where each method uses RoPE]{Where each method uses RoPE (project notes, document~15 and \enquote{RoPE in the window branch}).}
+\label{tab:rope-methods}
 \end{table}
 
 \section{Results after stage 1}
@@ -77,8 +77,6 @@ Liger & Paper: no RoPE. Code: RoPE. & No RoPE \\
 \begin{table}[ht]
 \centering
 \small
-\caption[\code{window_rope} after stage 1]{\code{window_rope} after stage 1 against Run~1 and the LoLCATs control (project notes, \enquote{RoPE in the window branch}). $z$ values with unpaired SEs.}
-\label{tab:rope-stage1}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 Measure & Run 1 & \code{window_rope} & Difference & LoLCATs control \\
@@ -91,6 +89,8 @@ MMLU subset & 22.5 & 24.6 & +2.1 ($z \approx 0.6$) & 26.0 \\
 $\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
 \bottomrule
 \end{tabular*}
+\caption[\code{window_rope} after stage 1]{\code{window_rope} after stage 1 against Run~1 and the LoLCATs control (project notes, \enquote{RoPE in the window branch}). $z$ values with unpaired SEs.}
+\label{tab:rope-stage1}
 \end{table}
 
 \Cref{fig:rope-layer} shows that the MSE falls in every layer, most of all in layers 15 and 0. Heads 14 and 23 of layer 15 now give 4.4\% of the loss, against 21\% in Run~1. For the first time, a Lizard checkpoint has less than 3.0 times the MSE of the control in some layers (10 of 16).
@@ -132,8 +132,6 @@ Stage 2 trained only the LoRA weights, as in Run~2. Its validation loss fell fro
 \begin{table}[ht]
 \centering
 \small
-\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2 (project notes, \enquote{RoPE in the window branch}, Run~2, and document~7, section~6). Accuracy in \%.}
-\label{tab:rope-stage2}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 Task & \makecell[r]{First Lizard\\model} & \code{window_rope} & Difference & \makecell[r]{Teacher,\\this harness} \\
@@ -145,6 +143,8 @@ MMLU, all questions & 23.3 & \textbf{27.2} $\pm$ 0.4 & +3.9 & 31.7 $\pm$ 0.4 \\
 Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
 \bottomrule
 \end{tabular*}
+\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2 (project notes, \enquote{RoPE in the window branch}, Run~2, and document~7, section~6). Accuracy in \%.}
+\label{tab:rope-stage2}
 \end{table}
 
 \begin{figure}[ht]
@@ -168,8 +168,6 @@ The mix problem of \cref{sec:rope-stage1} suggested the next step: the shared de
 \begin{table}[ht]
 \centering
 \small
-\caption[\code{window_rope} with and without \code{hybrid}]{\code{window_rope} with and without \code{hybrid}, after stage 1 (project notes, \enquote{\code{window_rope} with the shared denominator}).}
-\label{tab:hybrid}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 Measure & \code{window_rope} & with \code{hybrid} & Difference \\
@@ -181,6 +179,8 @@ MMLU subset & 24.6 & 25.3 & +0.7 \\
 Relative MSE, positions 0--127 & 0.321 & \textbf{0.222} & $-31\%$ \\
 \bottomrule
 \end{tabular*}
+\caption[\code{window_rope} with and without \code{hybrid}]{\code{window_rope} with and without \code{hybrid}, after stage 1 (project notes, \enquote{\code{window_rope} with the shared denominator}).}
+\label{tab:hybrid}
 \end{table}
 
 The gate split the layers into two groups. In 7 layers, the gate stayed open, and the MSE fell at all positions. In layer 0, the MSE fell 5.8 times. In the other 9 layers, the gate closed: $\gamma$ fell below 0.001 for almost all tokens, so the gated branch kept only the current token. These 9 layers lost the long range. Their MSE was 1.8--2.7 times that of \code{window_rope}, and they gave 78\% of the loss. The error at short positions fell, but PIQA and ARC-Easy fell too. Thus \code{window_rope} with \code{row} stayed the best setting.
@@ -193,8 +193,6 @@ The gate split the layers into two groups. In 7 layers, the gate stayed open, an
 \begin{table}[ht]
 \centering
 \small
-\caption[\code{window_rope} against Table 9 of the paper]{\code{window_rope} after stage 2 against Table~9 of the paper. Accuracy in \%. ARC-Challenge, HellaSwag and WinoGrande use \code{acc_norm}, \code{acc_norm} and \code{acc}, as in the paper.}
-\label{tab:table9}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
@@ -208,6 +206,8 @@ LoLCATs, paper & 74.6 & 63.0 & 35.1 & 63.7 & 61.5 & 27.3 \\
 Lizard, paper & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 29.8 \\
 \bottomrule
 \end{tabular*}
+\caption[\code{window_rope} against Table 9 of the paper]{\code{window_rope} after stage 2 against Table~9 of the paper. Accuracy in \%. ARC-Challenge, HellaSwag and WinoGrande use \code{acc_norm}, \code{acc_norm} and \code{acc}, as in the paper.}
+\label{tab:table9}
 \end{table}
 
 On ARC-Challenge, \code{window_rope} gets 36.1 with \code{acc_norm} (33.2 with \code{acc}). This is within 0.4 points of the paper values for the teacher and for Lizard. On HellaSwag, it gets 60.7 $\pm$ 0.5 with \code{acc_norm} (47.1 with \code{acc}). This is 3.1 points below the teacher of the paper (63.8), a larger gap than on the other short tasks. The teacher of this harness has no value on these tasks yet. If the two harness versions agree here as on PIQA and ARC-Easy, \code{window_rope} keeps approximately 95\% of the teacher on HellaSwag.
@@ -220,8 +220,6 @@ The MMLU subset has an SE of 2.6 points. Thus both models also ran on all 14,042
 \begin{table}[ht]
 \centering
 \small
-\caption[MMLU on all questions]{MMLU on all questions, 5-shot (project notes, \enquote{RoPE in the window branch}, findings 15--21).}
-\label{tab:mmlu-full}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
 \toprule
 Measure & Teacher & \code{window_rope} \\
@@ -233,6 +231,8 @@ Confidence (largest letter probability) & 0.342 & 0.354 \\
 Entropy over the four letters & 1.904 bits & 1.900 bits \\
 \bottomrule
 \end{tabular*}
+\caption[MMLU on all questions]{MMLU on all questions, 5-shot (project notes, \enquote{RoPE in the window branch}, findings 15--21).}
+\label{tab:mmlu-full}
 \end{table}
 
 \textbf{The model is above chance, but it keeps only one third of the knowledge.} 27.2 is approximately 5.9 SE above 25\%. The first Lizard model was 4.8 SE below. On the same questions, the teacher has 4.2 more points (paired SE 0.44, $z \approx 9.5$). The teacher alone is right on 2,210 questions, and the student alone on 1,625 (McNemar $z \approx 9.5$). The student gets 86\% of the teacher score, but only 33\% of the part of the teacher score above chance: $(27.2 - 25)/(31.7 - 25)$.

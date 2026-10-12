@@ -7,7 +7,6 @@
 {\small
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{4.3cm}rrrrr@{}}
-\caption[MMLU accuracy for each subject]{MMLU accuracy for each subject, in \%. $n$ is the number of questions.}\label{tab:mmlu-subjects}\\
 \toprule
 Subject & $n$ & Teacher & First Lizard & \code{window_rope} & Difference \\
 \midrule
@@ -18,6 +17,9 @@ Subject & $n$ & Teacher & First Lizard & \code{window_rope} & Difference \\
 \endhead
 \bottomrule
 \endfoot
+\bottomrule
+\caption[MMLU accuracy for each subject]{MMLU accuracy for each subject, in \%. $n$ is the number of questions.}\label{tab:mmlu-subjects}\\
+\endlastfoot
 abstract algebra & 100 & 27.0 & 22.0 & 25.0 & $-2.0$ \\
 anatomy & 135 & 38.5 & 21.5 & 31.9 & $-6.6$ \\
 astronomy & 152 & 24.3 & 17.8 & 24.3 & $+0.0$ \\

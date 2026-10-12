@@ -21,8 +21,6 @@ This chapter answers RQ1 for the first Lizard model. It uses the LoLCATs recipe 
 \begin{table}[ht]
 \centering
 \small
-\caption[Scores of the first Lizard model]{Scores of the first Lizard model (project notes, document~7). Accuracy in \%, with the SE where the harness reports it.}
-\label{tab:first-scores}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
 Task & \makecell[r]{First Lizard\\model} & \makecell[r]{Teacher,\\this harness} & \makecell[r]{Lizard,\\paper} & \makecell[r]{LoLCATs,\\paper} & \makecell[r]{Teacher,\\paper} \\
@@ -33,6 +31,8 @@ PIQA & \textbf{68.0} $\pm$ 1.1 & 74.4 $\pm$ 1.0 & 74.8 & 74.6 & 74.1 \\
 ARC-Easy & \textbf{54.8} $\pm$ 1.0 & 65.3 $\pm$ 1.0 & 65.6 & 63.0 & 65.4 \\
 \bottomrule
 \end{tabular*}
+\caption[Scores of the first Lizard model]{Scores of the first Lizard model (project notes, document~7). Accuracy in \%, with the SE where the harness reports it.}
+\label{tab:first-scores}
 \end{table}
 
 \begin{figure}[ht]
@@ -54,8 +54,6 @@ A score below chance on questions with four options suggests a simple behavior: 
 \begin{table}[ht]
 \centering
 \small
-\caption[Accuracy of the first Lizard model against fixed answers]{Accuracy of the first Lizard model against fixed answers on all MMLU questions (\code{letters.py}, project notes, document~7). The real macro mean is 0.233.}
-\label{tab:letters}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 \makecell[l]{If the model\\always gave} & \makecell[r]{Macro\\mean} & \makecell[r]{Mean $|$acc $-$ share$|$\\over subjects} & \makecell[r]{Correlation with\\the accuracy} \\
@@ -66,6 +64,8 @@ A score below chance on questions with four options suggests a simple behavior: 
 \enquote{D} & 0.270 & 0.087 & $-$0.65 \\
 \bottomrule
 \end{tabular*}
+\caption[Accuracy of the first Lizard model against fixed answers]{Accuracy of the first Lizard model against fixed answers on all MMLU questions (\code{letters.py}, project notes, document~7). The real macro mean is 0.233.}
+\label{tab:letters}
 \end{table}
 
 \begin{finding}
@@ -82,8 +82,6 @@ An earlier idea was that the gated branch did not learn and that the model used 
 \begin{table}[ht]
 \centering
 \small
-\caption[PIQA with one branch removed at inference]{PIQA with one branch removed at inference (\code{ablate.py}, project notes, document~7).}
-\label{tab:ablation}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
 \toprule
 Model & Accuracy (\%) & Difference \\
@@ -94,6 +92,8 @@ Gated branch removed: $(1 + \alpha) \cdot$ window branch & 52.34 $\pm$ 1.17 & $-
 Chance & 50.0 & \\
 \bottomrule
 \end{tabular*}
+\caption[PIQA with one branch removed at inference]{PIQA with one branch removed at inference (\code{ablate.py}, project notes, document~7).}
+\label{tab:ablation}
 \end{table}
 
 Both branches matter. Without the gated branch, the model is almost at chance. This agrees with the design of the paper. Without RoPE, the window cannot find the token order. The gate is the only source of position information. The test measures how much the trained model depends on each branch. It does not show if the architecture needs each branch. The paper tests that question with new training runs (its Table~6).
@@ -106,8 +106,6 @@ The script \code{compare_stages.sh} evaluated the model after stage 1, without L
 \begin{table}[ht]
 \centering
 \small
-\caption[The first Lizard model after each stage]{The first Lizard model after each stage (project notes, \enquote{stage difference}).}
-\label{tab:stage-diff}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 Task & After stage 1 & After stage 2 & Teacher \\
@@ -117,6 +115,8 @@ ARC-Easy & 39.0 $\pm$ 1.0 & 54.8 $\pm$ 1.0 & 65.3 \\
 MMLU subset & 22.5 (\enquote{A} for 95.4\%) & 24.9 (\enquote{A} for 98.6\%) & 33.7 \\
 \bottomrule
 \end{tabular*}
+\caption[The first Lizard model after each stage]{The first Lizard model after each stage (project notes, \enquote{stage difference}).}
+\label{tab:stage-diff}
 \end{table}
 
 The gate values give a first explanation. The script measured the gates on one MMLU prompt of 2048 tokens. In layers 1--15, the gate is above 0.999 for all tokens. After 512 tokens, these layers keep at least 95\% of the weight of a token. Thus the gated branch adds up almost all earlier tokens without decay. Only layer 0 has a decay: it keeps 35\% of the weight after 128 tokens. In layer 0, $\alpha$ fell from 1 to 0.042. Thus the window branch of layer 0 has almost no weight. The other layers have $\alpha$ between 0.16 and 0.65. Most sink logits stopped at exact powers of two, such as 0.5, 1.0 and 2.0. This is a sign of bf16 rounding.
@@ -129,8 +129,6 @@ The harness compares log-likelihoods. A temperature $T$ divides all logits by th
 \begin{table}[ht]
 \centering
 \small
-\caption[The MMLU subset at four temperatures]{The MMLU subset at four temperatures, stage 1 model (project notes, \enquote{temperature}). \enquote{Mass} is the probability of the four letters together. \enquote{Changed} counts the answers that differ from $T = 1$.}
-\label{tab:temperature}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
 \toprule
 $T$ & Accuracy & \enquote{A} & Changed & Mass & Entropy (bits) \\
@@ -141,6 +139,8 @@ $T$ & Accuracy & \enquote{A} & Changed & Mass & Entropy (bits) \\
 2 & 22.5 & 95.4\% & 0 of 285 & 0.002 & 1.879 \\
 \bottomrule
 \end{tabular*}
+\caption[The MMLU subset at four temperatures]{The MMLU subset at four temperatures, stage 1 model (project notes, \enquote{temperature}). \enquote{Mass} is the probability of the four letters together. \enquote{Changed} counts the answers that differ from $T = 1$.}
+\label{tab:temperature}
 \end{table}
 
 The test also shows a second problem. The four letters together get only 1.8\% of the probability of the next token at $T = 1$. Thus, for almost all questions, the most probable next token after \enquote{Answer:} is not a letter. The stage 1 model does not follow the answer format of the 5-shot prompt.

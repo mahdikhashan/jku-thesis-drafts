@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Move the table captions below the tables
+
+Issues: #46
+
+- Changed: the caption of each table is now below the table, in all 35 tables. A long table of the appendices has its caption below its last part.
+
 ### 2026-10-12: Make all tables full width
 
 Issues: #46

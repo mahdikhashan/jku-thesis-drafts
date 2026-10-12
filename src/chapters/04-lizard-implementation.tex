@@ -68,8 +68,6 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 \begin{table}[ht]
 \centering
 \small
-\caption[The Lizard parameters of one layer]{The Lizard parameters of one layer, with feature dimension 128 (project notes, document~1).}
-\label{tab:lizard-params}
 \begin{tabularx}{\linewidth}{@{}llrL@{}}
 \toprule
 Parameter & Shape & Count & Function \\
@@ -82,6 +80,8 @@ Parameter & Shape & Count & Function \\
 Total & & 18,437 & \\
 \bottomrule
 \end{tabularx}
+\caption[The Lizard parameters of one layer]{The Lizard parameters of one layer, with feature dimension 128 (project notes, document~1).}
+\label{tab:lizard-params}
 \end{table}
 
 \section{The two training stages}
@@ -142,8 +142,6 @@ The training of this work uses the LoLCATs code base~\cite{lolcats,lolcatsrepo}.
 \begin{table}[ht]
 \centering
 \small
-\caption[The reference pipeline against the LoLCATs pipeline]{The reference pipeline (\code{jku-thesis}) against the LoLCATs pipeline of the first runs (project notes, document~1).}
-\label{tab:jku-vs-lolcats}
 \begin{tabularx}{\linewidth}{@{}lLL@{}}
 \toprule
 Aspect & Reference pipeline & LoLCATs pipeline \\
@@ -154,6 +152,8 @@ Precision & float32 & bf16 model, Lizard computations in float32 \\
 Recipe & The recipe of the paper & The LoLCATs configs: learning rate $10^{-2}$ in stage 1 and $10^{-4}$ in stage 2 \\
 \bottomrule
 \end{tabularx}
+\caption[The reference pipeline against the LoLCATs pipeline]{The reference pipeline (\code{jku-thesis}) against the LoLCATs pipeline of the first runs (project notes, document~1).}
+\label{tab:jku-vs-lolcats}
 \end{table}
 
 \section{Tests of the attention layer}
@@ -177,8 +177,6 @@ A line-by-line comparison of the formulas of the paper with the code found 17 di
 \begin{table}[ht]
 \centering
 \small
-\caption[Open points of the paper]{Open points of the paper and the choice of the code (project notes, documents~9, 13 and \enquote{math against code}).}
-\label{tab:open-points}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}LL@{}}
 \toprule
 Point & What the paper says & Choice of the code \\
@@ -191,6 +189,8 @@ Gate start value & Not given & $W_\gamma = 0$, so $\gamma = 0.5$ \\
 $\alpha$ & Not listed as a learnable parameter in the loss & Learnable, start value 1 \\
 \bottomrule
 \end{tabularx}
+\caption[Open points of the paper]{Open points of the paper and the choice of the code (project notes, documents~9, 13 and \enquote{math against code}).}
+\label{tab:open-points}
 \end{table}
 
 The written sink term $\sum_j t_j$ can make the denominator zero or negative (\cref{tab:proofs}, P4). Thus the code follows the word \enquote{logit}.
@@ -203,8 +203,6 @@ A second attention file (v2) makes each open point an option. With the default o
 \begin{table}[ht]
 \centering
 \small
-\caption[The options of Lizard attention v2]{The options of Lizard attention v2. The first value is the default (project notes, document~13).}
-\label{tab:v2-options}
 \begin{tabularx}{\linewidth}{@{}lp{3.3cm}L@{}}
 \toprule
 Option & Values & Meaning \\
@@ -219,6 +217,8 @@ Option & Values & Meaning \\
 \code{window_rope} & false, true & RoPE in the window branch only \\
 \bottomrule
 \end{tabularx}
+\caption[The options of Lizard attention v2]{The options of Lizard attention v2. The first value is the default (project notes, document~13).}
+\label{tab:v2-options}
 \end{table}
 
 \section{Proofs and float64 tests}
@@ -229,8 +229,6 @@ The options depend on claims about the formulas. A proof audit checked each clai
 \begin{table}[ht]
 \centering
 \small
-\caption[Main claims of the proof audits]{Main claims of the proof audits (project notes, documents~13, 14 and 15). \enquote{Restricted} means: true only under the stated condition.}
-\label{tab:proofs}
 \begin{tabularx}{\linewidth}{@{}lLl@{}}
 \toprule
 Claim & Statement & Verdict \\
@@ -247,6 +245,8 @@ P9 & With \code{hybrid} and $\gamma = 1$, the window share falls as $1/i$ & Rest
 P10 (F) & A window without RoPE cannot give exact previous-token attention in layer 0 & Restricted: no position input \\
 \bottomrule
 \end{tabularx}
+\caption[Main claims of the proof audits]{Main claims of the proof audits (project notes, documents~13, 14 and 15). \enquote{Restricted} means: true only under the stated condition.}
+\label{tab:proofs}
 \end{table}
 
 Three claims matter most for the later chapters. P8 shows that a Lizard row is not a weighted mean of values: its weights sum to more than 1. P2 shows that $\alpha$ limits how much a head can take from the exact window. P10 shows that the window without RoPE cannot find the previous token from the positions.
