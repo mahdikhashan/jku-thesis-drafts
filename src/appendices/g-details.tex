@@ -1,0 +1,99 @@
+% Appendix H: detail tables moved from the main text (issue #44)
+\chapter{Detail Tables}
+\label{app:details}
+
+This appendix has the tables that give details of the code, the data and the cost. The main text refers to each table. The tables that support a finding stay in the main text.
+
+\section{The two code bases}
+
+\Cref{tab:jku-vs-lolcats} compares the reference pipeline with the LoLCATs pipeline of the first runs (\cref{sec:port}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+Aspect & Reference pipeline & LoLCATs pipeline \\
+\midrule
+Stage 1 loss & Summed squared error for each layer & 1000 $\times$ mean squared error for each layer \\
+Stage 2 parameters & LoRA on $q, k, v$ and the Lizard parameters & LoRA on $q, k, v, o$. Lizard parameters frozen. \\
+Precision & float32 & bf16 model, Lizard computations in float32 \\
+Recipe & The recipe of the paper & The LoLCATs configs: learning rate $10^{-2}$ in stage 1 and $10^{-4}$ in stage 2 \\
+\bottomrule
+\end{tabularx}
+\caption[The reference pipeline against the LoLCATs pipeline]{The reference pipeline (\code{jku-thesis}) against the LoLCATs pipeline of the first runs (project notes, document~1).}
+\label{tab:jku-vs-lolcats}
+\end{table}
+
+\section{The options of Lizard attention v2}
+
+\Cref{tab:v2-options} lists the options of the second attention file (\cref{sec:v2}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lp{3.3cm}L@{}}
+\toprule
+Option & Values & Meaning \\
+\midrule
+\code{gla_norm} & \code{row}, \code{none}, \code{joint}, \code{hybrid} & Row sum of the gated branch (D1). \code{joint} and \code{hybrid} use one denominator for both branches and the sinks. \code{hybrid} is the LoLCATs form. \\
+\code{alpha_per_head} & false, true & One $\alpha$ for each head \\
+\code{alpha_init} & 1.0, any number & Start value of $\alpha$ \\
+\code{feature_map_per_head} & false, true & One feature map for each head (D2) \\
+\code{feature_activation} & softmax, exp & D3 \\
+\code{gate_per_head} & false, true & One gate for each head \\
+\code{gate_bias_init} & none, a number & A bias in the gate with a start value \\
+\code{window_rope} & false, true & RoPE in the window branch only \\
+\bottomrule
+\end{tabularx}
+\caption[The options of Lizard attention v2]{The options of Lizard attention v2. The first value is the default (project notes, document~13).}
+\label{tab:v2-options}
+\end{table}
+
+\section{Data of the training stages}
+
+\Cref{tab:data} gives the sizes of the training data (\cref{sec:data}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+Quantity & Value \\
+\midrule
+Training examples & 51,560 \\
+Validation examples & 200 \\
+Sequences of 2048 tokens in each epoch & 4,714 (approximately 9.7 million tokens) \\
+Epochs in each stage & 2 \\
+Sequences in each gradient step & 8 (batch 1 $\times$ 8 accumulation steps) \\
+Gradient steps in each stage & 1,178 \\
+Validation & every 100 steps \\
+\bottomrule
+\end{tabular*}
+\caption[Data of both training stages]{Data of both training stages (measured in the first run, project notes, document~2).}
+\label{tab:data}
+\end{table}
+
+\section{Measured time and cost}
+
+\Cref{tab:compute} gives the measured times and costs of training and evaluation (\cref{sec:compute}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}Lr@{}}
+\toprule
+Task & Time \\
+\midrule
+Stage 1 on the H200, bf16 (approximately 3.2 sequences each second) & approximately 50 minutes \\
+Stage 2 on the H200, bf16 (approximately 1.07 seconds for each sequence) & approximately 2 hours 50 minutes \\
+Full run of both stages, with set-up and uploads & approximately 3 hours 50 minutes, \$19 \\
+Stage 1 on the H200 in float32 & approximately 2.5 hours \\
+PIQA, full Lizard model, on the A10 (3,676 requests) & 3 minutes 11 seconds \\
+MMLU, all questions, teacher, on the A10 & 2 hours 30 minutes \\
+MMLU, all questions, \code{window_rope}, on the A10 & 4 hours 31 minutes \\
+\bottomrule
+\end{tabularx}
+\caption[Measured time and cost]{Measured time and cost (project notes, documents~2, 13 and the MMLU summary). The H200 cost \$5.00 for each hour.}
+\label{tab:compute}
+\end{table}

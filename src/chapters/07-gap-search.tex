@@ -9,7 +9,7 @@ This chapter addresses RQ2. It tests the possible causes of the gap one at a tim
 \begin{figurebox}
 \includegraphics[width=\linewidth]{timeline}
 \end{figurebox}
-\caption[Timeline of the project]{Timeline of the project, from the pull requests of the two repositories and the project notes (document~18).}
+\caption[Timeline of the project]{Timeline of the project. Each point is one step, and the marker gives the type of work. The data come from the pull requests of the two repositories and the project notes (document~18).}
 \label{fig:timeline}
 \end{figure}
 
@@ -67,7 +67,7 @@ Config 1: also $\beta_2 = 0.99$ and a minimum learning rate & 3.9764 & 26.7 & 57
 Config 2: config 1 with gradient clipping at 1.0 & 3.5092 & 23.2 & 57.5 & 35.6 \\
 \bottomrule
 \end{tabularx}
-\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes (project notes, documents~12 and 14). All runs use the original Lizard attention. Accuracy in \% after stage 1. PIQA has an SE of approximately 1.2 points, and ARC-Easy approximately 1.0 point.}
+\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes (project notes, documents~12 and 14). All runs use the original Lizard attention. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285), after stage 1. PIQA has an SE of approximately 1.2 points, and ARC-Easy approximately 1.0 point.}
 \label{tab:recipe-runs}
 \end{table}
 
@@ -78,14 +78,14 @@ One result was clear. The recipe of the paper stops the saturation of the gate. 
 \section{Stage 2 with the recipe of the paper}
 \label{sec:stage2-paper}
 
-Stage 2 on config 1 used the stage 2 settings of Table~13 (learning rate $5 \times 10^{-4}$, LoRA on $q$, $k$ and $v$) in float32. Its validation loss was 1.9158, 14.9\% lower than in Run~2 (2.252). But its scores were almost the same: PIQA 67.7 against 67.95, and ARC-Easy 54.9 against 54.8. On the MMLU subset, it gave \enquote{A} for 77.5\% of the questions. \Cref{fig:stage1to2} shows that both stage 2 recipes add approximately 10 points on PIQA and approximately 16--18 points on ARC-Easy. The stage 1 differences did not reach the final model. Stage 2 changed the memory of the gate: in layers 9--15, the weight kept after 512 tokens fell from 0.48--0.94 to below 0.003. The gate parameters stayed frozen. Thus LoRA changed the hidden states that the gate reads.
+Stage 2 on config 1 used the stage 2 settings of Table~13 (learning rate $5 \times 10^{-4}$, LoRA on $q$, $k$ and $v$) in float32. Its validation loss was 1.9158, 14.9\% lower than in Run~2 (2.252). But its scores were almost the same: PIQA 67.7 against 68.0, and ARC-Easy 54.9 against 54.8. On the MMLU subset, it gave \enquote{A} for 77.5\% of the questions. \Cref{fig:stage1to2} shows that both stage 2 recipes add approximately 10 points on PIQA and approximately 16--18 points on ARC-Easy. The stage 1 differences did not reach the final model. Stage 2 changed the memory of the gate: in layers 9--15, the weight kept after 512 tokens fell from 0.48--0.94 to below 0.003. The gate parameters stayed frozen. Thus LoRA changed the hidden states that the gate reads.
 
 \begin{figure}[ht]
 \centering
 \begin{figurebox}
 \includegraphics[width=\linewidth]{stage1_to_stage2}
 \end{figurebox}
-\caption[PIQA and ARC-Easy after stage 1 and after stage 2]{PIQA and ARC-Easy after stage 1 and after stage 2, for three models. The first Lizard model and config 1 end at almost the same values. The \code{window_rope} model of \cref{ch:rope} starts higher and ends higher.}
+\caption[PIQA and ARC-Easy after stage 1 and after stage 2]{Accuracy in \% (\code{acc}) on PIQA (1,838 questions) and ARC-Easy (2,376 questions) after stage 1 and after stage 2, for three models. Error bars show $\pm 1$ binomial SE (\cref{sec:stats}). Each run has one seed, so the bars do not include the variance between runs. The horizontal line is the teacher in this harness. The first Lizard model and config 1 end at almost the same values. The \code{window_rope} model of \cref{ch:rope} starts higher and ends higher.}
 \label{fig:stage1to2}
 \end{figure}
 
@@ -99,7 +99,7 @@ Over the stage 1 runs, the loss fell from 8.16 to 3.05, but PIQA and ARC-Easy di
 \begin{figurebox}
 \includegraphics[width=\linewidth]{loss_vs_accuracy}
 \end{figurebox}
-\caption[Stage 1 loss against the accuracy after stage 1]{Stage 1 loss against the accuracy after stage 1. Each point is one stage 1 run. The unlabeled blue points are the paper recipe in float32, config 1, config 2 and C1. Values in \cref{tab:recipe-runs,tab:v2-runs,tab:control} and Appendix~\ref{app:runs}.}
+\caption[Stage 1 loss against the accuracy after stage 1]{Stage 1 validation loss (log scale) against the accuracy in \% (\code{acc}) after stage 1. Each point is one stage 1 run. PIQA has 1,838 questions and ARC-Easy 2,376. Error bars show $\pm 1$ binomial SE (\cref{sec:stats}). Each run has one seed, so the bars do not include the variance between runs. The horizontal line is the teacher in this harness. The unlabeled blue points are the paper recipe in float32, config 1, config 2 and C1. Values in \cref{tab:recipe-runs,tab:v2-runs,tab:control} and Appendix~\ref{app:runs}.}
 \label{fig:loss-acc}
 \end{figure}
 
@@ -140,7 +140,7 @@ R1: per-head $\alpha$ and maps, \code{joint} & stopped & -- & -- & -- & -- \\
 R1b: per-head $\alpha$ and maps, \code{hybrid}, $\alpha$ start 0.1 & \textbf{3.0542} & 55.9 & \textbf{29.9} & 24.9 & 90.2\% \\
 \bottomrule
 \end{tabularx}
-\caption[Stage 1 runs with options of Lizard v2]{Stage 1 runs with options of Lizard v2 (project notes, document~13). Accuracy in \% after stage 1.}
+\caption[Stage 1 runs with options of Lizard v2]{Stage 1 runs with options of Lizard v2 (project notes, document~13). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285), after stage 1. \enquote{A} is the share of the answer \enquote{A} on the MMLU subset.}
 \label{tab:v2-runs}
 \end{table}
 
@@ -166,7 +166,7 @@ MMLU subset & 22.5 & 26.0 & +3.5 ($z \approx 1.0$) \\
 Probability mass of the four letters & 0.018 & 0.962 & -- \\
 \bottomrule
 \end{tabular*}
-\caption[The LoLCATs control against Lizard after stage 1]{The LoLCATs control against Lizard after stage 1 (project notes, \enquote{LoLCATs control}). Both runs use the LoLCATs recipe.}
+\caption[The LoLCATs control against Lizard after stage 1]{The LoLCATs control against Lizard after stage 1 (project notes, \enquote{LoLCATs control}). Both runs use the LoLCATs recipe. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). The $z$ values use unpaired SEs.}
 \label{tab:control}
 \end{table}
 

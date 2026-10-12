@@ -46,7 +46,7 @@ RoPE is only in the window branch. The function \code{window_inputs} rotates the
 \begin{figurebox}
 \includegraphics[width=0.66\linewidth]{gate_decay}
 \end{figurebox}
-\caption[Weight that the gate keeps after $n$ tokens]{Weight $\gamma^n$ that a constant gate keeps after $n$ tokens. In \code{window_rope}, almost all gates of layers 1--15 are above 0.999. Then the gated branch hardly prefers recent tokens.}
+\caption[Weight that the gate keeps after $n$ tokens]{Weight $\gamma^n$ that a constant gate keeps after $n$ tokens, for four values of $\gamma$. The plot is a calculation, not a measurement. The y axis has a log scale. The vertical line is the end of the window (128 tokens). In \code{window_rope}, almost all gates of layers 1--15 are above 0.999. Then the gated branch hardly prefers recent tokens.}
 \label{fig:gate-decay}
 \end{figure}
 
@@ -89,7 +89,7 @@ MMLU subset & 22.5 & 24.6 & +2.1 ($z \approx 0.6$) & 26.0 \\
 $\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} after stage 1]{\code{window_rope} after stage 1 against Run~1 and the LoLCATs control (project notes, \enquote{RoPE in the window branch}). $z$ values with unpaired SEs.}
+\caption[\code{window_rope} after stage 1]{\code{window_rope} after stage 1 against Run~1 and the LoLCATs control (project notes, \enquote{RoPE in the window branch}). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $\pm$ gives the binomial SE. $z$ values with unpaired SEs.}
 \label{tab:rope-stage1}
 \end{table}
 
@@ -100,7 +100,7 @@ $\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
 \begin{figurebox}
 \includegraphics[width=\linewidth]{rope_layer_mse}
 \end{figurebox}
-\caption[Layer-wise MSE of \code{window_rope} against Run~1]{Layer-wise MSE of \code{window_rope} against Run~1 and the LoLCATs control. (a)~$1000 \times$ MSE for each layer. (b)~The factor by which the MSE falls from Run~1 to \code{window_rope}. Data: the JSON files of \enquote{XAI: layer-wise MSE} in the project notes.}
+\caption[Layer-wise MSE of \code{window_rope} against Run~1]{Layer-wise MSE of \code{window_rope} against Run~1 and the LoLCATs control. (a)~$1000 \times$ MSE for each layer. (b)~The factor by which the MSE falls from Run~1 to \code{window_rope}. The data are the 16 stage 1 validation sequences (32,768 tokens). Data: the JSON files of \enquote{XAI: layer-wise MSE} in the project notes.}
 \label{fig:rope-layer}
 \end{figure}
 
@@ -111,7 +111,7 @@ The branch decomposition explains why the accuracy rose less than the loss (\cre
 \begin{figurebox}
 \includegraphics[width=\linewidth]{rope_branch_fit}
 \end{figurebox}
-\caption[Branch decomposition at positions 0--127]{Branch decomposition at positions 0--127 for Run~1 (left) and \code{window_rope} (right). Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope}, the window W alone is almost exact (light cells), but the trained output (last column) is not. Data: the JSON files of \enquote{XAI: branch decomposition} in the project notes.}
+\caption[Branch decomposition at positions 0--127]{Branch decomposition at positions 0--127 for Run~1 (left) and \code{window_rope} (right). Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope}, the window W alone is almost exact (light cells), but the trained output (last column) is not. The data are the 16 stage 1 validation sequences (32,768 tokens). Data: the JSON files of \enquote{XAI: branch decomposition} in the project notes.}
 \label{fig:rope-branch}
 \end{figure}
 
@@ -120,7 +120,7 @@ The branch decomposition explains why the accuracy rose less than the loss (\cre
 \begin{figurebox}
 \includegraphics[width=0.82\linewidth]{rope_position_heatmap}
 \end{figurebox}
-\caption[Relative MSE by layer and position bucket]{Relative MSE by layer and position bucket for Run~1 (left) and \code{window_rope} (right). Short positions now have the largest error, most of all in layers 2 and 3. Data: the JSON files of \enquote{XAI: MSE by token position} in the project notes.}
+\caption[Relative MSE by layer and position bucket]{Relative MSE by layer and position bucket for Run~1 (left) and \code{window_rope} (right). Each cell gives the MSE divided by the mean square of the teacher output. The data are the 16 stage 1 validation sequences (32,768 tokens). Short positions now have the largest error, most of all in layers 2 and 3. Data: the JSON files of \enquote{XAI: MSE by token position} in the project notes.}
 \label{fig:position-heatmap}
 \end{figure}
 
@@ -136,14 +136,14 @@ Stage 2 trained only the LoRA weights, as in Run~2. Its validation loss fell fro
 \toprule
 Task & \makecell[r]{First Lizard\\model} & \code{window_rope} & Difference & \makecell[r]{Teacher,\\this harness} \\
 \midrule
-PIQA & 67.95 $\pm$ 1.09 & \textbf{73.1} $\pm$ 1.0 & +5.1 ($z \approx 3.4$) & 74.4 $\pm$ 1.0 \\
+PIQA & 68.0 $\pm$ 1.1 & \textbf{73.1} $\pm$ 1.0 & +5.1 ($z \approx 3.4$) & 74.4 $\pm$ 1.0 \\
 ARC-Easy & 54.8 $\pm$ 1.0 & \textbf{63.8} $\pm$ 1.0 & +9.0 ($z \approx 6.3$) & 65.3 $\pm$ 1.0 \\
 MMLU subset & 24.9 & 25.6 & +0.7 & 33.7 \\
 MMLU, all questions & 23.3 & \textbf{27.2} $\pm$ 0.4 & +3.9 & 31.7 $\pm$ 0.4 \\
 Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2 (project notes, \enquote{RoPE in the window branch}, Run~2, and document~7, section~6). Accuracy in \%.}
+\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2 (project notes, \enquote{RoPE in the window branch}, Run~2, and document~7, section~6). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376), the MMLU subset (285) and all MMLU questions (14,042). $\pm$ gives the binomial SE.}
 \label{tab:rope-stage2}
 \end{table}
 
@@ -152,7 +152,7 @@ Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
 \begin{figurebox}
 \includegraphics[width=\linewidth]{percent_of_teacher}
 \end{figurebox}
-\caption[PIQA and ARC-Easy as a share of the teacher]{PIQA and ARC-Easy as a share of the teacher in this harness (74.43 and 65.32). After stage 2, \code{window_rope} reaches 98.2\% and 97.7\%. The LoLCATs control reaches a similar level after stage 1 alone.}
+\caption[PIQA and ARC-Easy as a share of the teacher]{Accuracy (\code{acc}) on PIQA (1,838 questions) and ARC-Easy (2,376 questions) as a share of the teacher in this harness (74.4 and 65.3). Error bars show $\pm 1$ binomial SE of the model score, divided by the teacher score. They do not include the SE of the teacher. After stage 2, \code{window_rope} reaches 98.2\% and 97.7\%. The LoLCATs control reaches a similar level after stage 1 alone.}
 \label{fig:percent}
 \end{figure}
 
@@ -179,7 +179,7 @@ MMLU subset & 24.6 & 25.3 & +0.7 \\
 Relative MSE, positions 0--127 & 0.321 & \textbf{0.222} & $-31\%$ \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} with and without \code{hybrid}]{\code{window_rope} with and without \code{hybrid}, after stage 1 (project notes, \enquote{\code{window_rope} with the shared denominator}).}
+\caption[\code{window_rope} with and without \code{hybrid}]{\code{window_rope} with and without \code{hybrid}, after stage 1 (project notes, \enquote{\code{window_rope} with the shared denominator}). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $z$ values with unpaired SEs.}
 \label{tab:hybrid}
 \end{table}
 
@@ -206,7 +206,7 @@ LoLCATs, paper & 74.6 & 63.0 & 35.1 & 63.7 & 61.5 & 27.3 \\
 Lizard, paper & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 29.8 \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} against Table 9 of the paper]{\code{window_rope} after stage 2 against Table~9 of the paper. Accuracy in \%. ARC-Challenge, HellaSwag and WinoGrande use \code{acc_norm}, \code{acc_norm} and \code{acc}, as in the paper.}
+\caption[\code{window_rope} against Table 9 of the paper]{\code{window_rope} after stage 2 against Table~9 of the paper. Accuracy in \%. ARC-Challenge, HellaSwag and WinoGrande use \code{acc_norm}, \code{acc_norm} and \code{acc}, as in the paper. The other tasks use \code{acc}. \Cref{tab:benchmarks} gives the number of questions of each task.}
 \label{tab:table9}
 \end{table}
 
@@ -263,7 +263,7 @@ Confidence (largest letter probability) & 0.342 & 0.354 \\
 Entropy over the four letters & 1.904 bits & 1.900 bits \\
 \bottomrule
 \end{tabular*}
-\caption[MMLU on all questions]{MMLU on all questions, 5-shot (project notes, \enquote{RoPE in the window branch}, findings 15--21).}
+\caption[MMLU on all questions]{MMLU on all 14,042 questions, 5-shot (project notes, \enquote{RoPE in the window branch}, findings 15--21). Accuracy in \% (\code{acc}). $\pm$ gives the binomial SE.}
 \label{tab:mmlu-full}
 \end{table}
 
@@ -278,7 +278,7 @@ Entropy over the four letters & 1.904 bits & 1.900 bits \\
 \begin{figurebox}
 \includegraphics[width=0.62\linewidth]{mmlu_groups}
 \end{figurebox}
-\caption[MMLU by subject group]{MMLU by subject group, with the number of questions. The values are means over the questions of each group.}
+\caption[MMLU by subject group]{MMLU accuracy in \% (\code{acc}, 5-shot) of the teacher and \code{window_rope} after stage 2, by subject group. The numbers in brackets give the questions of each group. The values are means over the questions of each group. Error bars show $\pm 1$ binomial SE (\cref{sec:stats}). Each run has one seed, so the bars do not include the variance between runs. \enquote{Gap} is the teacher minus the student. The line shows chance (25\%).}
 \label{fig:mmlu-groups}
 \end{figure}
 
@@ -287,7 +287,7 @@ Entropy over the four letters & 1.904 bits & 1.900 bits \\
 \begin{figurebox}
 \includegraphics[width=0.55\linewidth]{mmlu_subjects}
 \end{figurebox}
-\caption[MMLU for each subject]{MMLU for each of the 57 subjects. Points below the diagonal are subjects where the student loses. Data in Appendix~\ref{app:mmlu}.}
+\caption[MMLU for each subject]{MMLU accuracy in \% (\code{acc}, 5-shot) for each of the 57 subjects: the teacher against \code{window_rope} after stage 2. A subject has 100 to 1,534 questions. The two lines at 25\% show chance. Points below the diagonal are subjects where the student loses. Data and $n$ in Appendix~\ref{app:mmlu}.}
 \label{fig:mmlu-subjects}
 \end{figure}
 
@@ -303,7 +303,7 @@ Entropy over the four letters & 1.904 bits & 1.900 bits \\
 \begin{figurebox}
 \includegraphics[width=0.66\linewidth]{mmlu_letters}
 \end{figurebox}
-\caption[Selected letters on all MMLU questions]{Selected letters on all MMLU questions, and the share of each letter among the right answers.}
+\caption[Selected letters on all MMLU questions]{Selected letters of the teacher and of \code{window_rope} after stage 2 on all 14,042 MMLU questions (5-shot), in \% of the questions. The first bar of each letter gives its share among the right answers.}
 \label{fig:mmlu-letters}
 \end{figure}
 

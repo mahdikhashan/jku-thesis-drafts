@@ -78,10 +78,23 @@ def save(fig, name):
     print('wrote', name)
 
 
-def bar_labels(ax, bars, fmt='{:.1f}', dy=0.8, size=7):
-    for b in bars:
-        ax.text(b.get_x() + b.get_width() / 2, b.get_height() + dy, fmt.format(b.get_height()),
+def bar_labels(ax, bars, fmt='{:.1f}', dy=0.8, size=7, err=None):
+    for k, b in enumerate(bars):
+        top = b.get_height() + (err[k] if err is not None else 0)
+        ax.text(b.get_x() + b.get_width() / 2, top + dy, fmt.format(b.get_height()),
                 ha='center', va='bottom', fontsize=size, color=INK2)
+
+
+# Number of questions of each task (the benchmark table of chapter 2, tab:benchmarks)
+N_QUESTIONS = {'MMLU': 14042, 'PIQA': 1838, 'ARC-Easy': 2376}
+ERR_STYLE = dict(ecolor=INK, elinewidth=0.8, capsize=1.8, capthick=0.8)
+
+
+def binomial_se(acc, n):
+    """Binomial SE in points of an accuracy in % on n questions: the SE that the harness reports.
+    The runs have one seed each, so the plots show no variance from seed to seed."""
+    p = np.asarray(acc, float) / 100
+    return 100 * np.sqrt(p * (1 - p) / n)
 
 
 # 1. Which keys each attention gets weight from (a toy example, no data)
@@ -121,13 +134,16 @@ def scores_first_model():
               ('Lizard 1B, paper', [29.8, 74.8, 65.6]),
               ('Teacher 1B, paper', [31.0, 74.1, 65.4])]
     chance = [25, 50, 25]
+    n = [N_QUESTIONS[t] for t in ('MMLU', 'PIQA', 'ARC-Easy')]
     x = np.arange(len(tasks))
     width = 0.19
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.6))
     for k, (name, vals) in enumerate(series):
+        # Error bars only for the runs of this work. The paper reports no SE.
+        err = binomial_se(vals, n) if k < 2 else None
         bars = ax.bar(x + (k - 1.5) * width, vals, width * 0.92, color=SERIES[k], label=name,
-                      edgecolor=SURFACE, linewidth=0.6)
-        bar_labels(ax, bars, size=6.5)
+                      edgecolor=SURFACE, linewidth=0.6, yerr=err, error_kw=ERR_STYLE)
+        bar_labels(ax, bars, size=6.5, err=err)
     for xi, c in zip(x, chance):
         ax.plot([xi - 2.1 * width, xi + 2.1 * width], [c, c], color=INK2, lw=0.9)
         ax.text(xi + 2.15 * width, c, 'chance', fontsize=6.5, color=INK2, va='center')
@@ -168,7 +184,10 @@ def loss_vs_accuracy():
                               (axes[1], 3, 'ARC-Easy after stage 1', teacher[1])):
         for g in range(3):
             pts = [r for r in runs if r[4] == g]
-            ax.scatter([r[1] for r in pts], [r[col] for r in pts], s=28, color=SERIES[g], marker=MARKERS[g],
+            accs = [r[col] for r in pts]
+            ax.errorbar([r[1] for r in pts], accs, yerr=binomial_se(accs, N_QUESTIONS[title.split()[0]]),
+                        fmt='none', ecolor=SERIES[g], elinewidth=0.8, capsize=1.5, capthick=0.8, zorder=2)
+            ax.scatter([r[1] for r in pts], accs, s=28, color=SERIES[g], marker=MARKERS[g],
                        edgecolor=SURFACE, linewidth=1.0, zorder=3, label=groups[g])
         for r in runs:
             if r[0] in label_at[col]:
@@ -206,7 +225,8 @@ def stage1_to_stage2():
         for m, (name, *vals) in enumerate(models):
             v = vals[k - 1]
             d0, d1 = nudge[(k, m)]
-            ax.plot([0, 1], v, color=SERIES[m], marker='o', ms=5, mec=SURFACE, mew=1.2, label=name)
+            ax.errorbar([0, 1], v, yerr=binomial_se(v, N_QUESTIONS[title]), color=SERIES[m], marker='o', ms=5,
+                        mec=SURFACE, mew=1.2, elinewidth=0.8, capsize=1.8, capthick=0.8, label=name)
             ax.text(1.06, v[1] + d1, f'{v[1]:.1f}', fontsize=7, color=INK2, va='center')
             ax.text(-0.06, v[0] + d0, f'{v[0]:.1f}', fontsize=7, color=INK2, va='center', ha='right')
         ax.axhline(t, color=INK2, lw=0.9)
@@ -238,6 +258,10 @@ def percent_of_teacher():
         ax.axhline(yi, color=GRID, lw=0.6, zorder=0)
     for k, (task, col) in enumerate((('PIQA', 1), ('ARC-Easy', 2))):
         vals = [100 * m[col] / teacher[task] for m in models]
+        # The binomial SE of the model score, as a share of the teacher score. It ignores the SE of the teacher.
+        err = binomial_se([m[col] for m in models], N_QUESTIONS[task]) * 100 / teacher[task]
+        ax.errorbar(vals, y, xerr=err, fmt='none', ecolor=SERIES[k], elinewidth=0.8, capsize=1.8, capthick=0.8,
+                    zorder=2)
         ax.scatter(vals, y, s=34, color=SERIES[k], marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0, zorder=3,
                    label=task)
         for v, yi in zip(vals, y):
@@ -281,16 +305,19 @@ def mmlu_groups():
     teacher = [28.3, 28.8, 32.1, 36.2]
     student = [25.4, 26.1, 27.5, 28.9]
     gap = [2.8, 2.7, 4.7, 7.2]
+    n = np.array([3153, 4705, 3077, 3107])
+    e1, e2 = binomial_se(teacher, n), binomial_se(student, n)
     x = np.arange(4)
     width = 0.32
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH * 0.62, 2.4))
-    b1 = ax.bar(x - width / 2, teacher, width * 0.92, color=SERIES[1], label='Teacher', edgecolor=SURFACE, lw=0.6)
+    b1 = ax.bar(x - width / 2, teacher, width * 0.92, color=SERIES[1], label='Teacher', edgecolor=SURFACE, lw=0.6,
+                yerr=e1, error_kw=ERR_STYLE)
     b2 = ax.bar(x + width / 2, student, width * 0.92, color=SERIES[2], label='window_rope after stage 2',
-                edgecolor=SURFACE, lw=0.6)
-    bar_labels(ax, b1, dy=0.3, size=6.5)
-    bar_labels(ax, b2, dy=0.3, size=6.5)
+                edgecolor=SURFACE, lw=0.6, yerr=e2, error_kw=ERR_STYLE)
+    bar_labels(ax, b1, dy=0.3, size=6.5, err=e1)
+    bar_labels(ax, b2, dy=0.3, size=6.5, err=e2)
     for xi, g, t in zip(x, gap, teacher):
-        ax.text(xi, t + 4.6, f'gap {g:.1f}', ha='center', fontsize=6.8, color=INK)
+        ax.text(xi, t + 5.6, f'gap {g:.1f}', ha='center', fontsize=6.8, color=INK)
     ax.axhline(25, color=INK2, lw=0.9)
     ax.set_xlim(-1.0, 3.5)
     ax.text(-0.98, 25.6, 'chance', fontsize=6.5, color=INK2, ha='left', va='bottom')

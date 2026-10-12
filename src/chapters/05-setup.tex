@@ -7,26 +7,6 @@
 
 The teacher is \code{meta-llama/Llama-3.2-1B} in bf16, with the model sizes of \cref{sec:softmax}. Both stages use the cleaned Alpaca data set~\cite{alpaca} (\code{yahma/alpaca-cleaned}), as the paper does. The pipeline joins the examples and cuts the text into sequences of 2048 tokens. This is \emph{packing} (Appendix~\ref{app:definitions}). \Cref{tab:data} gives the sizes.
 
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
-\toprule
-Quantity & Value \\
-\midrule
-Training examples & 51,560 \\
-Validation examples & 200 \\
-Sequences of 2048 tokens in each epoch & 4,714 (approximately 9.7 million tokens) \\
-Epochs in each stage & 2 \\
-Sequences in each gradient step & 8 (batch 1 $\times$ 8 accumulation steps) \\
-Gradient steps in each stage & 1,178 \\
-Validation & every 100 steps \\
-\bottomrule
-\end{tabular*}
-\caption[Data of both training stages]{Data of both training stages (measured in the first run, project notes, document~2).}
-\label{tab:data}
-\end{table}
-
 \section{The training recipes}
 \label{sec:recipes}
 
@@ -96,27 +76,7 @@ Some problems occurred on this path. The first evaluation job failed because the
 
 The Lizard code of this work is a dense reference. It materializes full $L \times L$ matrices in float32 for both branches. Thus a 1B model needs much memory. A measurement on CPU gave approximately 22--25~GB for stage 1 and 41--46~GB for stage 2, with sequences of 2048 tokens. Stage 2 sets the GPU size, because the gradients go back through all layers. \Cref{tab:compute} gives the measured times and costs.
 
-\begin{table}[ht]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}Lr@{}}
-\toprule
-Task & Time \\
-\midrule
-Stage 1 on the H200, bf16 (approximately 3.2 sequences each second) & approximately 50 minutes \\
-Stage 2 on the H200, bf16 (approximately 1.07 seconds for each sequence) & approximately 2 hours 50 minutes \\
-Full run of both stages, with set-up and uploads & approximately 3 hours 50 minutes, \$19 \\
-Stage 1 on the H200 in float32 & approximately 2.5 hours \\
-PIQA, full Lizard model, on the A10 (3,676 requests) & 3 minutes 11 seconds \\
-MMLU, all questions, teacher, on the A10 & 2 hours 30 minutes \\
-MMLU, all questions, \code{window_rope}, on the A10 & 4 hours 31 minutes \\
-\bottomrule
-\end{tabularx}
-\caption[Measured time and cost]{Measured time and cost (project notes, documents~2, 13 and the MMLU summary). The H200 cost \$5.00 for each hour.}
-\label{tab:compute}
-\end{table}
-
-The project selected the H200 over the A100. The H200 was approximately 2.7 times faster in the estimate and 20--25\% cheaper for a full run, although its price for each hour is two times higher. One reason is that the float32 matrix products of the dense code run at the plain FP32 speed of the A100. Stage 2 took approximately two times the estimated time. A suspected cause is a copy of the full model output from the GPU to the CPU at every step in the LoLCATs trainer.
+The project selected the H200 over the A100. The H200 was approximately 2.7 times faster in the estimate. It was also 20--25\% cheaper for a full run, although its price for each hour is two times higher. One reason is that the float32 matrix products of the dense code run at the plain FP32 speed of the A100. Stage 2 took approximately two times the estimated time. A suspected cause is a copy of the full model output from the GPU to the CPU at every step in the LoLCATs trainer.
 
 \section{The evaluation}
 \label{sec:eval}
