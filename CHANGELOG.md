@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-12: Cut the abstract to 250 words
+
+Issues: #38
+
+- Changed: the abstract has 250 words instead of 329. It keeps the aim, the method, the main results, the main cause and the open questions. It no longer gives the sink logits, the number of MMLU questions, the raw scores of `window_rope` and the share of the teacher score above chance. Chapters 4 and 9 still give them.
+
 ### 2026-10-12: Change the title of the thesis
 
 Issues: #38
