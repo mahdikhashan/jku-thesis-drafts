@@ -222,15 +222,3 @@ With the notation $\kappa_{it} = \phi(\vq_i)^\top\phi(\vk_t)$, the gate products
 \text{LoLCATs:}\quad \vy_i &= \frac{\sum_{t \in W_i} a\, e^{s_{it}} \vv_t + \sum_{t \le i - w} \kappa_{it}\, \vv_t}{\sum_{t \in W_i} a\, e^{s_{it}} + \sum_{t \le i - w} \kappa_{it}} .
 \end{align}
 LoLCATs gives an exact weighted mean of the values. Its linear part excludes the window tokens. Lizard counts the window tokens twice, one time in each branch (claim B of document~15). The \code{hybrid} option of v2 equals LoLCATs under three conditions (claim A). All gates are 1, there are no sinks, and the linear sums cover only $t \le i - w$.
-
-\section{Numerical stability: the NaN crash}
-\label{sec:nan}
-
-The first full run stopped in stage 2 at gradient step 386. The forward pass gave NaN, and a debugger breakpoint in the trainer then ended the job. A review found two operations without protection:
-
-\begin{itemize}
-\item The window branch computed $\exp(\vq^\top\vk/\sqrt{d})$ directly. In float32, $\exp$ overflows above approximately 88.7, and $\infty/\infty$ gives NaN. LoRA trains the query and key projections in stage 2, so the scores can grow.
-\item The gated branch divides by the row sum. If all weights of a row underflow to 0, the result is $0/0$.
-\end{itemize}
-
-The fix subtracts the largest score and the largest sink logit before $\exp$, and it gives the row sum a small lower limit. Both changes keep the formulas the same. The overflow is the most probable cause, but no test reproduced it on the real checkpoint.

@@ -1,0 +1,79 @@
+% Appendix H: infrastructure, cost and the NaN crash, moved from chapters 4 and 5 (issue #40)
+\chapter{Infrastructure, Cost and Numerical Stability}
+\label{app:infra}
+
+This appendix describes the technical path of the experiments. It gives the pipeline from the code to the results, the measured times and costs, and the NaN crash of the first full run.
+
+\section{The path from a code change to a result}
+\label{sec:infra}
+
+\Cref{fig:pipeline} shows the path from a code change to a result. A GitHub workflow builds a Docker image with the training code. Hugging Face Jobs runs the image on one rented GPU. The job pushes the checkpoints to a private model repository on the Hugging Face Hub. A university machine with one NVIDIA A10 (24~GB) then downloads the checkpoints and runs the evaluation. W\&B logs the training curves.
+
+\begin{figure}[ht]
+\centering
+\begin{figurebox}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small, >={Stealth[length=2mm]},
+  pbox/.style={draw=lizardcolor, fill=lizardcolor!8, rounded corners=1.5pt, align=center, text width=2.4cm, minimum height=1.55cm, inner sep=3pt, line width=0.6pt},
+  arr/.style={->, draw=inksecondary, line width=0.6pt}]
+\node[pbox] (git) at (0,0) {\textbf{GitHub}\\ \footnotesize code, configs,\\ pull requests};
+\node[pbox] (img) at (3.3,0) {\textbf{GitHub Actions}\\ \footnotesize builds the\\ Docker image};
+\node[pbox] (job) at (6.6,0) {\textbf{HF Jobs}\\ \footnotesize one H200:\\ stage 1, stage 2};
+\node[pbox] (hub) at (9.9,0) {\textbf{HF Hub}\\ \footnotesize private\\ checkpoints};
+\node[pbox] (eval) at (9.9,-2.9) {\textbf{University A10}\\ \footnotesize evaluation and\\ XAI scripts};
+\node[pbox] (docs) at (6.6,-2.9) {\textbf{Project notes}\\ \footnotesize results, plots,\\ decisions};
+\node[pbox, draw=teachercolor, fill=teachercolor!8] (wandb) at (3.3,-2.9) {\textbf{W\&B}\\ \footnotesize training curves};
+\draw[arr] (git) -- (img);
+\draw[arr] (img) -- (job);
+\draw[arr] (job) -- (hub);
+\draw[arr] (hub) -- (eval);
+\draw[arr] (eval) -- (docs);
+\draw[arr] (job.south) -- ++(0,-0.55) -| (wandb.north);
+\draw[arr] (docs.south) -- ++(0,-0.35) -| node[pos=0.25, below, font=\footnotesize, text=inksecondary] {next experiment} (git.south);
+\end{tikzpicture}%
+}
+\end{figurebox}
+\caption[The path from a code change to a result]{The path from a code change to a result. HF is short for Hugging Face. Each experiment is a pull request with a config. A new Docker image is necessary when the code or the config changes.}
+\label{fig:pipeline}
+\end{figure}
+
+Some problems occurred on this path. The first evaluation job failed because the Python import path did not contain the repository root. Several scripts used fixed paths under \code{/workspace}. The W\&B logger ignored all stage 2 metrics, because the step counter started again at 0. A script \code{eval.sh} fixed the evaluation for any machine with an NVIDIA GPU and conda. A second script, \code{compare_stages.sh}, evaluates the teacher, the stage 1 model and the stage 2 model with the same tasks. It also checks that every trainable parameter loads from its checkpoint.
+
+\section{Compute and cost}
+\label{sec:compute}
+
+The Lizard code of this work is a dense reference. It materializes full $L \times L$ matrices in float32 for both branches. Thus a 1B model needs much memory. A measurement on CPU gave approximately 22--25~GB for stage 1 and 41--46~GB for stage 2, with sequences of 2048 tokens. Stage 2 sets the GPU size, because the gradients go back through all layers. \Cref{tab:compute} gives the measured times and costs.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}Lr@{}}
+\toprule
+Task & Time \\
+\midrule
+Stage 1 on the H200, bf16 (approximately 3.2 sequences each second) & approximately 50 minutes \\
+Stage 2 on the H200, bf16 (approximately 1.07 seconds for each sequence) & approximately 2 hours 50 minutes \\
+Full run of both stages, with set-up and uploads & approximately 3 hours 50 minutes, \$19 \\
+Stage 1 on the H200 in float32 & approximately 2.5 hours \\
+PIQA, full Lizard model, on the A10 (3,676 requests) & 3 minutes 11 seconds \\
+MMLU, all questions, teacher, on the A10 & 2 hours 30 minutes \\
+MMLU, all questions, \code{window_rope}, on the A10 & 4 hours 31 minutes \\
+\bottomrule
+\end{tabularx}
+\caption[Measured time and cost]{Measured time and cost (project notes, documents~2, 13 and the MMLU summary). The H200 cost \$5.00 for each hour.}
+\label{tab:compute}
+\end{table}
+
+The project selected the H200 over the A100. The H200 was approximately 2.7 times faster in the estimate. It was also 20--25\% cheaper for a full run, although its price for each hour is two times higher. One reason is that the float32 matrix products of the dense code run at the plain FP32 speed of the A100. Stage 2 took approximately two times the estimated time. A suspected cause is a copy of the full model output from the GPU to the CPU at every step in the LoLCATs trainer.
+
+\section{Numerical stability: the NaN crash}
+\label{sec:nan}
+
+The first full run stopped in stage 2 at gradient step 386. The forward pass gave NaN, and a debugger breakpoint in the trainer then ended the job. A review found two operations without protection:
+
+\begin{itemize}
+\item The window branch computed $\exp(\vq^\top\vk/\sqrt{d})$ directly. In float32, $\exp$ overflows above approximately 88.7, and $\infty/\infty$ gives NaN. LoRA trains the query and key projections in stage 2, so the scores can grow.
+\item The gated branch divides by the row sum. If all weights of a row underflow to 0, the result is $0/0$.
+\end{itemize}
+
+The fix subtracts the largest score and the largest sink logit before $\exp$, and it gives the row sum a small lower limit. Both changes keep the formulas the same. The overflow is the most probable cause, but no test reproduced it on the real checkpoint.

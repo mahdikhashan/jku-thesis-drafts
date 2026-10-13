@@ -1,8 +1,8 @@
-% Appendix H: detail tables moved from the main text (issue #44)
+% Appendix I: detail tables moved from the main text (issue #44)
 \chapter{Detail Tables}
 \label{app:details}
 
-This appendix has the tables that give details of the code, the data and the cost. The main text refers to each table. The tables that support a finding stay in the main text.
+This appendix has the tables that give details of the code and the data. The main text refers to each table. The tables that support a finding stay in the main text.
 
 \section{The two code bases}
 
@@ -72,28 +72,4 @@ Validation & every 100 steps \\
 \end{tabular*}
 \caption[Data of both training stages]{Data of both training stages (measured in the first run, project notes, document~2).}
 \label{tab:data}
-\end{table}
-
-\section{Measured time and cost}
-
-\Cref{tab:compute} gives the measured times and costs of training and evaluation (\cref{sec:compute}).
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}Lr@{}}
-\toprule
-Task & Time \\
-\midrule
-Stage 1 on the H200, bf16 (approximately 3.2 sequences each second) & approximately 50 minutes \\
-Stage 2 on the H200, bf16 (approximately 1.07 seconds for each sequence) & approximately 2 hours 50 minutes \\
-Full run of both stages, with set-up and uploads & approximately 3 hours 50 minutes, \$19 \\
-Stage 1 on the H200 in float32 & approximately 2.5 hours \\
-PIQA, full Lizard model, on the A10 (3,676 requests) & 3 minutes 11 seconds \\
-MMLU, all questions, teacher, on the A10 & 2 hours 30 minutes \\
-MMLU, all questions, \code{window_rope}, on the A10 & 4 hours 31 minutes \\
-\bottomrule
-\end{tabularx}
-\caption[Measured time and cost]{Measured time and cost (project notes, documents~2, 13 and the MMLU summary). The H200 cost \$5.00 for each hour.}
-\label{tab:compute}
 \end{table}
