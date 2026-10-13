@@ -98,6 +98,17 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-13: Move the infrastructure, the cost and the NaN crash to an appendix
+
+Issues: #40
+
+- Added: Appendix H "Infrastructure, Cost and Numerical Stability". It has the pipeline with Figure H.1, the compute and cost with Table H.1, and the NaN crash.
+- Removed: sections 5.3 "Infrastructure" and 5.4 "Compute and cost", and section 4.10 "Numerical stability: the NaN crash". Their text is now in Appendix H.
+- Added: section 5.3 "Infrastructure and cost" gives the GPUs, the time and the cost of a full run in one paragraph. It refers to Appendix H.
+- Changed: the table of the time and cost moves from the detail tables to Appendix H. The detail tables become Appendix I, and the sources of the figures become Appendix J.
+- Changed: the main text now ends on page 46 instead of page 47.
+- Changed: `outline.md` lists the new Appendix H and the new letters of Appendices I and J.
+
 ### 2026-10-12: Add error bars, self-contained captions and figure sources
 
 Issues: #44
