@@ -39,7 +39,7 @@ Checkpoint & Not given & Best validation loss \\
 \section{Infrastructure and cost}
 \label{sec:infra-short}
 
-Each training run used one rented NVIDIA H200 GPU on Hugging Face Jobs. A university machine with one NVIDIA A10 (24~GB) ran the evaluations and the XAI scripts. A full run of both stages took approximately 3 hours 50 minutes and cost 19 US dollars. Appendix~\ref{app:infra} describes the pipeline, the memory, the choice of the GPU and the measured times.
+Each training run used one rented GPU on Hugging Face Jobs. Most runs used an NVIDIA H200. Stage 1 of \code{window_rope} and the run \code{window_rope} + \code{hybrid} used an NVIDIA A100 (\cref{tab:run-registry}). A university machine with one NVIDIA A10 (24~GB) ran the evaluations and the XAI scripts. A full run of both stages took approximately 3 hours 50 minutes and cost 19 US dollars. Appendix~\ref{app:infra} describes the pipeline, the memory, the choice of the GPU and the measured times.
 
 \section{The evaluation}
 \label{sec:eval}
@@ -105,7 +105,7 @@ MMLU subset (285 questions) & 33.7 & -- \\
 \section{The models of this thesis}
 \label{sec:models}
 
-\Cref{tab:models} lists the main models. Appendix~\ref{app:runs} lists every run with its loss and its scores.
+\Cref{tab:models} lists the main models, and Appendix~\ref{app:runs} lists every run with its loss and its scores. The models \code{window_rope} and \code{window_rope} + \code{hybrid} use the v2 options of \cref{sec:v2}. They are extensions of Lizard, not the paper's method.
 
 \begin{table}[ht]
 \centering

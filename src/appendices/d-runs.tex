@@ -51,7 +51,7 @@ The status of a command has three values:
 \begin{itemize}
 \item \emph{Used}: the run used this command.
 \item \emph{Partly recorded}: the target and some settings are known, but not the full command.
-\item \emph{Reconstructed}: the command is not known. The command below comes from the Makefile and the checkpoint name.
+\item \emph{Recovered}: nobody recorded the command, but later records fix all settings except the time limit. \Cref{sec:recovered} names these records.
 \end{itemize}
 
 {\small
@@ -79,10 +79,10 @@ Config 1 & \code{hf-job}, H200 & \code{386ecbf4} & Used \\
 Config 2 & \code{hf-job}, H200 & \code{087d09e1} & Used \\
 Stage 2 on config 1 & \code{hf-job-finetune}, not recorded & \code{c5aa09d3} & Used \\
 C1 & \code{hf-job}, H200 & \code{3f359abe} & Used \\
-R1 (stopped) & \code{hf-job}, H200 & -- & Reconstructed \\
+R1 (stopped) & \code{hf-job}, GPU not known & \code{2ff1c1ff} & Partly recorded \\
 R1b & \code{hf-job}, H200 & \code{03833215} & Used \\
 \code{window_rope}, stage 1 & \code{hf-job}, A100 & \code{4aa0a3d1} & Used \\
-\code{window_rope}, stage 2 & \code{hf-job-finetune}, H200 & \code{c828d6b3} & Reconstructed \\
+\code{window_rope}, stage 2 & \code{hf-job-finetune}, H200 & \code{c828d6b3} & Recovered \\
 \code{window_rope} + \code{hybrid} & \code{hf-job}, A100 & \code{345d5ef7} & Used \\
 LoLCATs control & \code{hf-job}, H200 & \code{200d27aa} & Used \\
 \end{longtable}
@@ -110,13 +110,13 @@ make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=3h ARGS="--model_
 make hf-job-finetune IMAGE=$IMG HF_REPO=$REPO HF_TIMEOUT=12h DISTILL_CONFIG=distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b FINETUNE_CONFIG=finetune_lora_qkv_alpaca_clean_paper_noclip_1b DISTILL_CKPT=$CKPT ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4_fp32 --load_distill_checkpoint $CKPT"
 # C1, used
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_alphahead --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
-# R1 (stopped), reconstructed: the command of R1b with the config of R1
+# R1 (stopped), partly recorded: the configs come from the checkpoint name. The GPU and the time limit are those of R1b.
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_perhead_joint --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
 # R1b, used
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_perhead_hybrid --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
 # window_rope, stage 1, used (the GPU and the time limit come from the results of the run)
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=a100-large HF_TIMEOUT=6h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope --no_finetune"
-# window_rope, stage 2, reconstructed. CKPT is the stage 1 checkpoint of window_rope:
+# window_rope, stage 2, recovered (the time limit is not known). CKPT is the stage 1 checkpoint of window_rope:
 # checkpoints/distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope/dl-d=distill_alpaca_clean_xent0_mse1000_lr1e-2_1b-m=distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope-f=finetune_lora_qkvo_alpaca_clean_1b-s=0-se=0-re=0_distill.pt
 make hf-job-finetune IMAGE=$IMG HF_REPO=$REPO DISTILL_CKPT=$CKPT ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope"
 # window_rope + hybrid, used
@@ -125,7 +125,19 @@ make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=a100-large HF_TIMEOUT=6h ARGS="--
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=2h TARGET=lolcats ARGS="--no_finetune"
 \end{lstlisting}
 
-\Cref{tab:run-software} gives the software, the data and the evaluation settings. The digest of the Docker image and the lolcats commit of each training run are not known. The lolcats commits of the main evaluations are known.
+\section{Recovered settings of two runs}
+\label{sec:recovered}
+
+The commands of R1 and of the \code{window_rope} stage 2 were not recorded. Four public records give most of their settings after the runs.
+\begin{itemize}
+\item \textbf{The upload history of the checkpoint repository.} Each job pushes a checkpoint at every evaluation, and the Hub stores the time of each upload. The \code{window_rope} stage 2 pushed its checkpoints every 15.4 minutes from 15:17 to 17:52 UTC on 2026-10-10. This is 100 gradient steps, thus approximately 1.16 seconds for each sequence. The H200 needed approximately 1.07 seconds for stage 2 in bf16 (\cref{tab:compute}), and the A100 is approximately 2.7 times slower. Thus this run used an H200. R1 pushed one checkpoint, at 00:04 UTC on 2026-10-04, before it stopped.
+\item \textbf{The checkpoint names.} They contain the model config and the stage 1 config. The SHA-256 values of the Hub files agree with the values that the evaluations recorded.
+\item \textbf{The Makefile and the evaluation record.} The target \code{hf-job-finetune} uses the H200 by default. The evaluation summary of the \code{window_rope} stage 2 names the Hub repository and the stage 1 checkpoint that it loaded.
+\item \textbf{The build log of the Docker image.} A GitHub workflow builds \code{mahdikhashan/lolcats} by hand, and each build replaces the image. For each run below, only one build contains the model config of the run and comes before its first upload. Thus R1 used the build of lolcats commit \code{45e5ded}. The \code{window_rope} stage 1 used \code{02b4ce9}, and \code{window_rope} + \code{hybrid} and the \code{window_rope} stage 2 used \code{84228c5}.
+\end{itemize}
+The time limit of the \code{window_rope} stage 2 is still not known. The Makefile default is 12 hours, and the run needed less than 3 hours. For R1, the GPU and the time limit are not known.
+
+\Cref{tab:run-software} gives the software, the data and the evaluation settings. For the other training runs, this thesis does not give the lolcats commit. The lolcats commits of the main evaluations are known.
 
 \begin{table}[ht]
 \centering
