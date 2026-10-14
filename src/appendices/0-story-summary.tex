@@ -25,7 +25,7 @@ Statistical tests compare each score with the score of the original model and wi
 On tests of physical common sense, science and knowledge, the first model got 68.0, 54.8 and 23.3, against 74.8, 65.6 and 29.8 in the paper. Tests of the code found no error in the formulas, and a lower training loss did not give a higher accuracy. The related method LoLCATs, in the same pipeline, came close to the original model on the common-sense and science tests after stage one.
 
 \item[What were the results of the analyses?]
-The largest errors were in parts of the model that look at nearby words. The short-range part of the Lizard layer has no information about the positions of the words, so it cannot copy this behavior. With this position information, the model got 98.2\% and 97.7\% of the original scores on common sense and science, but 27.2 against 31.7 on knowledge.
+The largest errors were in parts of the model that look at nearby words. The short-range part of the Lizard layer has no explicit information about the positions of the words, so it cannot copy this behavior well. With this position information, the model got 98.2\% and 97.7\% of the original scores on common sense and science, but 27.2 against 31.7 on knowledge.
 
 \item[How did the analyses answer the central question?]
 The paper's results could not be reproduced with the method that the paper describes. The analyses point to the design of the short-range part as the main cause, not to the code, the settings or the test software. Position information in this part closes most of the gap on common sense and science, but it is an extension of Lizard, not a reproduction.

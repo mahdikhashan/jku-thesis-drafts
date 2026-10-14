@@ -120,7 +120,7 @@ The second gap analysis looked at the attention weights (\cref{sec:xai-weights})
 \end{equation}
 All 32 heads of a layer share $\alpha$, the gate, the feature maps and the sink logits. Only $\vq$, $\vk$ and $\vv$ differ between the heads, and stage 1 does not train them. The measurements reach the limit. In layer 15, head 14 of config 1, $\alpha = 0.576$, so the limit is 0.365, and the measured window share is exactly 0.365. However, the teacher puts 91.3\% of this head's weight inside the window. In layer 0, the LoLCATs recipe trained $\alpha$ down to 0.063, so no head of layer 0 can take more than 6\% from the window. Yet layer 0 has local heads, for example a head that attends to the previous token.
 
-This limit explains several observations. Local teacher heads match worst, and all heads of a layer get almost the same long-range share. The training lowers $\alpha$ for the majority of heads, which need far tokens, so the local heads lose. The gated branch cannot become local for one head only, because all heads share one gate. And without RoPE, neither branch knows the relative position of two tokens.
+This limit explains several observations. Local teacher heads match worst, and all heads of a layer get almost the same long-range share. The training lowers $\alpha$ for the majority of heads, which need far tokens, so the local heads lose. The gated branch cannot become local for one head only, because all heads share one gate. And without RoPE, neither branch has explicit information about the relative position of two tokens.
 
 \section{Design options of v2: C1, \code{joint} and \code{hybrid}}
 \label{sec:v2-runs}

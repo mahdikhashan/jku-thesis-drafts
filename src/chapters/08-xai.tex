@@ -119,13 +119,13 @@ ARC-Easy & 139 & 311 & 802 & 0.3\% \\
 \label{tab:prompt-length}
 \end{table}
 
-Thus for almost every question, all keys are inside the window of 128 tokens. On such a prompt, the teacher computes softmax attention with RoPE over all tokens, and the LoLCATs control computes the same up to rounding. Lizard computes the gated branch over all tokens plus $\alpha$ times the window without RoPE over the same tokens. Thus Lizard's window must do the teacher's work, but without RoPE it cannot give the same weights. Meanwhile, the gated branch adds weight to tokens that the window already counts.
+Thus for almost every question, all keys are inside the window of 128 tokens. On such a prompt, the teacher computes softmax attention with RoPE over all tokens, and the LoLCATs control computes the same up to rounding. Lizard computes the gated branch over all tokens plus $\alpha$ times the window without RoPE over the same tokens. Thus Lizard's window must do the teacher's work, but without RoPE it has no explicit position information to give the same weights. Meanwhile, the gated branch adds weight to tokens that the window already counts.
 
 \section{What the XAI results show together}
 \label{sec:xai-summary}
 
 \begin{finding}
-\textbf{RQ4, first answer.} The four methods agree. The largest errors are in local heads: head 2 of layer 0 and heads 14 and 23 of layer 15. These heads need exact attention to nearby positions, which the window branch without RoPE cannot give. Moreover, the shared gate and $\alpha$ cannot compensate for one head only. The gated branch carries the long range, but it has too much weight at short positions. Ranking for PIQA and ARC-Easy: the window without RoPE is the most probable cause, the gated branch is second, and the Hedgehog maps are third. The direct test is a window with RoPE (\cref{ch:rope}).
+\textbf{RQ4, first answer.} The four methods agree. The largest errors are in local heads: head 2 of layer 0 and heads 14 and 23 of layer 15. These heads need exact attention to nearby positions, but the window branch without RoPE has no explicit position information. Moreover, the shared gate and $\alpha$ cannot compensate for one head only. The gated branch carries the long range, but it has too much weight at short positions. Ranking for PIQA and ARC-Easy: the window without RoPE is the most probable cause, the gated branch is second, and the Hedgehog maps are third. The direct test is a window with RoPE (\cref{ch:rope}).
 \end{finding}
 
 One method did not work as expected: the error at short positions did not predict the accuracy over the Lizard checkpoints (\cref{sec:xai-position}). Thus the XAI methods show the mechanism, but they do not replace the evaluation of each model.

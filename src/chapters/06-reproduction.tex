@@ -96,7 +96,7 @@ Chance & 50.0 & \\
 \label{tab:ablation}
 \end{table}
 
-Both branches matter. Without the gated branch, the model is almost at chance. This agrees with the paper's design, because the window has no RoPE and cannot find the token order. Thus the gate is the only source of position information. The test measures how much the trained model depends on each branch. However, it does not show if the architecture needs each branch. The paper tests that question with new training runs (its Table~6).
+Both branches matter. Without the gated branch, the model is almost at chance. This agrees with the paper's design, because the window has no RoPE and thus no explicit position information. Thus the gate is the only explicit source of position information. The test measures how much the trained model depends on each branch. However, it does not show if the architecture needs each branch. The paper tests that question with new training runs (its Table~6).
 
 \section{The gap starts in stage 1}
 \label{sec:stage-diff}

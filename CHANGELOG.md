@@ -98,6 +98,15 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Soften the claims about position information
+
+Issues: #81
+
+- Changed: a window without RoPE now "has no explicit position information". It no longer "cannot find the token order". This affects chapters 2, 4 and 6–11 and Appendix A.
+- Changed: section 4.9 says that P10 holds for layer 0 only. Deeper layers can get implicit position information from the hidden states.
+- Added: section 2.2 cites Haviv et al. (2022) and Kazemnejad et al. (2023). Causal transformers learn positions even without explicit encodings.
+- Added: the bibliography entries `haviv2022` and `kazemnejad2023`.
+
 ### 2026-10-14: Improve the writing style and rename the sink logits
 
 Issues: #82
