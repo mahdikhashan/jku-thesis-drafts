@@ -31,15 +31,15 @@ Prediction & Result \\
 \section{What RoPE in the window means for the linearization}
 \label{sec:rope-meaning}
 
-RoPE is only in the window branch. The function \code{window_inputs} rotates the queries and keys of the window, while the function \code{feature_maps} gets them without RoPE. Thus the kernel $\phi(\vq_i)^\top\phi(\vk_t)$ of the gated branch depends only on the content of the tokens.
+RoPE is only in the window branch. The function \code{window_inputs} rotates the queries and keys of the window, while the function \code{feature_maps} gets them without RoPE. Thus the kernel $\phi(\vq_i)^\top\phi(\vk_t)$ of the gated branch gets no explicit position information.
 
 \textbf{The window branch is not a linear attention.} It is a softmax attention over the last 128 keys and the 4 sinks, and linearization applies only to the gated branch. Thus RoPE in the window does not change the cost or the memory. Each key gets its rotation one time, at its own position, when it goes into the cache. A RoPE score depends only on the distance (\cref{eq:rope}), so the rotated keys in the cache stay valid (\cref{tab:proofs}, P5).
 
-\textbf{Inside the window, the scores are the teacher's scores.} With RoPE, the window score is $(R_i\vq_i)^\top(R_t\vk_t)/\sqrt{d}$, as in the teacher. Thus for the keys inside the window, the window weights are proportional to the teacher's weights. Only the denominator differs: it is the sum over the window and the sinks, not over all earlier keys. Without RoPE, in contrast, the window knows which keys are inside it, but not their order.
+\textbf{Inside the window, the scores are the teacher's scores.} With RoPE, the window score is $(R_i\vq_i)^\top(R_t\vk_t)/\sqrt{d}$, as in the teacher. Thus for the keys inside the window, the window weights are proportional to the teacher's weights. Only the denominator differs: it is the sum over the window and the sinks, not over all earlier keys. Without RoPE, in contrast, the window knows which keys are inside it, but it has no explicit information about their order.
 
 \textbf{The two branches get separate tasks.} The window gives the teacher's local attention, so the gated branch must only approximate the part of the teacher output from keys outside the window. Thus the error of the linearization moves to the long range.
 
-\textbf{The gated branch still has no position code.} Its only position information is the decay $\prod \gamma$, and in \code{window_rope}, 99.9--100.0\% of the tokens in layers 1--15 have $\gamma > 0.999$. \Cref{fig:gate-decay} shows what this means. If all gates are above 0.999, a token keeps more than $0.999^{128} \approx 0.88$ of its weight after 128 tokens and more than $0.999^{2048} \approx 0.13$ after 2048 tokens. Thus in these layers, the gated branch is almost a mean of the earlier tokens, with weights from the feature similarity. Layer 0 is different, because its gate keeps 0.87 of the weight after 128 tokens.
+\textbf{The gated branch still has no position code.} Its only explicit position information is the decay $\prod \gamma$, and in \code{window_rope}, 99.9--100.0\% of the tokens in layers 1--15 have $\gamma > 0.999$. \Cref{fig:gate-decay} shows what this means. If all gates are above 0.999, a token keeps more than $0.999^{128} \approx 0.88$ of its weight after 128 tokens and more than $0.999^{2048} \approx 0.13$ after 2048 tokens. Thus in these layers, the gated branch is almost a mean of the earlier tokens, with weights from the feature similarity. Layer 0 is different, because its gate keeps 0.87 of the weight after 128 tokens.
 
 \begin{figure}[ht]
 \centering

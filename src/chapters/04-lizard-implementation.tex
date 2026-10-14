@@ -249,7 +249,7 @@ P10 (F) & A window without RoPE cannot give exact previous-token attention in la
 \label{tab:proofs}
 \end{table}
 
-Three claims matter most for the later chapters. P8 shows that a Lizard row is not a weighted mean of values: its weights sum to more than 1. P2 shows that $\alpha$ limits how much a head can take from the exact window. P10 shows that the window without RoPE cannot find the previous token from the positions.
+Three claims matter most for the later chapters. P8 shows that a Lizard row is not a weighted mean of values: its weights sum to more than 1. P2 shows that $\alpha$ limits how much a head can take from the exact window. P10 shows that the window without RoPE cannot give exact previous-token attention in layer 0, where the input has no position information. Deeper layers can get implicit position information from the hidden states~\cite{haviv2022,kazemnejad2023}.
 
 \section{Lizard, LoLCATs, GLA and Liger in formulas}
 \label{sec:fourmethods}
