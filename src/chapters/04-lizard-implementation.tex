@@ -110,8 +110,7 @@ The code of this work uses 1000 times the mean squared error of each layer. This
   lizard/.style={box=lizardcolor},
   result/.style={box=lizardcolor, fill=white, line width=0.9pt},
   goal/.style={draw=inksecondary, fill=white, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=7.4cm},
-  arr/.style={->, draw=inksecondary, line width=0.6pt},
-  foot/.style={font=\footnotesize, text=inksecondary, align=center}]
+  arr/.style={->, draw=inksecondary, line width=0.6pt}]
 \node[goal] (obj) at (5.7,0.3) {\textbf{Objective:} minimize $\mathcal{L}_{\text{MSE}}(\mathbf{Y}_{\text{softmax}}, \hat{\mathbf{Y}}_{\text{Lizard}})$\\ \footnotesize train $\phi_q$, $\phi_k$ and $W_\gamma$ jointly};
 \node[teacher] (t) at (0,-2.5) {\textbf{Teacher}\\ \footnotesize pretrained transformer:\\ Llama-3-8B or Mistral-7B};
 \node[teacher] (d) at (3.8,-2.5) {\textbf{Data}\\ \footnotesize 50K cleaned Alpaca examples, at most 2048 tokens};
@@ -134,8 +133,7 @@ The code of this work uses 1000 times the mean squared error of each layer. This
   lizard/.style={box=lizardcolor},
   result/.style={box=lizardcolor, fill=white, line width=0.9pt},
   goal/.style={draw=inksecondary, fill=white, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=7.4cm},
-  arr/.style={->, draw=inksecondary, line width=0.6pt},
-  foot/.style={font=\footnotesize, text=inksecondary, align=center}]
+  arr/.style={->, draw=inksecondary, line width=0.6pt}]
 \node[goal] (obj) at (5.7,0.3) {\textbf{Objective:} the causal language modeling loss\\ \footnotesize train LoRA weights on $W_Q$, $W_K$ and $W_V$};
 \node[teacher] (t) at (0,-2.5) {\textbf{Model}\\ \footnotesize the base transformer, with its attention replaced by Lizard};
 \node[teacher] (d) at (3.8,-2.5) {\textbf{Data}\\ \footnotesize the same 50K Alpaca examples, 20M tokens, 2 epochs};
@@ -145,7 +143,6 @@ The code of this work uses 1000 times the mean squared error of each layer. This
 \draw[arr] (d) -- (l);
 \draw[arr] (l) -- (r);
 \draw[arr] (obj.south) -- ++(0,-0.3) -| (l.north);
-\node[foot] at (5.7,-4.75) {Both stages: 2 epochs, 20M tokens in each stage, global batch 8,\\ sequences of at most 2048 tokens, FSDP-2 on 8 A100 GPUs with 80~GB.\\ Hardware-aware GLA: the log-space form uses matrix products on Tensor Cores\\ and is approximately 32--36\% faster than standard GLA.};
 \end{tikzpicture}%
 }
 \caption{Stage 2: LoRA with the next-token loss.}
