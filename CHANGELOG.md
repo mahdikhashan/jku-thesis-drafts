@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Remove ChatGPT as a source
+
+Issues: #43
+
+- Changed: the limit "Unchecked sources" in section 10.4 names only the web searches of the project notes. It no longer names ChatGPT answers as a source.
+- Changed: `outline.md` gives the same limit for section 10.4.
+
 ### 2026-10-14: Add the hyperparameters of the final models
 
 Issues: #40
