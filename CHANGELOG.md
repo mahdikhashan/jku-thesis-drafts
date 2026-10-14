@@ -98,6 +98,16 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Remove the project notes as a source
+
+Issues: #43
+
+- Removed: every reference to the project notes in the chapters, the appendices and the bibliography. This covers the "project notes, document N" sources of the captions, the "Data: ... in the project notes" sentences of the XAI figures and the notes in the text.
+- Changed: the XAI figures of chapters 8 and 9 name their JSON files in `data/experiments/` as the data.
+- Changed: Table J.1 names the data block of each plot function and the table with the values.
+- Changed: Appendix E says which facts are not known, without a source. Examples are the revisions of the teacher and the data, and the commits of the training runs.
+- Changed: `tools/make_mmlu_table.py` writes the new source sentence of Appendix F.
+
 ### 2026-10-14: Remove ChatGPT as a source
 
 Issues: #43

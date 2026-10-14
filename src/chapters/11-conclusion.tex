@@ -17,5 +17,5 @@ This thesis reproduced the Lizard linearization on Llama-3.2-1B in the open LoLC
 \item \textbf{Less gated weight at short positions.} Give the gated branch only the keys outside the window. Another way is to start the gate near 0.95 with the shared denominator, so that the gates do not close.
 \item \textbf{RoPE in the gated branch.} Test $\phi(R_i\vq_i)^\top\phi(R_t\vk_t)$ as a new option.
 \item \textbf{More seeds and an efficiency benchmark.} Repeat the best run with other seeds. Measure the speed and the memory for long inputs with a chunked kernel.
-\item \textbf{A hyperparameter search.} The project notes plan an Optuna study with the mean of PIQA and ARC-Easy as its score.
+\item \textbf{A hyperparameter search.} An Optuna study could use the mean of PIQA and ARC-Easy as its score.
 \end{enumerate}

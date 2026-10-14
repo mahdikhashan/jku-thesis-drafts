@@ -2,7 +2,7 @@
 \chapter{Sources of the Figures}
 \label{app:figure-sources}
 
-This appendix names the source of each figure. All files are in the repository of this thesis, under \code{src/}. The script \code{plots/make_plots.py} draws the plots. Each plot has one function in this script, and the function has the same name as the PDF file in \code{figures/}. The comment above each data block names the project note that gives the numbers. The JSON files in \code{data/experiments/} are copies of the files in \code{docs/experiments/} of the LoLCATs repository~\cite{lolcatsrepo}.
+This appendix names the source of each figure. All files are in the repository of this thesis, under \code{src/}. The script \code{plots/make_plots.py} draws the plots. Each plot has one function in this script, and the function has the same name as the PDF file in \code{figures/}. The JSON files in \code{data/experiments/} are copies of the files in \code{docs/experiments/} of the LoLCATs repository~\cite{lolcatsrepo}.
 
 {\small
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{6.9cm}@{}}
@@ -21,21 +21,21 @@ Figure & File or function & Data \\
 \endlastfoot
 \Cref{fig:patterns} & \code{attention_patterns} & No data: a toy example with 20 positions \\
 \Cref{fig:lizard-layer} & TikZ code in chapter~4 & No data: a drawing \\
-\Cref{fig:stages} & TikZ code in chapter~4 & No data: a drawing after the figures of the project notes (\code{docs/figures/}) \\
-\Cref{fig:first-scores} & \code{scores_first_model} & Project notes, document~7, summary. The values are in \cref{tab:first-scores}. \\
-\Cref{fig:timeline} & \code{timeline} & The pull requests of the two repositories and project notes, document~18 \\
-\Cref{fig:stage1to2} & \code{stage1_to_stage2} & Project notes, \enquote{stage difference}, \enquote{stage 2 on config 1} and \enquote{RoPE in the window branch} \\
-\Cref{fig:loss-acc} & \code{loss_vs_accuracy} & Project notes, document~14, section~5, \enquote{XAI: MSE by token position}, \enquote{RoPE in the window branch}, \enquote{\code{window_rope} with the shared denominator} and \enquote{LoLCATs control}. The values are in Appendix~\ref{app:runs}. \\
+\Cref{fig:stages} & TikZ code in chapter~4 & No data: a drawing of the two stages of the paper \\
+\Cref{fig:first-scores} & \code{scores_first_model} & The data block of the function. The values are in \cref{tab:first-scores}. \\
+\Cref{fig:timeline} & \code{timeline} & The pull requests of the two repositories \\
+\Cref{fig:stage1to2} & \code{stage1_to_stage2} & The data block of the function. The values are in Appendix~\ref{app:runs}. \\
+\Cref{fig:loss-acc} & \code{loss_vs_accuracy} & The data block of the function. The values are in Appendix~\ref{app:runs}. \\
 \Cref{fig:layer-mse} & \code{xai_layer_mse} & \code{data/experiments/xai-layer-wise-mse/}, eight JSON files \\
-\Cref{fig:weights} & \code{figures/xai-sample-attention-weight/} & A copy of a figure of the project notes, \enquote{XAI: sample attention weights} \\
+\Cref{fig:weights} & \code{figures/xai-sample-attention-weight/} & An output of the script \code{attention_weights.py} \\
 \Cref{fig:gate-decay} & \code{gate_decay} & No data: the calculation $\gamma^n$ \\
 \Cref{fig:rope-layer} & \code{rope_layer_mse} & \code{data/experiments/xai-layer-wise-mse/}, three JSON files \\
 \Cref{fig:rope-branch} & \code{rope_branch_fit} & \code{data/experiments/xai-branch-fit/} \\
 \Cref{fig:position-heatmap} & \code{rope_position_heatmap} & \code{data/experiments/xai-position-mse/} \\
-\Cref{fig:percent} & \code{percent_of_teacher} & Project notes, document~7, section~6, \enquote{RoPE in the window branch} and \enquote{LoLCATs control} \\
-\Cref{fig:mmlu-groups} & \code{mmlu_groups} & Project notes, \enquote{RoPE in the window branch}, finding~18 \\
+\Cref{fig:percent} & \code{percent_of_teacher} & The data block of the function. The values are in \cref{tab:rope-stage2,tab:control}. \\
+\Cref{fig:mmlu-groups} & \code{mmlu_groups} & The data block of the function \\
 \Cref{fig:mmlu-subjects} & \code{mmlu_subjects} & \code{data/mmlu_per_subject.csv}. The values are in Appendix~\ref{app:mmlu}. \\
-\Cref{fig:mmlu-letters} & \code{mmlu_letters} & Project notes, the MMLU summary of \code{window_rope} \\
+\Cref{fig:mmlu-letters} & \code{mmlu_letters} & The data block of the function \\
 \Cref{fig:pipeline} & TikZ code in Appendix~\ref{app:infra} & No data: a drawing \\
 \end{longtable}
 }

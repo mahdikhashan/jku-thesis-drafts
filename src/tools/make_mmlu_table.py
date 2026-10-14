@@ -21,7 +21,7 @@ lines = [
     '',
     r'\Cref{tab:mmlu-subjects} gives the 5-shot MMLU accuracy of each subject for the teacher, the first Lizard model '
     r'and \code{window_rope} after stage 2. The values of the teacher and of \code{window_rope} come from the answer files '
-    r'of the full MMLU run. The values of the first Lizard model come from document~7 of the project notes. '
+    r'of the full MMLU run. The values of the first Lizard model come from its evaluation on all MMLU questions. '
     r'The last column is the difference between \code{window_rope} and the teacher.',
     '',
     r'{\small',

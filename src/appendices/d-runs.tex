@@ -2,7 +2,7 @@
 \chapter{All Runs and Scores}
 \label{app:runs}
 
-\Cref{tab:all-runs} lists every training run of this thesis with its loss and its scores. The loss is the stage 1 validation loss for stage 1 models and the stage 2 validation loss for stage 2 models. The two losses have different scales. \enquote{A} is the share of the answer \enquote{A} on the MMLU subset. A dash means that the notes have no value.
+\Cref{tab:all-runs} lists every training run of this thesis with its loss and its scores. The loss is the stage 1 validation loss for stage 1 models and the stage 2 validation loss for stage 2 models. The two losses have different scales. \enquote{A} is the share of the answer \enquote{A} on the MMLU subset. A dash means that no value is known.
 
 {\small
 \setlength{\tabcolsep}{4pt}
@@ -49,9 +49,9 @@ On all MMLU questions, the teacher gets 31.7, the first Lizard model 23.3 and \c
 
 The status of a command has three values:
 \begin{itemize}
-\item \emph{Used}: the project notes say that the run used this command.
-\item \emph{Partly recorded}: the notes give the target and some settings, but not the full command.
-\item \emph{Reconstructed}: the notes have no command. The command below comes from the Makefile and the checkpoint name.
+\item \emph{Used}: the run used this command.
+\item \emph{Partly recorded}: the target and some settings are known, but not the full command.
+\item \emph{Reconstructed}: the command is not known. The command below comes from the Makefile and the checkpoint name.
 \end{itemize}
 
 {\small
@@ -68,7 +68,7 @@ Run & Target, GPU & SHA-256 & Command \\
 \bottomrule
 \endfoot
 \bottomrule
-\caption[Run registry]{Run registry: the start of each training run, its checkpoint and the status of its command. Sources: project notes, documents~4 and 13, and the experiment documents.}\label{tab:run-registry}\\
+\caption[Run registry]{Run registry: the start of each training run, its checkpoint and the status of its command.}\label{tab:run-registry}\\
 \endlastfoot
 Run 1, stage 1 & \code{hf-job}, H200 & \code{7610c897} & Partly recorded \\
 First Lizard model (Run 2) & \code{hf-job-finetune}, H200 & \code{24c79d45} & Partly recorded \\
@@ -91,7 +91,7 @@ LoLCATs control & \code{hf-job}, H200 & \code{200d27aa} & Used \\
 In the commands below, \code{$IMG} is the Docker image \code{mahdikhashan/lolcats}, and \code{$REPO} is the Hugging Face repository of the checkpoints.
 
 \begin{lstlisting}[language=shell]
-# Run 1, partly recorded: the notes give only the target and the GPU
+# Run 1, partly recorded: only the target and the GPU are known
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200
 # First Lizard model (Run 2), partly recorded: the target with its defaults
 make hf-job-finetune IMAGE=$IMG HF_REPO=$REPO
@@ -110,7 +110,7 @@ make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=3h ARGS="--model_
 make hf-job-finetune IMAGE=$IMG HF_REPO=$REPO HF_TIMEOUT=12h DISTILL_CONFIG=distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b FINETUNE_CONFIG=finetune_lora_qkv_alpaca_clean_paper_noclip_1b DISTILL_CKPT=$CKPT ARGS="--model_config distill_llama3_2_1b_lizard_w128_fd32_m4_fp32 --load_distill_checkpoint $CKPT"
 # C1, used
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_alphahead --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
-# R1 (stopped), reconstructed: the template of document 13 with the config of R1
+# R1 (stopped), reconstructed: the command of R1b with the config of R1
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_perhead_joint --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
 # R1b, used
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=4h ARGS="--model_config distill_llama3_2_1b_lizard_v2_w128_fd32_m4_fp32_perhead_hybrid --distill_config distill_alpaca_clean_xent0_mse1000_lr1e-3_paper_noclip_1b --no_finetune"
@@ -125,7 +125,7 @@ make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=a100-large HF_TIMEOUT=6h ARGS="--
 make hf-job IMAGE=$IMG HF_REPO=$REPO HF_FLAVOR=h200 HF_TIMEOUT=2h TARGET=lolcats ARGS="--no_finetune"
 \end{lstlisting}
 
-\Cref{tab:run-software} gives the software, the data and the evaluation settings. The notes do not record the digest of the Docker image or the lolcats commit of each training run. They record the lolcats commit of the main evaluations.
+\Cref{tab:run-software} gives the software, the data and the evaluation settings. The digest of the Docker image and the lolcats commit of each training run are not known. The lolcats commits of the main evaluations are known.
 
 \begin{table}[ht]
 \centering
@@ -137,12 +137,12 @@ Item & Value \\
 Python, PyTorch, CUDA & 3.11.16, 2.5.1, 12.4 \\
 \code{transformers}, \code{peft} & 4.43.1, 0.9.0 (pinned in \code{environment.yaml}) \\
 Evaluation harness & LM Evaluation Harness, commit \code{b281b09} \\
-Teacher & \code{meta-llama/Llama-3.2-1B}. The notes do not record its revision. \\
-Training data & \code{yahma/alpaca-cleaned}: 51,560 training and 200 validation examples. The notes do not record its revision. \\
+Teacher & \code{meta-llama/Llama-3.2-1B}. Its revision is not known. \\
+Training data & \code{yahma/alpaca-cleaned}: 51,560 training and 200 validation examples. Its revision is not known. \\
 lolcats commit of the evaluations & \code{02b4ce9} (\code{window_rope}, stage 1), \code{84228c5} (stage 2), \code{c132d29} (all MMLU questions), \code{ba003ed} (ARC-Challenge, HellaSwag) \\
 Evaluation settings & Batch size 1, no beginning-of-text token, 0-shot for PIQA, ARC-Easy, ARC-Challenge, HellaSwag and WinoGrande, 5-shot for MMLU. The MMLU subset uses \code{--limit 5}. \\
 \bottomrule
 \end{tabularx}
-\caption[Software, data and evaluation settings]{Software, data and evaluation settings of the runs. Sources: the \code{env.txt} files of the evaluations and project notes, documents~3, 4 and~6.}
+\caption[Software, data and evaluation settings]{Software, data and evaluation settings of the runs. Source: the \code{env.txt} files of the evaluations.}
 \label{tab:run-software}
 \end{table}

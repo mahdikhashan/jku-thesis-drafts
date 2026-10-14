@@ -31,7 +31,7 @@ PIQA & \textbf{68.0} $\pm$ 1.1 & 74.4 $\pm$ 1.0 & 74.8 & 74.6 & 74.1 \\
 ARC-Easy & \textbf{54.8} $\pm$ 1.0 & 65.3 $\pm$ 1.0 & 65.6 & 63.0 & 65.4 \\
 \bottomrule
 \end{tabular*}
-\caption[Scores of the first Lizard model]{Scores of the first Lizard model (project notes, document~7). Accuracy in \% (\code{acc}). MMLU has 14,042 questions (5-shot), the subset 285, PIQA 1,838 and ARC-Easy 2,376. $\pm$ gives the binomial SE where the harness reports it.}
+\caption[Scores of the first Lizard model]{Scores of the first Lizard model. Accuracy in \% (\code{acc}). MMLU has 14,042 questions (5-shot), the subset 285, PIQA 1,838 and ARC-Easy 2,376. $\pm$ gives the binomial SE where the harness reports it.}
 \label{tab:first-scores}
 \end{table}
 
@@ -64,7 +64,7 @@ A score below chance on questions with four options suggests a simple behavior: 
 \enquote{D} & 0.270 & 0.087 & $-$0.65 \\
 \bottomrule
 \end{tabular*}
-\caption[Accuracy of the first Lizard model against fixed answers]{Accuracy of the first Lizard model against fixed answers on all MMLU questions (\code{letters.py}, project notes, document~7). The real macro mean is 0.233.}
+\caption[Accuracy of the first Lizard model against fixed answers]{Accuracy of the first Lizard model against fixed answers on all MMLU questions (\code{letters.py}). The real macro mean is 0.233.}
 \label{tab:letters}
 \end{table}
 
@@ -92,7 +92,7 @@ Gated branch removed: $(1 + \alpha) \cdot$ window branch & 52.3 $\pm$ 1.2 & $-$1
 Chance & 50.0 & \\
 \bottomrule
 \end{tabular*}
-\caption[PIQA with one branch removed at inference]{PIQA with one branch removed at inference (\code{ablate.py}, project notes, document~7). Accuracy (\code{acc}) on 1,838 questions. $\pm$ gives the binomial SE.}
+\caption[PIQA with one branch removed at inference]{PIQA with one branch removed at inference (\code{ablate.py}). Accuracy (\code{acc}) on 1,838 questions. $\pm$ gives the binomial SE.}
 \label{tab:ablation}
 \end{table}
 
@@ -115,7 +115,7 @@ ARC-Easy & 39.0 $\pm$ 1.0 & 54.8 $\pm$ 1.0 & 65.3 \\
 MMLU subset & 22.5 (\enquote{A} for 95.4\%) & 24.9 (\enquote{A} for 98.6\%) & 33.7 \\
 \bottomrule
 \end{tabular*}
-\caption[The first Lizard model after each stage]{The first Lizard model after each stage (project notes, \enquote{stage difference}). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $\pm$ gives the binomial SE.}
+\caption[The first Lizard model after each stage]{The first Lizard model after each stage. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $\pm$ gives the binomial SE.}
 \label{tab:stage-diff}
 \end{table}
 
@@ -139,7 +139,7 @@ $T$ & Accuracy & \enquote{A} & Changed & Mass & Entropy (bits) \\
 2 & 22.5 & 95.4\% & 0 of 285 & 0.002 & 1.879 \\
 \bottomrule
 \end{tabular*}
-\caption[The MMLU subset at four temperatures]{The MMLU subset (285 questions) at four temperatures, stage 1 model (project notes, \enquote{temperature}). Accuracy in \%. \enquote{Mass} is the probability of the four letters together. \enquote{Changed} counts the answers that differ from $T = 1$.}
+\caption[The MMLU subset at four temperatures]{The MMLU subset (285 questions) at four temperatures, stage 1 model. Accuracy in \%. \enquote{Mass} is the probability of the four letters together. \enquote{Changed} counts the answers that differ from $T = 1$.}
 \label{tab:temperature}
 \end{table}
 
