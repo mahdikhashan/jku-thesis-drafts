@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Simplify Figure H.1
+
+Issues: #66
+
+- Changed: Figure H.1 has two rows. The first row is the path from GitHub to the evaluation on the A10. The second row is the W&B box with an arrow from HF Jobs.
+- Removed: the box of the project notes and the arrow back to GitHub in Figure H.1.
+
 ### 2026-10-14: Redraw Figure 4.2 in the style of Figure 4.1
 
 Issues: #64
