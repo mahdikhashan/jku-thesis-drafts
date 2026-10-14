@@ -98,6 +98,18 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Check the comparisons of the related work against the full papers
+
+Issues: #88
+
+- Fixed: Table 3.3 cites Table 11 of the Liger paper, not Table 4. The Liger teacher row now has its PIQA and ARC-Easy values.
+- Added: Table 3.3 has the STILL teacher row and the PIQA and ARC-Easy values of STILL, from Table 8 of the STILL paper.
+- Changed: section 3.3 compares the evaluation settings of the three papers. The Liger and Lizard papers report the same teacher values but different LoLCATs values. The difference probably comes from the training of the baseline.
+- Changed: section 3.2 says that the 65.8 of LoLCATs with 50% softmax layers comes after attention transfer alone.
+- Changed: section 3.7 adds that a baseline trained again by another paper can score lower. LoLCATs on Llama-3-8B gets 52.8 in its own paper and 42.8 in the Liger paper.
+- Changed: section 10.3 uses the same teacher values to explain the different LoLCATs values.
+- Changed: section 10.4 separates the differences that the papers and the code establish from the hypothesis about the code of the Lizard authors.
+
 ### 2026-10-14: Describe the proof audit and recover two run commands
 
 Issues: #83
