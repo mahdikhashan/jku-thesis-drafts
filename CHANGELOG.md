@@ -98,6 +98,15 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Make the conclusions more precise
+
+Issues: #89
+
+- Changed: sections 7.9, 10.1, 10.6, 11.1 and 11.2 call the Lizard attention "a major cause" of the gap, not "the cause". They name the causes of Table 7.1 that were not tested.
+- Changed: section 10.7 presents RoPE in the window as a well-supported finding for this setup (one 1B model, one data set, one harness version). It is no longer a design rule for all linearization methods.
+- Added: section 11.2 lists two more provisional findings: the untested causes, and the setup of the RoPE result.
+- Changed: the abstract and Appendix A use the same, more precise wording.
+
 ### 2026-10-14: Explain the single seed and the paired tests
 
 Issues: #87

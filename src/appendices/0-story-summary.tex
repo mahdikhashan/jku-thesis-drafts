@@ -28,7 +28,7 @@ On tests of physical common sense, science and knowledge, the first model got 68
 The largest errors were in parts of the model that look at nearby words. The short-range part of the Lizard layer has no explicit information about the positions of the words, so it cannot copy this behavior well. With this position information, the model got 98.2\% and 97.7\% of the original scores on common sense and science, but 27.2 against 31.7 on knowledge.
 
 \item[How did the analyses answer the central question?]
-The paper's results could not be reproduced with the method that the paper describes. The analyses point to the design of the short-range part as the main cause, not to the code, the settings or the test software. Position information in this part closes most of the gap on common sense and science, but it is an extension of Lizard, not a reproduction.
+The paper's results could not be reproduced with the method that the paper describes. The analyses point to the design of the short-range part as a major cause. The code, the settings and the test software do not explain the gap, but some other causes were not tested. Position information in this part closes most of the gap on common sense and science, but it is an extension of Lizard, not a reproduction.
 
 \item[What does this answer tell us about the broader field?]
 When a method changes a trained model, a part that copies the short-range behavior probably needs the position information of the original model. A lower training loss alone does not show a better model, so each change needs a test on the target tasks too. Tests of the code, a control method and public code make a reproduction more reliable.
