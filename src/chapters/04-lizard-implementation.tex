@@ -32,7 +32,7 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 \node[opt] (rope) at (3.6,-3.0) {RoPE on $\vq,\ \vk$\\ \footnotesize only in \code{window_rope}};
 \node[lizard] (gla) at (-3.6,-4.85) {\textbf{Gated branch}\\ \footnotesize all keys $t \le i$, weight $\prod_{l=t+1}^{i}\gamma_l$, own row sum};
 \node[lizard] (win) at (3.6,-4.85) {\textbf{Window branch}\\ \footnotesize softmax over the last 128 keys};
-\node[small] (sink) at (6.6,-4.85) {sinks\\ $t_1, \dots, t_4$};
+\node[small] (sink) at (7.3,-4.85) {sinks\\ $t_1, \dots, t_4$};
 \node[circle, draw=lizardcolor, fill=lizardcolor!10, inner sep=1.5pt, line width=0.6pt] (alpha) at (3.6,-6.35) {$\times\,\alpha$};
 \node[circle, draw=inksecondary, inner sep=1pt, line width=0.6pt] (plus) at (0,-7.05) {$+$};
 \node[teacher] (oproj) at (0,-8.1) {$W_O$\\ \footnotesize teacher weight};
@@ -44,7 +44,7 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 \draw[arr] (phi) -- (gla);
 \draw[arr] (rope) -- (win);
 \draw[arr] (gate.south) |- node[pos=0.75, above, font=\footnotesize, text=inksecondary] {$\gamma_i$} (gla.west);
-\draw[arr] (sink) -- (win);
+\draw[arr] (sink.west) -- (win.east);
 \draw[arr] (proj.south) -- node[right, font=\footnotesize, text=inksecondary, pos=0.6] {$\vv$} (0,-4.85) -- (gla.east);
 \draw[arr] (0,-4.85) -- (win.west);
 \draw[arr] (win) -- (alpha);

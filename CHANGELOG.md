@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Fix the sink box in Figure 4.1
+
+Issues: #62
+
+- Fixed: in Figure 4.1, the box of the sinks no longer touches the window branch. A gap separates the two boxes, and an arrow goes from the sinks to the window branch.
+
 ### 2026-10-13: Move the infrastructure, the cost and the NaN crash to an appendix
 
 Issues: #40
