@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Name the public checkpoint repository
+
+Issues: #36
+
+- Changed: section E.1 names the public Hugging Face repository `nanoman1/Llama-3.2-1B-Lizard` with all checkpoints and a model card. It also gives the old name of the repository.
+- Changed: Appendix G no longer asks for access to the checkpoint repository, because the checkpoints are public.
+- Changed: section H.1 says that the checkpoint repository was private during the work and is public now. Figure H.1 no longer calls the checkpoints private.
+
 ### 2026-10-14: Simplify Figure H.1
 
 Issues: #66
