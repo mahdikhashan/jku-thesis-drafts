@@ -39,23 +39,16 @@ Some differences from the paper remain. The papers and the code establish four o
 \label{sec:limits}
 
 \begin{itemize}
-\item \textbf{One seed.} Because of the GPU cost, each run has one random seed. Thus the variance from run to run is not known, and small differences between runs can be noise.
-\item \textbf{Small question sets.} Many early decisions used the MMLU subset, with an SE of 2.6 points, and only the final models ran on all questions.
+\item \textbf{No efficiency measurement.} Efficiency is the motivation of this thesis (\cref{sec:intro-cost}), but the thesis does not measure it. The code is a dense reference that materializes $L \times L$ matrices during training. For generation, it keeps a cache of fixed size: the gated state and the last 128 keys and values. This cache needs approximately 64.5~MiB, while the teacher needs 32~KiB for each token (\cref{sec:gen-memory}). Thus the cache is smaller than the teacher's cache for texts longer than approximately 2,100 tokens. At 128,000 tokens, it is approximately 60 times smaller. These values are calculations, and the speed is not known.
+\item \textbf{One seed and the MMLU subset.} Each run has one seed, because of the GPU cost (\cref{sec:stats}). Many early decisions used the MMLU subset, with an SE of 2.6 points, so MMLU could not separate the stage 1 runs. Thus these decisions rested on PIQA and ARC-Easy. Decisions with large differences probably hold with other seeds: RoPE in the window (+5.1 and +9.0 points), R1b ($-6.6$ on ARC-Easy) and \code{hybrid} ($-7.3$). Decisions with small differences may change, for example the choice between the recipe variants (PIQA 55.8--57.7) and feature dimension 32 for the recipe runs.
 \item \textbf{bf16 ties.} The bf16 logits give ties in 20--24\% of the MMLU answers, and the harness then selects the first letter. This changes the accuracy by up to 0.7 points.
-\item \textbf{Unpaired statistics between runs.} Paired tests cover \code{window_rope} against the teacher (\cref{sec:paired}). The comparisons between training runs use unpaired SEs, because most runs have no per-question answers.
-\item \textbf{No efficiency measurement.} The code is a dense reference that materializes $L \times L$ matrices. This thesis does not measure the speed or the memory of the trained model on long inputs.
+\item \textbf{Unpaired statistics between runs.} Paired tests cover \code{window_rope} against the teacher (\cref{sec:paired}). Most training runs have no per-question answers, so their comparisons use unpaired SEs.
 \end{itemize}
 
 \section{Lessons for reproduction work}
 \label{sec:lessons}
 
-\begin{enumerate}
-\item \textbf{Test the code first.} The tests against a slow reference excluded a whole class of causes in a short time.
-\item \textbf{Change one thing at a time.} Each experiment changed one setting, so each result has a clear cause.
-\item \textbf{Measure the accuracy, not only the loss.} The stage 1 loss fell from 8.16 to 3.05 over the runs, but the accuracy did not rise.
-\item \textbf{Use a control.} The LoLCATs control showed in one run that the pipeline works and that the attention layer is a major cause.
-\item \textbf{Read the code of related methods, not only their papers.} The RoPE in the Liger code's window was an important hint.
-\end{enumerate}
+Five lessons follow from this work. Test the code first, because the tests against a slow reference excluded a whole class of causes in a short time. Change one thing at a time, so that each result has a clear cause. Measure the accuracy, not only the loss: the stage 1 loss fell from 8.16 to 3.05, but the accuracy did not rise. Use a control, as the LoLCATs control showed that the pipeline works. Finally, read the code of related methods: the RoPE in the Liger code's window was an important hint.
 
 \section{Implications for linearization}
 \label{sec:implications}
