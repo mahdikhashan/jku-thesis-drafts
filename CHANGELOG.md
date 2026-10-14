@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Complete or remove the references without authors
+
+Issues: #43
+
+- Fixed: the bibliography entries `still`, `lola`, `klselect` and `stuckona` have their authors and full titles. `lola` names Transactions on Machine Learning Research, and `klselect` names ICLR 2026.
+- Removed: the entries `whatmatters`, `slidingbeats` and `taylorcal`. No chapter cites them.
+- Removed: the note "Found by a web search. The full text was not read" of each entry. The limit "Unchecked sources" in section 10.4 still says that the full texts were not read.
+
 ### 2026-10-14: Remove the project notes as a source
 
 Issues: #43
