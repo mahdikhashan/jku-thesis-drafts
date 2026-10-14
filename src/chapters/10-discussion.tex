@@ -19,6 +19,17 @@ PIQA and ARC-Easy prompts are short, so the window does almost all the work. A w
 
 The full MMLU results add two facts. First, the student follows the teacher: it is right much more often when the teacher is right. Thus the student keeps part of the knowledge. Second, the gap does not grow with the prompt length. Thus the long context alone does not explain the gap. The stage 2 data may also matter: stage 2 uses the next-token loss on Alpaca, not the logits of the teacher.
 
+\section{Comparison with other papers}
+\label{sec:compare-papers}
+
+\Cref{tab:rw-1b} gives the values of other papers for linearized Llama-3.2-1B models. Each paper uses its own harness. But the teacher scores of the papers and of this harness agree within 0.7 points, so a rough comparison of the values is possible.
+
+On PIQA and ARC-Easy, the first Lizard model (68.0 and 54.8) is below every linearized model in \cref{tab:rw-1b}. \code{window_rope} (73.1 and 63.8) is close to these models. On PIQA, it is 1.0 to 1.9 points below them. On ARC-Easy, it is above the two LoLCATs values (63.0 and 63.7) and below Liger and Lizard (65.4 and 65.6). The LoLCATs control of this thesis gets 73.5 and 62.8 after stage 1 alone (\cref{tab:control}). This is within 1.1 points of the published LoLCATs values after both stages.
+
+On MMLU, the published values range from 22.4 to 29.8. The first Lizard model (23.3) is close to the values of the Liger paper for LoLCATs and Liger (23.1 and 22.4). These values are also below chance. \code{window_rope} (27.2) is 0.1 points below the value of the Lizard paper for LoLCATs (27.3). Only Lizard in its own paper and STILL reach 29.8.
+
+Two conclusions follow. First, the pipeline of this thesis gives the published LoLCATs values on the short tasks. Thus the harness and the data probably do not cause the gap to the Lizard paper. Second, the MMLU value of the Lizard paper is at the top of the published range. The two papers give LoLCATs values that differ by 4.2 points. This difference is larger than the gap of 2.6 points between \code{window_rope} and the Lizard paper. The difference can come from the training or from the evaluation. Thus the comparison does not show that the value of the paper is wrong. It shows that MMLU values of linearized 1B models from different papers are hard to compare.
+
 \section{Differences from the paper that stay}
 \label{sec:differences}
 

@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Compare the results with other papers
+
+Issues: #41
+
+- Added: section 10.3 "Comparison with other papers". It compares the first Lizard model, `window_rope` and the LoLCATs control with the 1B values of Table 3.3. The later sections of chapter 10 move up by one number.
+
 ### 2026-10-14: Make the related work a structured review
 
 Issues: #39
