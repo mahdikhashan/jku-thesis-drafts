@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Open chapter 1 with the problem
+
+Issues: #38
+
+- Added: chapter 1 starts with a short paragraph before section 1.1. It explains why the cost of attention grows for long texts and states the aim of the thesis.
+
 ### 2026-10-14: Name the public checkpoint repository
 
 Issues: #36

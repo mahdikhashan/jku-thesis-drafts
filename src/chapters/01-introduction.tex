@@ -2,6 +2,8 @@
 \chapter{Introduction}
 \label{ch:intro}
 
+Large language models write text one token at a time. For each new token, the model looks back at all the text before it, and this look-back is the attention of the model. For a short prompt, its cost is small. For long documents, long conversations or many users at the same time, it becomes a large part of the cost of the model. This thesis studies one way to make this cost fixed: change a trained model so that it uses linear attention, and keep its accuracy.
+
 \section{Softmax attention is expensive for long texts}
 \label{sec:intro-cost}
 
