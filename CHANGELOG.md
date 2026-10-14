@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Add the implications for linearization and the strong findings
+
+Issues: #42
+
+- Added: section 10.6 "Implications for linearization". It gives two rules for the field. The first is RoPE in the window. The second is that a lower distillation loss does not give a higher accuracy.
+- Added: section 11.2 "Strong and provisional findings". It separates the findings with strong evidence from the provisional ones.
+
 ### 2026-10-14: Complete or remove the references without authors
 
 Issues: #43
