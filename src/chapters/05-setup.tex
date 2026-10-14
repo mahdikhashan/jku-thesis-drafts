@@ -32,7 +32,7 @@ Lizard parameters in stage 2 & Not given & Frozen \\
 Checkpoint & Not given & Best validation loss \\
 \bottomrule
 \end{tabularx}
-\caption[The LoLCATs recipe against the recipe of the paper]{The LoLCATs recipe of the first runs against the recipe of the paper. Sources: Section 5 and Table 13 of the paper, project notes, documents~4 and 9. Bold rows are the largest differences.}
+\caption[The LoLCATs recipe against the recipe of the paper]{The LoLCATs recipe of the first runs against the recipe of the paper. Sources: Section 5 and Table 13 of the paper, and the LoLCATs configs. Bold rows are the largest differences.}
 \label{tab:recipes}
 \end{table}
 
@@ -60,7 +60,7 @@ The batch size is always 1. & The evaluation is slow, but no memory errors occur
 The harness adds no beginning-of-text token for Llama. & The teacher and the Lizard models get the same input. The absolute scores can differ from other harness versions. \\
 \bottomrule
 \end{tabularx}
-\caption[Facts about the harness that affect the results]{Facts about the harness that affect the results (project notes, document~6).}
+\caption[Facts about the harness that affect the results]{Facts about the harness that affect the results.}
 \label{tab:harness}
 \end{table}
 
@@ -98,7 +98,7 @@ MMLU, all questions & 31.7 $\pm$ 0.4 & 31.0 \\
 MMLU subset (285 questions) & 33.7 & -- \\
 \bottomrule
 \end{tabular*}
-\caption[The teacher in this harness and in the paper]{The teacher in this harness and in the paper. Sources: project notes, document~7, the teacher summary and \enquote{RoPE in the window branch}, finding 25. Accuracy in \%.}
+\caption[The teacher in this harness and in the paper]{The teacher in this harness and in the paper. Accuracy in \%.}
 \label{tab:teacher}
 \end{table}
 

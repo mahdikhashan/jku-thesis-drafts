@@ -2,7 +2,7 @@
 \chapter{How to Reproduce the Results}
 \label{app:reproduce}
 
-The code is in the repository \code{mahdikhashan/lolcats}~\cite{lolcatsrepo}. The commands below come from the project notes. They need a Hugging Face token with access to Llama-3.2-1B. The checkpoints are public in \code{nanoman1/Llama-3.2-1B-Lizard}.
+The code is in the repository \code{mahdikhashan/lolcats}~\cite{lolcatsrepo}. They need a Hugging Face token with access to Llama-3.2-1B. The checkpoints are public in \code{nanoman1/Llama-3.2-1B-Lizard}.
 
 \section{Training on Hugging Face Jobs}
 
@@ -22,7 +22,7 @@ make hf-job-finetune IMAGE=mahdikhashan/lolcats HF_REPO=<hub repo> \
   ARGS="--model_config \
   distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope"
 \end{lstlisting}
-The default \code{DISTILL_CKPT} of the Makefile is the checkpoint path of Run~1. Thus a stage 2 of another model needs the path of its own stage 1 checkpoint. The project notes do not record the exact command of the \code{window_rope} stage 2, so this command is a reconstruction from the Makefile. The other runs use the configs of Appendix~\ref{app:configs} in \code{ARGS}.
+The default \code{DISTILL_CKPT} of the Makefile is the checkpoint path of Run~1. Thus a stage 2 of another model needs the path of its own stage 1 checkpoint. The exact command of the \code{window_rope} stage 2 is not known, so this command is a reconstruction from the Makefile. The other runs use the configs of Appendix~\ref{app:configs} in \code{ARGS}.
 
 \section{Evaluation on a GPU machine with conda}
 

@@ -24,7 +24,7 @@ Prediction & Result \\
 6. PIQA and ARC-Easy increase, PIQA by at least 3.2 points. & PIQA +3.9, ARC-Easy +4.3 \\
 \bottomrule
 \end{tabularx}
-\caption[Predictions before the \code{window_rope} run and the results]{Predictions before the \code{window_rope} run and the results (project notes, \enquote{RoPE in the window branch}). All six predictions hold.}
+\caption[Predictions before the \code{window_rope} run and the results]{Predictions before the \code{window_rope} run and the results. All six predictions hold.}
 \label{tab:predictions}
 \end{table}
 
@@ -65,7 +65,7 @@ Liger & Paper: no RoPE. Code: RoPE. & No RoPE \\
 \code{window_rope} & RoPE & No RoPE. Position only from the gate. \\
 \bottomrule
 \end{tabularx}
-\caption[Where each method uses RoPE]{Where each method uses RoPE (project notes, document~15 and \enquote{RoPE in the window branch}).}
+\caption[Where each method uses RoPE]{Where each method uses RoPE.}
 \label{tab:rope-methods}
 \end{table}
 
@@ -89,7 +89,7 @@ MMLU subset & 22.5 & 24.6 & +2.1 ($z \approx 0.6$) & 26.0 \\
 $\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} after stage 1]{\code{window_rope} after stage 1 against Run~1 and the LoLCATs control (project notes, \enquote{RoPE in the window branch}). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $\pm$ gives the binomial SE. $z$ values with unpaired SEs.}
+\caption[\code{window_rope} after stage 1]{\code{window_rope} after stage 1 against Run~1 and the LoLCATs control. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $\pm$ gives the binomial SE. $z$ values with unpaired SEs.}
 \label{tab:rope-stage1}
 \end{table}
 
@@ -100,7 +100,7 @@ $\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
 \begin{figurebox}
 \includegraphics[width=\linewidth]{rope_layer_mse}
 \end{figurebox}
-\caption[Layer-wise MSE of \code{window_rope} against Run~1]{Layer-wise MSE of \code{window_rope} against Run~1 and the LoLCATs control. (a)~$1000 \times$ MSE for each layer. (b)~The factor by which the MSE falls from Run~1 to \code{window_rope}. The data are the 16 stage 1 validation sequences (32,768 tokens). Data: the JSON files of \enquote{XAI: layer-wise MSE} in the project notes.}
+\caption[Layer-wise MSE of \code{window_rope} against Run~1]{Layer-wise MSE of \code{window_rope} against Run~1 and the LoLCATs control. (a)~$1000 \times$ MSE for each layer. (b)~The factor by which the MSE falls from Run~1 to \code{window_rope}. The data are the 16 stage 1 validation sequences (32,768 tokens). Data: the JSON files in \code{data/experiments/xai-layer-wise-mse/}.}
 \label{fig:rope-layer}
 \end{figure}
 
@@ -111,7 +111,7 @@ The branch decomposition explains why the accuracy rose less than the loss (\cre
 \begin{figurebox}
 \includegraphics[width=\linewidth]{rope_branch_fit}
 \end{figurebox}
-\caption[Branch decomposition at positions 0--127]{Branch decomposition at positions 0--127 for Run~1 (left) and \code{window_rope} (right). Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope}, the window W alone is almost exact (light cells), but the trained output (last column) is not. The data are the 16 stage 1 validation sequences (32,768 tokens). Data: the JSON files of \enquote{XAI: branch decomposition} in the project notes.}
+\caption[Branch decomposition at positions 0--127]{Branch decomposition at positions 0--127 for Run~1 (left) and \code{window_rope} (right). Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope}, the window W alone is almost exact (light cells), but the trained output (last column) is not. The data are the 16 stage 1 validation sequences (32,768 tokens). Data: the JSON files in \code{data/experiments/xai-branch-fit/}.}
 \label{fig:rope-branch}
 \end{figure}
 
@@ -120,7 +120,7 @@ The branch decomposition explains why the accuracy rose less than the loss (\cre
 \begin{figurebox}
 \includegraphics[width=0.82\linewidth]{rope_position_heatmap}
 \end{figurebox}
-\caption[Relative MSE by layer and position bucket]{Relative MSE by layer and position bucket for Run~1 (left) and \code{window_rope} (right). Each cell gives the MSE divided by the mean square of the teacher output. The data are the 16 stage 1 validation sequences (32,768 tokens). Short positions now have the largest error, most of all in layers 2 and 3. Data: the JSON files of \enquote{XAI: MSE by token position} in the project notes.}
+\caption[Relative MSE by layer and position bucket]{Relative MSE by layer and position bucket for Run~1 (left) and \code{window_rope} (right). Each cell gives the MSE divided by the mean square of the teacher output. The data are the 16 stage 1 validation sequences (32,768 tokens). Short positions now have the largest error, most of all in layers 2 and 3. Data: the JSON files in \code{data/experiments/xai-position-mse/}.}
 \label{fig:position-heatmap}
 \end{figure}
 
@@ -143,7 +143,7 @@ MMLU, all questions & 23.3 & \textbf{27.2} $\pm$ 0.4 & +3.9 & 31.7 $\pm$ 0.4 \\
 Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2 (project notes, \enquote{RoPE in the window branch}, Run~2, and document~7, section~6). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376), the MMLU subset (285) and all MMLU questions (14,042). $\pm$ gives the binomial SE.}
+\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376), the MMLU subset (285) and all MMLU questions (14,042). $\pm$ gives the binomial SE.}
 \label{tab:rope-stage2}
 \end{table}
 
@@ -179,7 +179,7 @@ MMLU subset & 24.6 & 25.3 & +0.7 \\
 Relative MSE, positions 0--127 & 0.321 & \textbf{0.222} & $-31\%$ \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} with and without \code{hybrid}]{\code{window_rope} with and without \code{hybrid}, after stage 1 (project notes, \enquote{\code{window_rope} with the shared denominator}). Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $z$ values with unpaired SEs.}
+\caption[\code{window_rope} with and without \code{hybrid}]{\code{window_rope} with and without \code{hybrid}, after stage 1. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285). $z$ values with unpaired SEs.}
 \label{tab:hybrid}
 \end{table}
 
@@ -234,7 +234,7 @@ HellaSwag & $\mathbf{-3.0}$ & 0.31 & $-9.7$ & 336 / 637 & $\mathbf{1.6 \cdot 10^
 WinoGrande & $-0.6$ & 1.47 & $-0.4$ & 169 / 176 & 1 & $[-3.3, +2.4]$ \\
 \bottomrule
 \end{tabular*}
-\caption[Paired tests of \code{window_rope} against the teacher]{Paired tests of \code{window_rope} after stage 2 against the teacher in this harness. The difference is the student minus the teacher, in points. \enquote{Only student / only teacher} counts the questions that only one model answers right. The Holm $p$ adjusts the McNemar $p$ over the five tasks. The interval comes from a paired bootstrap (project notes, \enquote{RoPE in the window branch}, finding 26).}
+\caption[Paired tests of \code{window_rope} against the teacher]{Paired tests of \code{window_rope} after stage 2 against the teacher in this harness. The difference is the student minus the teacher, in points. \enquote{Only student / only teacher} counts the questions that only one model answers right. The Holm $p$ adjusts the McNemar $p$ over the five tasks. The interval comes from a paired bootstrap.}
 \label{tab:paired}
 \end{table}
 
@@ -263,7 +263,7 @@ Confidence (largest letter probability) & 0.342 & 0.354 \\
 Entropy over the four letters & 1.904 bits & 1.900 bits \\
 \bottomrule
 \end{tabular*}
-\caption[MMLU on all questions]{MMLU on all 14,042 questions, 5-shot (project notes, \enquote{RoPE in the window branch}, findings 15--21). Accuracy in \% (\code{acc}). $\pm$ gives the binomial SE.}
+\caption[MMLU on all questions]{MMLU on all 14,042 questions, 5-shot. Accuracy in \% (\code{acc}). $\pm$ gives the binomial SE.}
 \label{tab:mmlu-full}
 \end{table}
 
