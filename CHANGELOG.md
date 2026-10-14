@@ -98,6 +98,19 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Make the related work a structured review
+
+Issues: #39
+
+- Added: Table 3.1, a taxonomy of the related work in four groups. The groups are linear models trained from the start, linearization, hybrids and reproducibility.
+- Changed: section 3.1 covers Performer, cosFormer, RetNet, RWKV, Mamba, DeltaNet and Gated DeltaNet. It keeps the paragraph on xLSTM.
+- Changed: section 3.2 starts with T2R, SUPRA, MOHAWK and Mamba in the Llama. The title is now "Linearization methods".
+- Changed: section 3.4 now has the paragraph on Based and the hybrids of DeltaNet and Gated DeltaNet.
+- Added: section 3.6 "Reproducibility in machine learning", with the NeurIPS 2019 program of Pineau et al.
+- Added: section 3.7 "Synthesis and the gap". It compares the four groups and attention transfer. It relates RQ1–RQ4 to the gap.
+- Added: section 1.3 says that the paper has no public code. Section 1.4 refers to section 3.7.
+- Added: 11 bibliography entries: `performer`, `cosformer`, `retnet`, `rwkv`, `mamba`, `deltanet`, `gateddeltanet`, `t2r`, `supra`, `mohawk` and `pineau2021`. The entry `mambainllama` is now cited.
+
 ### 2026-10-14: Link the related work to the work of the institute
 
 Issues: #33
