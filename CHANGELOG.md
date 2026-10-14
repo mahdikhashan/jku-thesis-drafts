@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Link the related work to the work of the institute
+
+Issues: #33
+
+- Added: section 3.1 has a paragraph on xLSTM of the Institute for Machine Learning. Its mLSTM is a gated linear attention with a matrix memory, close to the gated branch of Lizard.
+- Added: the bibliography entry `xlstm` (Beck et al., NeurIPS 2024).
+
 ### 2026-10-14: Add the implications for linearization and the strong findings
 
 Issues: #42

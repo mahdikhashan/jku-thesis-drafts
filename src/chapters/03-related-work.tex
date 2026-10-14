@@ -7,6 +7,8 @@
 
 Katharopoulos et al.~\cite{katharopoulos2020} showed that linear attention is a recurrent network with a matrix state. Later work added gates and better feature maps. GLA~\cite{gla} uses a gate for each key dimension and trains models from the start. Mamba-2~\cite{mamba2} connects state space models with linear attention. Based~\cite{based} joins linear attention with a small sliding window. The window gives exact local attention, and the linear part gives the long range. Lizard uses the same idea. These models need a full pretraining run. Linearization avoids this cost.
 
+Work from the Institute for Machine Learning at JKU relates to this thesis. The mLSTM of xLSTM~\cite{xlstm} keeps a matrix memory. A forget gate and an exponential input gate update this memory, and a normalizer state divides the output. Thus the mLSTM is a gated linear attention with a normalized output, close to the gated branch of Lizard (\cref{sec:gla}).
+
 \section{Linearization methods: LoLCATs, Liger and Lizard}
 \label{sec:rw-linearization}
 
