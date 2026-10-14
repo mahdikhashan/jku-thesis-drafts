@@ -98,6 +98,16 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Explain the single seed and the paired tests
+
+Issues: #87
+
+- Changed: section 5.5 says that each run used one seed because more seeds were too expensive on rented GPUs. All SEs, paired or unpaired, cover only the questions, not the variation between training runs.
+- Changed: the RQ3 finding of chapter 9 says that each result comes from one trained model with one seed. It shows an observed difference, not yet a general effect.
+- Changed: section 10.5 gives the GPU cost as the reason for one seed.
+- Changed: section 11.2 says that the gain of RoPE holds in these runs. The size of the gain in other training runs is not known.
+- Changed: section 5.3 refers to Appendix H in a shorter sentence.
+
 ### 2026-10-14: Update the title and the abstract
 
 Issues: #84
