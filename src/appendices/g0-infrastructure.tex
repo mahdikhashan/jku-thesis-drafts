@@ -7,7 +7,7 @@ This appendix describes the technical path of the experiments. It gives the pipe
 \section{The path from a code change to a result}
 \label{sec:infra}
 
-\Cref{fig:pipeline} shows the path from a code change to a result. A GitHub workflow builds a Docker image with the training code. Hugging Face Jobs runs the image on one rented GPU. The job pushes the checkpoints to a private model repository on the Hugging Face Hub. A university machine with one NVIDIA A10 (24~GB) then downloads the checkpoints and runs the evaluation. W\&B logs the training curves.
+\Cref{fig:pipeline} shows the path from a code change to a result. A GitHub workflow builds a Docker image with the training code. Hugging Face Jobs runs the image on one rented GPU. The job pushes the checkpoints to a model repository on the Hugging Face Hub. The repository was private during the work and is public now (\cref{sec:run-registry}). A university machine with one NVIDIA A10 (24~GB) then downloads the checkpoints and runs the evaluation. W\&B logs the training curves.
 
 \begin{figure}[ht]
 \centering
@@ -19,7 +19,7 @@ This appendix describes the technical path of the experiments. It gives the pipe
 \node[pbox] (git) at (0,0) {\textbf{GitHub}\\ \footnotesize code, configs,\\ pull requests};
 \node[pbox] (img) at (3.2,0) {\textbf{GitHub Actions}\\ \footnotesize builds the\\ Docker image};
 \node[pbox] (job) at (6.4,0) {\textbf{HF Jobs}\\ \footnotesize one H200:\\ stage 1, stage 2};
-\node[pbox] (hub) at (9.6,0) {\textbf{HF Hub}\\ \footnotesize private\\ checkpoints};
+\node[pbox] (hub) at (9.6,0) {\textbf{HF Hub}\\ \footnotesize model\\ checkpoints};
 \node[pbox] (eval) at (12.8,0) {\textbf{University A10}\\ \footnotesize evaluation and\\ XAI scripts};
 \node[pbox, draw=teachercolor, fill=teachercolor!8] (wandb) at (6.4,-2.4) {\textbf{W\&B}\\ \footnotesize training curves};
 \draw[arr] (git) -- (img);
