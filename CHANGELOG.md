@@ -98,6 +98,16 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Redraw Figure 4.2 in the style of Figure 4.1
+
+Issues: #64
+
+- Changed: Figure 4.2 is now a TikZ drawing in the style of Figure 4.1. It has the same colors, boxes and arrows. Each stage shows the objective, the teacher or model, the data, the trained part and the result. The facts are the same as in the old figure.
+- Changed: the caption of Figure 4.2 explains the colors of the boxes.
+- Removed: the two PNG files of the old figure in `src/figures/`.
+- Removed: the footer of Figure 4.2 with the settings of both stages and the note on hardware-aware GLA.
+- Changed: Table J.1 gives the TikZ code in chapter 4 as the source of Figure 4.2.
+
 ### 2026-10-14: Fix the sink box in Figure 4.1
 
 Issues: #62
