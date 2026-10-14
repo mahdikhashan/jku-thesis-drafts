@@ -219,12 +219,12 @@ The written sink term $\sum_j b_j$ can make the denominator zero or negative (\c
 \section{Lizard attention v2: one option for each reading}
 \label{sec:v2}
 
-A second attention file (v2) makes each open point an option. With the default options, it gives exactly the outputs of v1. \Cref{tab:v2-options} lists the options.
+A second attention file (v2) makes each open point an option. With the default options, it gives exactly the outputs of v1. \Cref{tab:v2-options} lists the options. Two options are extensions of Lizard, not readings of the paper. \code{window_rope} applies the teacher's RoPE to the queries and keys of the window branch only, as the Liger code does. \code{gla_norm: hybrid} gives both branches and the sinks one shared denominator, as in LoLCATs. \Cref{ch:rope} tests both options.
 
 \section{Proofs and float64 tests}
 \label{sec:proofs}
 
-The options depend on claims about the formulas. Therefore a proof audit checked each claim by hand, and a float64 script then computed the smallest cases. \Cref{tab:proofs} lists the main claims.
+The options depend on claims about the formulas. Therefore the author audited each claim before the runs that use it. The audit is a self-review, not an independent check. It has three steps. First, a derivation by hand proves or refutes the claim. Second, a float64 script computes the smallest cases on tiny random layers and compares them with the derivation. Third, the claim gets one of four verdicts. \emph{Proved} means that the derivation holds as written. \emph{Restricted} means that it holds only under a stated condition. \emph{Refuted} means that the derivation or the script found a counterexample. \enquote{Only for} names the one case where the claim holds. \Cref{tab:proofs} lists the main claims, and Appendix~\ref{app:formulas} sketches the derivations of P1--P4, P7 and P8.
 
 \begin{table}[ht]
 \centering
@@ -245,7 +245,7 @@ P9 & With \code{hybrid} and $\gamma = 1$, the window share falls as $1/i$ & Rest
 P10 (F) & A window without RoPE cannot give exact previous-token attention in layer 0 & Restricted: no position input \\
 \bottomrule
 \end{tabularx}
-\caption[Main claims of the proof audits]{Main claims of the proof audits. \enquote{Restricted} means: true only under the stated condition.}
+\caption[Main claims of the proof audits]{Main claims of the proof audits. \enquote{Restricted} means: true only under the stated condition. The float64 checks use tiny layers and random inputs.}
 \label{tab:proofs}
 \end{table}
 

@@ -98,6 +98,17 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Describe the proof audit and recover two run commands
+
+Issues: #83
+
+- Changed: section 4.9 describes the proof audit. It gives who did it, its three steps and the meaning of each verdict.
+- Added: section 4.8 introduces `window_rope` and `hybrid` as extensions of Lizard. Section 5.7 refers to them.
+- Fixed: section 5.3 no longer says that every training run used an H200. Stage 1 of `window_rope` and `window_rope` + `hybrid` used an A100.
+- Added: section E.2 "Recovered settings of two runs". It uses the upload times on the Hub, the checkpoint names, the Makefile, the evaluation record and the Docker build log.
+- Changed: the status of the `window_rope` stage 2 command is now "Recovered", on an H200 with the lolcats image of commit `84228c5`. Only the time limit is not known.
+- Changed: R1 is now "Partly recorded", with the SHA-256 `2ff1c1ff` of its checkpoint and the image of commit `45e5ded`.
+
 ### 2026-10-14: Soften the claims about position information
 
 Issues: #81

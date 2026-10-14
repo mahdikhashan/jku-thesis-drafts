@@ -22,7 +22,7 @@ make hf-job-finetune IMAGE=mahdikhashan/lolcats HF_REPO=<hub repo> \
   ARGS="--model_config \
   distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope"
 \end{lstlisting}
-The default \code{DISTILL_CKPT} of the Makefile is the checkpoint path of Run~1. Thus a stage 2 of another model needs the path of its own stage 1 checkpoint. The exact command of the \code{window_rope} stage 2 is not known, so this command is a reconstruction from the Makefile. The other runs use the configs of Appendix~\ref{app:configs} in \code{ARGS}.
+The default \code{DISTILL_CKPT} of the Makefile is the checkpoint path of Run~1. Thus a stage 2 of another model needs the path of its own stage 1 checkpoint. Nobody recorded the exact command of the \code{window_rope} stage 2. Appendix~\ref{sec:recovered} recovers its settings from public records, except the time limit. The other runs use the configs of Appendix~\ref{app:configs} in \code{ARGS}.
 
 \section{Evaluation on a GPU machine with conda}
 
