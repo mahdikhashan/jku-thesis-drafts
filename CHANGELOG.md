@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Link the related work to the work of the institute
+
+Issues: #33
+
+- Added: section 3.1 has a paragraph on two works of the Institute for Machine Learning. The mLSTM of xLSTM is a gated linear attention with a matrix memory. The Hopfield view of attention gives one possible reason for the MMLU gap.
+- Added: the bibliography entries `xlstm` (Beck et al., NeurIPS 2024) and `hopfield` (Ramsauer et al., ICLR 2021).
+
 ### 2026-10-14: Add the implications for linearization and the strong findings
 
 Issues: #42
