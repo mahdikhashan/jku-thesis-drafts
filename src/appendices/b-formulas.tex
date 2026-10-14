@@ -16,17 +16,17 @@ The step from $i-1$ to $i$ multiplies every term by $\gamma_i$ and adds the term
 
 The gated weights of row $i$ sum to 1, because the branch divides by its own row sum. The window weights sum to
 \begin{equation}
-\rho_i = \frac{\sum_{t \in W_i} e^{s_{it}}}{\sum_{j} e^{t_j} + \sum_{t \in W_i} e^{s_{it}}} \le 1 .
+\rho_i = \frac{\sum_{t \in W_i} e^{s_{it}}}{\sum_{j} e^{b_j} + \sum_{t \in W_i} e^{s_{it}}} \le 1 .
 \end{equation}
 Thus the total weight of the row is $1 + \alpha\rho_i$. For $\alpha \ge 0$, the share of the window is $\alpha\rho_i / (1 + \alpha\rho_i)$. This value grows with $\alpha\rho_i$, so it is at most $\alpha/(1 + \alpha)$. With one $\alpha$ for each head (C1), the limit becomes $\alpha_h/(1+\alpha_h)$ for each head. Without the denominator in the gated branch, the limit disappears.
 
 \section{Four equal sinks act as one sink (P7)}
 
-The sinks enter the loss only through $\sum_j \exp(t_j)$. Thus equal logits get equal gradients. Adam updates each element from its own history of gradients. Equal histories give equal updates, so by induction the logits stay equal. Then $\sum_{j=1}^{4} e^{t} = e^{t + \ln 4}$, which is one sink with the logit $t + \ln 4$. All runs of this thesis show four equal sink logits in each layer.
+The sinks enter the loss only through $\sum_j \exp(b_j)$. Thus equal logits get equal gradients. Adam updates each element from its own history of gradients. Equal histories give equal updates, so by induction the logits stay equal. Then $\sum_{j=1}^{4} e^{t} = e^{t + \ln 4}$, which is one sink with the logit $t + \ln 4$. All runs of this thesis show four equal sink logits in each layer.
 
 \section{The written sink term can break the denominator (P4)}
 
-The paper writes $\sum_j t_j$ in the denominator. With $m = 4$ sinks, one key with the score 0 and $t_j = -0.25$ for all $j$, the denominator is $4 \cdot (-0.25) + e^0 = 0$. With $t_j = -1$, it is $-3$. With $\sum_j \exp(t_j)$, the denominator is always positive.
+The paper writes $\sum_j b_j$ in the denominator. With $m = 4$ sinks, one key with the score 0 and $b_j = -0.25$ for all $j$, the denominator is $4 \cdot (-0.25) + e^0 = 0$. With $b_j = -1$, it is $-3$. With $\sum_j \exp(b_j)$, the denominator is always positive.
 
 \section{The log-space form and the softmax map (P3)}
 
@@ -36,6 +36,6 @@ The log-space form adds $\log c_t$ to the argument of the feature map. For the $
 
 Let $w_{it} = c_{it}\,\phi_q(\vq_i)^\top\phi_k(\vk_t)$ be the gated weights and $m_i$ the larger of the largest window score and the largest sink logit. The option \code{hybrid} computes
 \begin{equation}
-\vy_i = \frac{\sum_{t \le i} w_{it}\, \vv_t + |\alpha| \sum_{t \in W_i} e^{s_{it} - m_i}\, \vv_t}{\sum_{t \le i} w_{it} + |\alpha| \left( \sum_{t \in W_i} e^{s_{it} - m_i} + \sum_j e^{t_j - m_i} \right)} .
+\vy_i = \frac{\sum_{t \le i} w_{it}\, \vv_t + |\alpha| \sum_{t \in W_i} e^{s_{it} - m_i}\, \vv_t}{\sum_{t \le i} w_{it} + |\alpha| \left( \sum_{t \in W_i} e^{s_{it} - m_i} + \sum_j e^{b_j - m_i} \right)} .
 \end{equation}
 The row is a weighted mean of the values with a total weight below 1. The share of the gated branch is its part of the denominator. If the gates are 1, the gated sum grows with the position $i$, but the window sum has at most 128 terms. Thus the window share falls approximately as $1/i$ (P9).

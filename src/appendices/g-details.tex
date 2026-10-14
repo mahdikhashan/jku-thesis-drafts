@@ -18,7 +18,7 @@ Aspect & Reference pipeline & LoLCATs pipeline \\
 Stage 1 loss & Summed squared error for each layer & 1000 $\times$ mean squared error for each layer \\
 Stage 2 parameters & LoRA on $q, k, v$ and the Lizard parameters & LoRA on $q, k, v, o$. Lizard parameters frozen. \\
 Precision & float32 & bf16 model, Lizard computations in float32 \\
-Recipe & The recipe of the paper & The LoLCATs configs: learning rate $10^{-2}$ in stage 1 and $10^{-4}$ in stage 2 \\
+Recipe & The paper's recipe & The LoLCATs configs: learning rate $10^{-2}$ in stage 1 and $10^{-4}$ in stage 2 \\
 \bottomrule
 \end{tabularx}
 \caption[The reference pipeline against the LoLCATs pipeline]{The reference pipeline (\code{jku-thesis}) against the LoLCATs pipeline of the first runs.}
