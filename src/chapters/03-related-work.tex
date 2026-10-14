@@ -2,15 +2,44 @@
 \chapter{Related Work}
 \label{ch:related}
 
-\section{Linear attention and recurrent models}
+This chapter reviews four groups of work. The first group trains models with linear attention or recurrent layers from the start. The second group converts a trained softmax model into a model with linear attention. This is linearization. The third group keeps a small part of the softmax attention next to a cheaper part. The fourth group asks whether published results hold when other people repeat them. \Cref{tab:taxonomy} gives the groups, their methods and their relation to this thesis. \Cref{sec:rw-gap} compares the groups and states the gap that this thesis addresses.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.1cm}LLL@{}}
+\toprule
+Group & Methods & Main idea & Relation to this thesis \\
+\midrule
+Linear models trained from the start & Linear attention~\cite{katharopoulos2020}, Performer~\cite{performer}, cosFormer~\cite{cosformer}, RetNet~\cite{retnet}, RWKV~\cite{rwkv}, GLA~\cite{gla}, Mamba~\cite{mamba}, Mamba-2~\cite{mamba2}, DeltaNet~\cite{deltanet}, Gated DeltaNet~\cite{gateddeltanet}, xLSTM~\cite{xlstm} & A state of fixed size. A feature map, a decay, a gate or the delta rule controls the state. & The gated branch of Lizard is a form of GLA. Each of these models needs a full pretraining run. \\
+Linearization & T2R~\cite{t2r}, SUPRA~\cite{supra}, MOHAWK~\cite{mohawk}, Mamba in the Llama~\cite{mambainllama}, LoLCATs~\cite{lolcats}, Liger~\cite{liger}, Lizard~\cite{lizard}, RADLADS~\cite{radlads} & Start from a trained softmax model. Keep most weights and train the new layers for a short time. & Lizard is the method that this thesis reproduces. LoLCATs gives the code base and the control run. \\
+Hybrids & Based~\cite{based}, STILL~\cite{still}, DuoAttention~\cite{duoattention}, KL-guided layers~\cite{klselect}, LoLA~\cite{lola}, hybrid DeltaNet models & Keep exact softmax attention for a window, some tokens, some heads or some layers. & The window branch of Lizard is such a part. Other hybrids are options for the MMLU gap. \\
+Reproducibility & Pineau et al.~\cite{pineau2021}, \enquote{Stuck on A}~\cite{stuckona}, the LoLCATs scores in two papers (\cref{tab:rw-1b}) & Test whether a published result holds when other people repeat it. & This thesis is an independent reproduction of Lizard. \\
+\bottomrule
+\end{tabularx}
+\caption[A taxonomy of the related work]{A taxonomy of the related work. The sections of this chapter follow the four groups.}
+\label{tab:taxonomy}
+\end{table}
+
+\section{Linear models trained from the start}
 \label{sec:rw-linear}
 
-Katharopoulos et al.~\cite{katharopoulos2020} showed that linear attention is a recurrent network with a matrix state. Later work added gates and better feature maps. GLA~\cite{gla} uses a gate for each key dimension and trains models from the start. Mamba-2~\cite{mamba2} connects state space models with linear attention. Based~\cite{based} joins linear attention with a small sliding window. The window gives exact local attention, and the linear part gives the long range. Lizard uses the same idea. These models need a full pretraining run. Linearization avoids this cost.
+Katharopoulos et al.~\cite{katharopoulos2020} showed that linear attention is a recurrent network with a matrix state. Later work changed the feature map, added a decay or a gate, or changed the update of the state.
+
+Two methods change the feature map. Performer~\cite{performer} uses positive random features that approximate the softmax kernel. cosFormer~\cite{cosformer} uses a ReLU feature map and a cosine weight that gives near tokens a larger weight. Thus cosFormer has a bias towards local attention by design.
+
+Other methods add a decay to the state. RetNet~\cite{retnet} has a parallel form for training, a recurrent form for inference and a chunkwise form for long inputs. RWKV~\cite{rwkv} trains in parallel like a transformer and runs as a recurrent network at inference. It uses an exponential decay over time. GLA~\cite{gla} computes a gate for each key dimension from the input. Mamba~\cite{mamba} makes the parameters of a state space model depend on the input. Mamba-2~\cite{mamba2} connects state space models with linear attention.
+
+A third line changes the update of the state. DeltaNet~\cite{deltanet} uses the delta rule. The update moves the value that the state gives for the new key towards the new value, and does not only add to the state. The paper reports a better recall of associations. Gated DeltaNet~\cite{gateddeltanet} adds a gate that lets the state forget fast, and keeps the delta rule for targeted changes.
 
 Work from the Institute for Machine Learning at JKU relates to this thesis. The mLSTM of xLSTM~\cite{xlstm} keeps a matrix memory. A forget gate and an exponential input gate update this memory, and a normalizer state divides the output. Thus the mLSTM is a gated linear attention with a normalized output, close to the gated branch of Lizard (\cref{sec:gla}).
 
-\section{Linearization methods: LoLCATs, Liger and Lizard}
+All these models need a full pretraining run. Linearization avoids this cost.
+
+\section{Linearization methods}
 \label{sec:rw-linearization}
+
+Linearization started before LoLCATs. T2R~\cite{t2r} replaces the softmax of a pretrained transformer with a learned feature map, a single layer with ReLU. Then it fine-tunes the full model. SUPRA~\cite{supra} converts pretrained models into recurrent networks. It replaces the normalization of linear attention with a GroupNorm, as in RetNet. It needs approximately 5\% of the cost of a training from the start. Its models are competitive on standard benchmarks, but they are weaker on in-context learning and long inputs. MOHAWK~\cite{mohawk} distills in three steps. It matches the mixing matrices, then the hidden states of each block, then the outputs of the full model. It distills a Mamba-2 variant with 3 billion tokens. For comparison, this thesis uses approximately 19 million tokens in each stage (\cref{tab:data}). Mamba in the Llama~\cite{mambainllama} distills a transformer into a hybrid that keeps some attention layers and reuses the attention weights. MOHAWK and Mamba in the Llama use the logits of the teacher in training.
 
 \textbf{LoLCATs}~\cite{lolcats} trains Hedgehog feature maps to copy the attention of a teacher (attention transfer), then trains LoRA weights. Its window has RoPE, and its linear part covers only the tokens before the window. The window and the linear part share one denominator. On Llama-3-8B, LoLCATs with 50\% softmax layers gets 65.8 on MMLU, against 52.8 for the fully linear model and 66.6 for the teacher.
 
@@ -68,9 +97,27 @@ Two more results connect to this thesis. RADLADS~\cite{radlads} uses a second st
 \section{Hybrid models and retrieval heads}
 \label{sec:rw-hybrid}
 
-Several methods keep a small part of the softmax attention. Bick et al.~\cite{bick2025} study \emph{gather-and-aggregate} (G\&A) heads. A few such heads do the letter step of MMLU. In a pruned Llama-3.1-8B, one disabled G\&A head drops MMLU from 66\% to 25\%. Recurrent models give smoother attention patterns, without the sharp attention that these heads need. DuoAttention~\cite{duoattention} keeps full attention for a few retrieval heads and uses a window with sinks for the other heads. A KL-guided method~\cite{klselect} selects which layers stay softmax. LoLA~\cite{lola} adds a small cache of tokens that linear attention cannot recall. These ideas are options for the MMLU gap (\cref{ch:conclusion}).
+Several methods keep a small part of the softmax attention. Based~\cite{based} joins linear attention with a small sliding window. The window gives exact local attention, and the linear part gives the long range. Lizard uses the same idea. The DeltaNet and Gated DeltaNet papers also report hybrids with sliding-window attention layers. Bick et al.~\cite{bick2025} study \emph{gather-and-aggregate} (G\&A) heads. A few such heads do the letter step of MMLU. In a pruned Llama-3.1-8B, one disabled G\&A head drops MMLU from 66\% to 25\%. Recurrent models give smoother attention patterns, without the sharp attention that these heads need. DuoAttention~\cite{duoattention} keeps full attention for a few retrieval heads and uses a window with sinks for the other heads. A KL-guided method~\cite{klselect} selects which layers stay softmax. LoLA~\cite{lola} adds a small cache of tokens that linear attention cannot recall. These ideas are options for the MMLU gap (\cref{ch:conclusion}).
 
 \section{Interpretability of distilled attention}
 \label{sec:rw-xai}
 
 The LoLCATs paper plots the error of each layer after attention transfer (its Figure~14). It also compares the attention weights of the teacher and the student (its Figures~18--21). \Cref{ch:xai} uses both methods. Further methods exist, for example activation patching~\cite{heimersheim2024}, induction heads~\cite{olsson2022} and the tuned lens~\cite{belrose2023}. This thesis does not use them, but \cref{ch:conclusion} lists them as next steps.
+
+\section{Reproducibility in machine learning}
+\label{sec:rw-repro}
+
+A published result has more value when other people can get it again. Pineau et al.~\cite{pineau2021} describe the reproducibility program of NeurIPS 2019. It had three parts: a policy for the submission of code, a community challenge to reproduce accepted papers and a checklist. The authors filled in the checklist when they submitted the paper. The Lizard paper has no public code (\cref{sec:differences}). Thus a reproduction must build the method from the text, and each open point of the text becomes a choice (\cref{tab:open-points}). The scores show two more problems. Two papers report 23.1 and 27.3 for LoLCATs on the same model (\cref{tab:rw-1b}). The \enquote{Stuck on A} report shows that a perplexity near the teacher can hide chance accuracy on multiple-choice tasks. This thesis publishes its code, its configs, its checkpoints and the command of each run (Appendices~\ref{app:runs} and~\ref{app:reproduce}).
+
+\section{Synthesis and the gap}
+\label{sec:rw-gap}
+
+The four groups make different trade-offs. Models trained from the start can shape their attention for a state of fixed size, but each model needs a full pretraining run. Linearization reuses the weights of a trained model at a small part of this cost. But the new layers must copy attention patterns that the teacher learned with the softmax. A state of fixed size has difficulty with sharp patterns. SUPRA reports weaker in-context learning. Two linearized 1B models in \cref{tab:rw-1b} score below 25 on MMLU, the chance level for four options.
+
+Hybrids keep exact softmax attention for the part that a state of fixed size cannot copy. This part can be a few layers, a few heads, a small cache of tokens or a local window. The window branch of Lizard is such a part. The cost is a memory that grows with the window, the cache or the number of softmax layers.
+
+Attention transfer gives each new layer a cheap target: the output of the teacher layer. LoLCATs and Lizard use it, and MOHAWK matches the outputs of each block in a similar way. Liger trains without it. But the loss is an average over all positions. A small average error can hide large errors in a few heads, for example in the G\&A heads. \Cref{ch:xai} measures the error of each layer and each position.
+
+Position information is a further difference. cosFormer, RetNet and RWKV build a bias towards near tokens into the model. A linearized model must learn this local behavior from a teacher that uses RoPE. LoLCATs and the Liger code keep RoPE in the window, but Lizard removes it (\cref{tab:methods}). \Cref{ch:rope} tests this choice.
+
+These works leave three points open, and the research questions of \cref{sec:rq} follow them. First, the Lizard paper has no public code, and a web search for this work found no independent reproduction. RQ1 asks whether the results of the paper for Llama-3.2-1B can be reproduced. Second, the paper leaves open points in its formulas and its recipe, and two papers give different scores for the same method. RQ2 asks which of these differences explain the gap to the paper. Third, the work on hybrids and G\&A heads suggests why a state of fixed size fails on some tasks. But these papers do not test the Lizard attention. RQ3 tests changes to this attention, and RQ4 measures the inside of the model to explain the scores.
