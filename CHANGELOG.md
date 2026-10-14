@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Open the abstract with why the problem matters
+
+Issues: #38
+
+- Changed: the abstract starts with four sentences on the problem. Softmax attention compares each new token with all earlier tokens, so time and memory grow with the length of the text. The cache of Llama-3.2-1B needs approximately 4 GiB for 128,000 tokens.
+- Changed: the abstract now has 297 words.
+
 ### 2026-10-14: Name the public checkpoint repository
 
 Issues: #36
