@@ -101,16 +101,57 @@ The code of this work uses 1000 times the mean squared error of each layer. This
 \begin{figure}[t]
 \centering
 \begin{figurebox}
-\begin{subfigure}{0.82\linewidth}
-\includegraphics[width=\linewidth]{lizard-stage1}
+\begin{subfigure}{\linewidth}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.2mm]},
+  box/.style={draw=#1, fill=#1!10, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=3.1cm, minimum height=2.7cm, execute at begin node={\hyphenpenalty=10000\relax}},
+  teacher/.style={box=teachercolor},
+  lizard/.style={box=lizardcolor},
+  result/.style={box=lizardcolor, fill=white, line width=0.9pt},
+  goal/.style={draw=inksecondary, fill=white, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=7.4cm},
+  arr/.style={->, draw=inksecondary, line width=0.6pt},
+  foot/.style={font=\footnotesize, text=inksecondary, align=center}]
+\node[goal] (obj) at (5.7,0.3) {\textbf{Objective:} minimize $\mathcal{L}_{\text{MSE}}(\mathbf{Y}_{\text{softmax}}, \hat{\mathbf{Y}}_{\text{Lizard}})$\\ \footnotesize train $\phi_q$, $\phi_k$ and $W_\gamma$ jointly};
+\node[teacher] (t) at (0,-2.5) {\textbf{Teacher}\\ \footnotesize pretrained transformer:\\ Llama-3-8B or Mistral-7B};
+\node[teacher] (d) at (3.8,-2.5) {\textbf{Data}\\ \footnotesize 50K cleaned Alpaca examples, at most 2048 tokens};
+\node[lizard] (l) at (7.6,-2.5) {\textbf{Train Lizard attention}\\ \footnotesize GLA with a learnable $W_\gamma$\\ Hedgehog maps $\phi_q$, $\phi_k$\\ window attention, $w = 128$, $m = 4$};
+\node[result] (r) at (11.4,-2.5) {\textbf{Result}\\ \footnotesize Lizard attention $\approx$ teacher softmax attention with RoPE};
+\draw[arr] (t) -- (d);
+\draw[arr] (d) -- (l);
+\draw[arr] (l) -- (r);
+\draw[arr] (obj.south) -- ++(0,-0.3) -| (l.north);
+\end{tikzpicture}%
+}
 \caption{Stage 1: attention transfer with the MSE loss.}
-\end{subfigure}\\[6pt]
-\begin{subfigure}{0.82\linewidth}
-\includegraphics[width=\linewidth]{lizard-stage2}
+\end{subfigure}\\[10pt]
+\begin{subfigure}{\linewidth}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.2mm]},
+  box/.style={draw=#1, fill=#1!10, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=3.1cm, minimum height=2.7cm, execute at begin node={\hyphenpenalty=10000\relax}},
+  teacher/.style={box=teachercolor},
+  lizard/.style={box=lizardcolor},
+  result/.style={box=lizardcolor, fill=white, line width=0.9pt},
+  goal/.style={draw=inksecondary, fill=white, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=7.4cm},
+  arr/.style={->, draw=inksecondary, line width=0.6pt},
+  foot/.style={font=\footnotesize, text=inksecondary, align=center}]
+\node[goal] (obj) at (5.7,0.3) {\textbf{Objective:} the causal language modeling loss\\ \footnotesize train LoRA weights on $W_Q$, $W_K$ and $W_V$};
+\node[teacher] (t) at (0,-2.5) {\textbf{Model}\\ \footnotesize the base transformer, with its attention replaced by Lizard};
+\node[teacher] (d) at (3.8,-2.5) {\textbf{Data}\\ \footnotesize the same 50K Alpaca examples, 20M tokens, 2 epochs};
+\node[lizard] (l) at (7.6,-2.5) {\textbf{LoRA fine-tuning}\\ \footnotesize on $W_Q$, $W_K$, $W_V$\\ $r = 8$, $\alpha = 16$\\ AdamW, cosine schedule with 10\% warmup};
+\node[result] (r) at (11.4,-2.5) {\textbf{Result}\\ \footnotesize Llama-3-8B-Lizard or Mistral-7B-Lizard};
+\draw[arr] (t) -- (d);
+\draw[arr] (d) -- (l);
+\draw[arr] (l) -- (r);
+\draw[arr] (obj.south) -- ++(0,-0.3) -| (l.north);
+\node[foot] at (5.7,-4.75) {Both stages: 2 epochs, 20M tokens in each stage, global batch 8,\\ sequences of at most 2048 tokens, FSDP-2 on 8 A100 GPUs with 80~GB.\\ Hardware-aware GLA: the log-space form uses matrix products on Tensor Cores\\ and is approximately 32--36\% faster than standard GLA.};
+\end{tikzpicture}%
+}
 \caption{Stage 2: LoRA with the next-token loss.}
 \end{subfigure}
 \end{figurebox}
-\caption[The two training stages of Lizard]{The two training stages of Lizard, as the paper describes them. The paper uses 8B teachers in this description. This thesis uses Llama-3.2-1B. Source: the figures of the project notes, drawn by the author.}
+\caption[The two training stages of Lizard]{The two training stages of Lizard, as the paper describes them. Gray boxes are the fixed inputs, blue boxes are the parts that train, and white boxes are the results. The paper uses 8B teachers in this description. This thesis uses Llama-3.2-1B. Source: the figures of the project notes.}
 \label{fig:stages}
 \end{figure}
 
