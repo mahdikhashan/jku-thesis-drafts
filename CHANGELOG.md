@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Update the title and the abstract
+
+Issues: #84
+
+- Changed: the title is now "Reproducing Lizard on Llama-3.2-1B: A Missing Position Encoding Explains Most of the Accuracy Gap". The short title stays.
+- Changed: the abstract explains softmax attention, the teacher, the low-rank adapters and the three benchmarks.
+- Changed: the abstract ends with the design rule of section 10.7, in place of the open questions.
+
 ### 2026-10-14: Check the comparisons of the related work against the full papers
 
 Issues: #88
