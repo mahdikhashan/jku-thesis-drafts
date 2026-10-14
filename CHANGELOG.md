@@ -102,9 +102,10 @@ Issues: #4
 
 Issues: #79
 
-- Changed: section 10.4 says that the ACL 2026 version of the paper, read in full, gives no new information on the open points or the 1B values.
+- Changed: section 10.4 says that the author read the ACL 2026 version of the paper. It gives no new information on the open points or the 1B values.
 - Changed: section 10.4 reports the three emails to the first author. One answer came. It offered help but no code, because of company policy.
-- Removed: the sentences "this work did not read its tables" and "A message to the authors is the direct way to find out".
+- Removed: the sentence "this work did not read its tables".
+- Removed: the sentence "A message to the authors is the direct way to find out".
 
 ### 2026-10-14: Compare the results with other papers
 
