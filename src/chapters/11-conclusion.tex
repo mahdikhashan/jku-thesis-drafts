@@ -14,7 +14,7 @@ Some findings rest on strong evidence:
 \begin{itemize}
 \item The code computes the paper's formulas, because the float64 tests against a slow reference found no error (\cref{sec:tests}).
 \item The Lizard layer causes most of the gap, not the pipeline. The LoLCATs control in the same pipeline came close to the teacher on PIQA and ARC-Easy after stage 1 alone (\cref{sec:control}).
-\item RoPE in the window helps much: the gains on PIQA and ARC-Easy are 3.4 and 6.3 SE above the first model (\cref{tab:rope-stage2}).
+\item RoPE in the window helps much in these runs. The gains on PIQA and ARC-Easy are 3.4 and 6.3 SE above the first model (\cref{tab:rope-stage2}). The SEs cover the questions but not other seeds, so the exact size of the gain in other training runs is not known.
 \item \code{window_rope} is below the teacher on HellaSwag, where the paired test gives a Holm p-value of $1.6 \cdot 10^{-21}$ (\cref{sec:paired}).
 \end{itemize}
 

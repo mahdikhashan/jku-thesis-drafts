@@ -310,5 +310,5 @@ Entropy over the four letters & 1.904 bits & 1.900 bits \\
 The letter log-likelihoods of both models are multiples of 0.125 or 0.25, because the logits are in bf16. Thus ties at the maximum are common: 24.2\% of the teacher answers and 20.5\% of the student answers. In a tie, the harness selects the first letter. With a random choice in each tie, the teacher gets 31.7 (stored 31.0) and the student 27.0 (stored 26.9) over the questions. The ties add to the preference for \enquote{A}, but the rare \enquote{D} does not come from the ties.
 
 \begin{finding}
-\textbf{RQ3.} RoPE in the window branch closes almost all of the gap on PIQA and ARC-Easy, but not on MMLU: 27.2 against 31.7 for the teacher. The shared denominator does not help, because the gate closes in 9 of 16 layers.
+\textbf{RQ3.} RoPE in the window branch closes almost all of the gap on PIQA and ARC-Easy, but not on MMLU: 27.2 against 31.7 for the teacher. The shared denominator does not help, because the gate closes in 9 of 16 layers. Each result comes from one trained model with one seed. Thus it shows an observed difference, not yet a general effect of the change.
 \end{finding}

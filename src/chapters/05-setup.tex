@@ -39,7 +39,7 @@ Checkpoint & Not given & Best validation loss \\
 \section{Infrastructure and cost}
 \label{sec:infra-short}
 
-Each training run used one rented GPU on Hugging Face Jobs. Most runs used an NVIDIA H200. Stage 1 of \code{window_rope} and the run \code{window_rope} + \code{hybrid} used an NVIDIA A100 (\cref{tab:run-registry}). A university machine with one NVIDIA A10 (24~GB) ran the evaluations and the XAI scripts. A full run of both stages took approximately 3 hours 50 minutes and cost 19 US dollars. Appendix~\ref{app:infra} describes the pipeline, the memory, the choice of the GPU and the measured times.
+Each training run used one rented GPU on Hugging Face Jobs. Most runs used an NVIDIA H200. Stage 1 of \code{window_rope} and the run \code{window_rope} + \code{hybrid} used an NVIDIA A100 (\cref{tab:run-registry}). A university machine with one NVIDIA A10 (24~GB) ran the evaluations and the XAI scripts. A full run of both stages took approximately 3 hours 50 minutes and cost 19 US dollars. Appendix~\ref{app:infra} gives the details.
 
 \section{The evaluation}
 \label{sec:eval}
@@ -75,7 +75,9 @@ The harness reports the binomial standard error of an accuracy $p$ on $n$ questi
 \end{equation}
 For PIQA ($n = 1{,}838$), the SE is approximately 1.1 points, and for ARC-Easy ($n = 2{,}376$), it is approximately 1.0 point. The comparisons between training runs are unpaired and use $z = (p_1 - p_2) / \sqrt{\mathrm{SE}_1^2 + \mathrm{SE}_2^2}$. A difference counts as clear if $|z| \ge 2$.
 
-For \code{window_rope} and the teacher, the answer to each question is available on all six tasks. Because both models answer the same questions, a paired test is more sensitive. The paired tests use McNemar's exact test on the questions that only one model answers right. They also give the paired SE and a paired bootstrap 95\% interval with 10,000 samples. The Holm correction adjusts the p-values of the five short tasks together. A paired difference counts as clear if the Holm p-value is below 0.05 (\cref{sec:paired,sec:mmlu-full}). However, each training run has one random seed, so the variance from run to run is not known (\cref{sec:limits}).
+For \code{window_rope} and the teacher, the answer to each question is available on all six tasks. Because both models answer the same questions, a paired test is more sensitive. The paired tests use McNemar's exact test on the questions that only one model answers right. They also give the paired SE and a paired bootstrap 95\% interval with 10,000 samples. The Holm correction adjusts the p-values of the five short tasks together. A paired difference counts as clear if the Holm p-value is below 0.05 (\cref{sec:paired,sec:mmlu-full}).
+
+Each run used one random seed, because more seeds were too expensive on rented GPUs. Thus all SEs, paired or unpaired, cover only the questions, not the variation between training runs (\cref{sec:limits}).
 
 \section{The teacher in this harness}
 \label{sec:teacher}
