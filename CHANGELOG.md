@@ -98,6 +98,15 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Discuss the limitations in depth
+
+Issues: #85
+
+- Changed: section 10.5 discusses the missing efficiency measurement in depth. The generation cache of the code has a fixed size of approximately 64.5 MiB. The teacher needs 32 KiB for each token. The two are equal at approximately 2,100 tokens, and at 128,000 tokens the cache is approximately 60 times smaller.
+- Changed: section 10.5 discusses how one seed and the MMLU subset could have steered the early decisions. It separates the decisions with large differences from the decisions with small differences.
+- Added: section H.3 "Memory of the trained model during generation", with Table H.2. It computes the cache from the code, and for a version with 8 key-value heads.
+- Changed: section 10.6 gives the five lessons as one paragraph, so that chapter 10 keeps its length.
+
 ### 2026-10-14: Make the conclusions more precise
 
 Issues: #89

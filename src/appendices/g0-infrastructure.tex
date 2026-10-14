@@ -63,6 +63,33 @@ MMLU, all questions, \code{window_rope}, on the A10 & 4 hours 31 minutes \\
 
 The project selected the H200 over the A100. The H200 was approximately 2.7 times faster in the estimate. It was also 20--25\% cheaper for a full run, although its price for each hour is two times higher. One reason is that the float32 matrix products of the dense code run at the plain FP32 speed of the A100. Stage 2 took approximately two times the estimated time. A suspected cause is a copy of the full model output from the GPU to the CPU at every step in the LoLCATs trainer.
 
+\section{Memory of the trained model during generation}
+\label{sec:gen-memory}
+
+This thesis does not measure the memory or the speed of the trained model. However, the cache that the code keeps during generation has a fixed size, and \cref{tab:gen-memory} computes it. The code repeats the 8 key-value heads to 32 heads before the feature maps, and it keeps the cache in float32. \code{window_rope} uses the same cache, with the keys after RoPE.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}Lr@{}}
+\toprule
+Part of the cache, for one layer & Size \\
+\midrule
+Gated state: 32 heads $\times$ 256 features $\times$ 64, float32 & 2 MiB \\
+Normalizer state: 32 heads $\times$ 256 features, float32 & 32 KiB \\
+Window: keys and values of 128 tokens, 32 heads $\times$ 64, float32 & 2 MiB \\
+\midrule
+All 16 layers, as in the code & approximately 64.5 MiB \\
+All 16 layers, with 8 key-value heads and a bf16 window & approximately 12.1 MiB \\
+Teacher, for comparison & 32 KiB for each token \\
+\bottomrule
+\end{tabularx}
+\caption[Cache of the trained model during generation]{Cache of the trained model during generation, computed from the code. The size does not depend on the length of the text. The second total assumes a version that keeps the gated state for the 8 key-value heads only.}
+\label{tab:gen-memory}
+\end{table}
+
+The cache of the code equals the cache of the teacher at approximately 2,064 tokens. At 128,000 tokens, the teacher needs approximately 4~GiB, approximately 60 times the cache of the code. The version with 8 key-value heads would reach the teacher already at approximately 390 tokens. These values are calculations, not measurements.
+
 \section{Numerical stability: the NaN crash}
 \label{sec:nan}
 
