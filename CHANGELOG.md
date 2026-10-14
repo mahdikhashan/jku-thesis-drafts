@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Remove the limit "Unchecked sources"
+
+Issues: #80
+
+- Removed: the item "Unchecked sources" in section 10.5. The full texts of all sources that came from web searches are now read. Their statements in chapters 3 and 10 match the papers.
+- Fixed: the bibliography entry `radlads` gives the venue COLM 2025.
+
 ### 2026-10-14: Report the ACL version and the emails to the authors
 
 Issues: #79
