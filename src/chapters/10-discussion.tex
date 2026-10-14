@@ -6,41 +6,41 @@
 \label{sec:answers}
 
 \begin{description}[leftmargin=1.2cm,style=nextline]
-\item[RQ1] \textbf{Can the Lizard results for Llama-3.2-1B be reproduced?} Not with the method as written. The first Lizard model got 23.3 on MMLU, 68.0 on PIQA and 54.8 on ARC-Easy, against 29.8, 74.8 and 65.6 in the paper (\cref{ch:repro}). The extension \code{window_rope} comes close on PIQA and ARC-Easy, but it is not the method of the paper.
-\item[RQ2] \textbf{Which differences explain the gap?} Not the recipe alone and not the code. The tests found no bug. The recipe of the paper in float32 did not give a better model than the LoLCATs recipe. The LoLCATs control in the same pipeline reached the teacher on short tasks after stage 1. Thus the attention layer causes most of the gap (\cref{ch:gap}).
-\item[RQ3] \textbf{Which changes close the gap?} RoPE in the window branch closes most of the gap on PIQA and ARC-Easy: 98.2\% and 97.7\% of the teacher. ARC-Challenge and WinoGrande reach the paper values. HellaSwag stays 3.0 points below the teacher of the same harness. One $\alpha$ for each head, feature maps for each head and the shared denominator did not help (\cref{ch:gap,ch:rope}).
-\item[RQ4] \textbf{Do the measurements inside the model explain the scores?} Partly. They found the mechanism: local heads, a window without RoPE and a gated branch with too much weight at short positions. They predicted the effect of RoPE in the window correctly. But the error at short positions did not rank the checkpoints by accuracy (\cref{ch:xai}).
+\item[RQ1] \textbf{Can the Lizard results for Llama-3.2-1B be reproduced?} Not with the method as written. The first Lizard model got 23.3 on MMLU, 68.0 on PIQA and 54.8 on ARC-Easy, against 29.8, 74.8 and 65.6 in the paper (\cref{ch:repro}). The extension \code{window_rope} comes close on PIQA and ARC-Easy, but it is not the paper's method.
+\item[RQ2] \textbf{Which differences explain the gap?} Not the recipe alone and not the code. The tests found no bug, and the paper's recipe in float32 did not give a better model than the LoLCATs recipe. However, the LoLCATs control in the same pipeline reached the teacher on short tasks after stage 1. Thus the attention layer causes most of the gap (\cref{ch:gap}).
+\item[RQ3] \textbf{Which changes close the gap?} RoPE in the window branch closes most of the gap on PIQA and ARC-Easy: 98.2\% and 97.7\% of the teacher. ARC-Challenge and WinoGrande reach the paper's values, while HellaSwag stays 3.0 points below the teacher of the same harness. One $\alpha$ for each head, feature maps for each head and the shared denominator did not help (\cref{ch:gap,ch:rope}).
+\item[RQ4] \textbf{Do the measurements inside the model explain the scores?} Partly. They found the mechanism: local heads, a window without RoPE and a gated branch with too much weight at short positions. They predicted the effect of RoPE in the window correctly. However, the error at short positions did not rank the checkpoints by accuracy (\cref{ch:xai}).
 \end{description}
 
 \section{Why PIQA and ARC-Easy recover, and MMLU does not}
 \label{sec:why-mmlu}
 
-PIQA and ARC-Easy prompts are short, so the window does almost all the work. A window with RoPE computes the teacher scores inside the window. Thus these two tasks mostly test the window, and \code{window_rope} reaches the teacher. MMLU is different in three ways. The 5-shot prompts have up to 2048 tokens, so the gated branch acts on most of the context. The task tests knowledge, and the teacher itself is only 6.7 points above chance. And the answer is one letter, so the model must connect the right option with its letter. Bick et al.~\cite{bick2025} explain that a few sharp retrieval heads do this step, and that recurrent models give smoother attention. This agrees with the results, but the project did not test it directly.
+PIQA and ARC-Easy prompts are short, so the window does almost all the work. A window with RoPE computes the teacher scores inside the window, so these two tasks mostly test the window, and \code{window_rope} reaches the teacher. MMLU, in contrast, is different in three ways. First, the 5-shot prompts have up to 2048 tokens, so the gated branch acts on most of the context. Second, the task tests knowledge, and the teacher itself is only 6.7 points above chance. Third, the answer is one letter, so the model must connect the right option with its letter. Bick et al.~\cite{bick2025} explain that a few sharp retrieval heads do this step, and that recurrent models give smoother attention. This agrees with the results, but the project did not test it directly.
 
-The full MMLU results add two facts. First, the student follows the teacher: it is right much more often when the teacher is right. Thus the student keeps part of the knowledge. Second, the gap does not grow with the prompt length. Thus the long context alone does not explain the gap. The stage 2 data may also matter: stage 2 uses the next-token loss on Alpaca, not the logits of the teacher.
+The full MMLU results add two facts. First, the student follows the teacher: it is right much more often when the teacher is right, so it keeps part of the knowledge. Second, the gap does not grow with the prompt length, so the long context alone does not explain the gap. The stage 2 data may also matter: stage 2 uses the next-token loss on Alpaca, not the teacher's logits.
 
 \section{Comparison with other papers}
 \label{sec:compare-papers}
 
 \Cref{tab:rw-1b} gives the values of other papers for linearized Llama-3.2-1B models. Each paper uses its own harness. But the teacher scores of the papers and of this harness agree within 0.7 points, so a rough comparison of the values is possible.
 
-On PIQA and ARC-Easy, the first Lizard model (68.0 and 54.8) is below every linearized model in \cref{tab:rw-1b}. \code{window_rope} (73.1 and 63.8) is close to these models. On PIQA, it is 1.0 to 1.9 points below them. On ARC-Easy, it is above the two LoLCATs values (63.0 and 63.7) and below Liger and Lizard (65.4 and 65.6). The LoLCATs control of this thesis gets 73.5 and 62.8 after stage 1 alone (\cref{tab:control}). This is within 1.1 points of the published LoLCATs values after both stages.
+On PIQA and ARC-Easy, the first Lizard model (68.0 and 54.8) is below every linearized model in \cref{tab:rw-1b}. \code{window_rope} (73.1 and 63.8), however, is close to these models. On PIQA, it is 1.0 to 1.9 points below them. On ARC-Easy, it is above the two LoLCATs values (63.0 and 63.7) and below Liger and Lizard (65.4 and 65.6). The LoLCATs control of this thesis gets 73.5 and 62.8 after stage 1 alone (\cref{tab:control}). This is within 1.1 points of the published LoLCATs values after both stages.
 
 On MMLU, the published values range from 22.4 to 29.8. The first Lizard model (23.3) is close to the values of the Liger paper for LoLCATs and Liger (23.1 and 22.4). These values are also below chance. \code{window_rope} (27.2) is 0.1 points below the value of the Lizard paper for LoLCATs (27.3). Only Lizard in its own paper and STILL reach 29.8.
 
-Two conclusions follow. First, the pipeline of this thesis gives the published LoLCATs values on the short tasks. Thus the harness and the data probably do not cause the gap to the Lizard paper. Second, the MMLU value of the Lizard paper is at the top of the published range. The two papers give LoLCATs values that differ by 4.2 points. This difference is larger than the gap of 2.6 points between \code{window_rope} and the Lizard paper. The difference can come from the training or from the evaluation. Thus the comparison does not show that the value of the paper is wrong. It shows that MMLU values of linearized 1B models from different papers are hard to compare.
+Two conclusions follow. First, the pipeline of this thesis gives the published LoLCATs values on the short tasks. Thus the harness and the data probably do not cause the gap to the Lizard paper. Second, the Lizard paper's MMLU value is at the top of the published range. The two papers give LoLCATs values that differ by 4.2 points, more than the gap of 2.6 points between \code{window_rope} and the Lizard paper. Because the difference can come from the training or from the evaluation, the comparison does not show that the paper's value is wrong. Rather, it shows that MMLU values of linearized 1B models from different papers are hard to compare.
 
 \section{Differences from the paper that stay}
 \label{sec:differences}
 
-Some differences from the paper remain. The paper has no public code. The open points D1, D2, D3 and D5 (\cref{tab:open-points}) allow other readings. The evaluation harness is older than the harness of the paper, although the teacher scores agree within 0.7 points. The ACL 2026 version of the paper, read in full, gives no new information on the open points or the 1B values. The Liger code applies RoPE in the window although the Liger paper does not write it. Thus the code of the Lizard authors may also differ from their paper. This is a possibility, not a fact. Three emails to the first author brought one answer. Company policy does not allow sharing the full code, but the first author offered help. The detailed questions on the 1B recipe had no answer at the time of writing.
+Some differences from the paper remain. The paper has no public code, and the open points D1, D2, D3 and D5 (\cref{tab:open-points}) allow other readings. The evaluation harness is older than the paper's harness, although the teacher scores agree within 0.7 points. The ACL 2026 version of the paper, read in full, gives no new information on the open points or the 1B values. The Liger code applies RoPE in the window although the Liger paper does not write it. Thus the code of the Lizard authors may also differ from their paper. This is a possibility, not a fact. Three emails to the first author brought one answer. Company policy does not allow sharing the full code, but the first author offered help. The detailed questions on the 1B recipe had no answer at the time of writing.
 
 \section{Limits of this study}
 \label{sec:limits}
 
 \begin{itemize}
-\item \textbf{One seed.} Each run has one random seed. Thus the variance from run to run is not known, and small differences between runs can be noise.
-\item \textbf{Small question sets.} Many early decisions used the MMLU subset, with an SE of 2.6 points. Only the final models ran on all questions.
+\item \textbf{One seed.} Each run has one random seed, so the variance from run to run is not known, and small differences between runs can be noise.
+\item \textbf{Small question sets.} Many early decisions used the MMLU subset, with an SE of 2.6 points, and only the final models ran on all questions.
 \item \textbf{bf16 ties.} The bf16 logits give ties in 20--24\% of the MMLU answers, and the harness then selects the first letter. This changes the accuracy by up to 0.7 points.
 \item \textbf{Unpaired statistics between runs.} Paired tests cover \code{window_rope} against the teacher (\cref{sec:paired}). The comparisons between training runs use unpaired SEs, because most runs have no per-question answers.
 \item \textbf{No efficiency measurement.} The code is a dense reference that materializes $L \times L$ matrices. This thesis does not measure the speed or the memory of the trained model on long inputs.
@@ -51,10 +51,10 @@ Some differences from the paper remain. The paper has no public code. The open p
 
 \begin{enumerate}
 \item \textbf{Test the code first.} The tests against a slow reference excluded a whole class of causes in a short time.
-\item \textbf{Change one thing at a time.} Each experiment changed one setting. Thus each result has a clear cause.
+\item \textbf{Change one thing at a time.} Each experiment changed one setting, so each result has a clear cause.
 \item \textbf{Measure the accuracy, not only the loss.} The stage 1 loss fell from 8.16 to 3.05 over the runs, but the accuracy did not rise.
 \item \textbf{Use a control.} The LoLCATs control showed in one run that the pipeline works and that the attention layer is the cause.
-\item \textbf{Read the code of related methods, not only their papers.} The RoPE in the window of the Liger code was an important hint.
+\item \textbf{Read the code of related methods, not only their papers.} The RoPE in the Liger code's window was an important hint.
 \end{enumerate}
 
 \section{Implications for linearization}
@@ -62,7 +62,7 @@ Some differences from the paper remain. The paper has no public code. The open p
 
 Two results of this thesis are relevant beyond Lizard.
 
-\textbf{RoPE in the window as a design rule.} Many linearization methods keep a short softmax window next to a linear branch. The window then has the task to copy the local attention of the teacher. The teacher computes this attention with RoPE. A window without RoPE has no position information, so it cannot copy local heads such as the previous-token head of layer 0 (\cref{ch:xai}). With the RoPE of the teacher in the window, the same recipe gained 5.1 points on PIQA and 9.0 points on ARC-Easy (\cref{tab:rope-stage2}). The Liger code already does this, although the Liger paper does not write it. Thus a method that keeps a softmax window should apply the RoPE of the teacher inside the window, and its paper should say so. This thesis tests the rule on one model of 1B parameters only.
+\textbf{RoPE in the window as a design rule.} Many linearization methods keep a short softmax window next to a linear branch. The window then has the task to copy the teacher's local attention, which the teacher computes with RoPE. A window without RoPE has no position information, so it cannot copy local heads such as the previous-token head of layer 0 (\cref{ch:xai}). With the teacher's RoPE in the window, the same recipe gained 5.1 points on PIQA and 9.0 points on ARC-Easy (\cref{tab:rope-stage2}). The Liger code already does this, although the Liger paper does not write it. Thus a method that keeps a softmax window should apply the teacher's RoPE inside the window, and its paper should say so. However, this thesis tests the rule on one model of 1B parameters only.
 
 \textbf{A lower distillation loss does not give a higher accuracy.} Over the stage 1 runs without RoPE, the loss fell from 8.16 to 3.05, but PIQA and ARC-Easy did not rise (\cref{fig:loss-acc}). The run with the lowest loss, R1b, had the lowest ARC-Easy score. The shared denominator lowered the error at short positions by 31\%, but it lost 7.3 points on ARC-Easy (\cref{sec:hybrid}). The stage 1 loss averages over all positions of long training sequences, while the benchmarks use short prompts. Thus a linearization study should evaluate each stage 1 model on its target tasks and not select models by the distillation loss alone.
 

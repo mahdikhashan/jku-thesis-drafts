@@ -98,6 +98,15 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Improve the writing style and rename the sink logits
+
+Issues: #82
+
+- Changed: the sink logits are now $b_1, \dots, b_m$ in place of $t_1, \dots, t_m$, so that $t$ is only a position index. This affects Equation 2.7, Figure 4.1, Table 4.2, Table 4.3 and Appendix C.
+- Changed: chapters 1, 2 and 4--11 join related short sentences and use connectives such as because, however and therefore.
+- Changed: phrases such as "the recipe of the paper" are now possessives such as "the paper's recipe".
+- Changed: section 9.9 says "uneven spread" in place of "even spread", because both models prefer "A".
+
 ### 2026-10-14: Remove the limit "Unchecked sources"
 
 Issues: #80

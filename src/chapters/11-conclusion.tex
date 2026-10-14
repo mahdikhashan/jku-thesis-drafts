@@ -5,23 +5,23 @@
 \section{Summary}
 \label{sec:summary}
 
-This thesis reproduced the Lizard linearization on Llama-3.2-1B in the open LoLCATs code base. The first model stayed far below the paper, and on MMLU it gave \enquote{A} for almost every question. Tests excluded a bug in the formulas. Experiments with the recipe, the precision and the readings of the paper lowered the stage 1 loss, but they did not raise the accuracy. A control with the LoLCATs attention showed that the cause is in the Lizard layer. Four interpretability methods found the most probable mechanism: the window branch without RoPE cannot reproduce the local heads of the teacher. With RoPE in the window, the model reaches 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy. On MMLU, it gets 27.2 against 31.7 for the teacher.
+This thesis reproduced the Lizard linearization on Llama-3.2-1B in the open LoLCATs code base. The first model stayed far below the paper, and on MMLU it gave \enquote{A} for almost every question. Tests excluded a bug in the formulas. Experiments with the recipe, the precision and the paper's readings lowered the stage 1 loss, but they did not raise the accuracy. A control with the LoLCATs attention showed that the cause is in the Lizard layer. Four interpretability methods found the most probable mechanism: the window branch without RoPE cannot reproduce the teacher's local heads. With RoPE in the window, the model reaches 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy. On MMLU, however, it gets only 27.2 against 31.7 for the teacher.
 
 \section{Strong and provisional findings}
 \label{sec:strong}
 
 Some findings rest on strong evidence:
 \begin{itemize}
-\item The code computes the formulas of the paper. The float64 tests against a slow reference found no error (\cref{sec:tests}).
+\item The code computes the paper's formulas, because the float64 tests against a slow reference found no error (\cref{sec:tests}).
 \item The Lizard layer causes most of the gap, not the pipeline. The LoLCATs control in the same pipeline came close to the teacher on PIQA and ARC-Easy after stage 1 alone (\cref{sec:control}).
-\item RoPE in the window helps much. The gains on PIQA and ARC-Easy are 3.4 and 6.3 SE above the first model (\cref{tab:rope-stage2}).
-\item \code{window_rope} is below the teacher on HellaSwag. The paired test gives a Holm p-value of $1.6 \cdot 10^{-21}$ (\cref{sec:paired}).
+\item RoPE in the window helps much: the gains on PIQA and ARC-Easy are 3.4 and 6.3 SE above the first model (\cref{tab:rope-stage2}).
+\item \code{window_rope} is below the teacher on HellaSwag, where the paired test gives a Holm p-value of $1.6 \cdot 10^{-21}$ (\cref{sec:paired}).
 \end{itemize}
 
 Other findings are provisional:
 \begin{itemize}
 \item The small losses of \code{window_rope} on PIQA and ARC-Easy are not clear (Holm p-value 0.24). A second seed or more questions could make them clear or remove them.
-\item The cause of the MMLU gap is not tested directly. The retrieval heads of Bick et al.\ are a plausible explanation, not a result of this thesis.
+\item The cause of the MMLU gap is not tested directly. Thus the retrieval heads of Bick et al.\ are a plausible explanation, not a result of this thesis.
 \item Each run has one seed, and all runs use one model size, one data set and one harness version. Thus the results may not carry over to other models or other setups.
 \item The code of the Lizard authors may differ from their paper. This is a possibility, not a fact.
 \end{itemize}
@@ -32,9 +32,9 @@ Other findings are provisional:
 \begin{enumerate}
 \item \textbf{Checks on MMLU without training.} Evaluate MMLU 0-shot, with a beginning-of-text token, with rotated options and without the gated branch. These checks separate a loss of knowledge from a failure of the letter step.
 \item \textbf{Softmax layers or heads.} Keep one or two layers as softmax, selected by the KL divergence or by a search for G\&A heads~\cite{bick2025,klselect}. LoLCATs and Lizard report large MMLU gains with such hybrids at 8B.
-\item \textbf{A KL loss in stage 2.} Train stage 2 on the logits of the teacher, as RADLADS~\cite{radlads} does.
+\item \textbf{A KL loss in stage 2.} Train stage 2 on the teacher's logits, as RADLADS~\cite{radlads} does.
 \item \textbf{Less gated weight at short positions.} Give the gated branch only the keys outside the window. Another way is to start the gate near 0.95 with the shared denominator, so that the gates do not close.
 \item \textbf{RoPE in the gated branch.} Test $\phi(R_i\vq_i)^\top\phi(R_t\vk_t)$ as a new option.
-\item \textbf{More seeds and an efficiency benchmark.} Repeat the best run with other seeds. Measure the speed and the memory for long inputs with a chunked kernel.
+\item \textbf{More seeds and an efficiency benchmark.} Repeat the best run with other seeds, and measure the speed and the memory for long inputs with a chunked kernel.
 \item \textbf{A hyperparameter search.} An Optuna study could use the mean of PIQA and ARC-Easy as its score.
 \end{enumerate}
