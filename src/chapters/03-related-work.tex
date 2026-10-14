@@ -41,7 +41,7 @@ All these models need a full pretraining run. Linearization avoids this cost.
 
 Linearization started before LoLCATs. T2R~\cite{t2r} replaces the softmax of a pretrained transformer with a learned feature map, a single layer with ReLU. Then it fine-tunes the full model. SUPRA~\cite{supra} converts pretrained models into recurrent networks. It replaces the normalization of linear attention with a GroupNorm, as in RetNet. It needs approximately 5\% of the cost of a training from the start. Its models are competitive on standard benchmarks, but they are weaker on in-context learning and long inputs. MOHAWK~\cite{mohawk} distills in three steps. It matches the mixing matrices, then the hidden states of each block, then the outputs of the full model. It distills a Mamba-2 variant with 3 billion tokens. For comparison, this thesis uses approximately 19 million tokens in each stage (\cref{tab:data}). Mamba in the Llama~\cite{mambainllama} distills a transformer into a hybrid that keeps some attention layers and reuses the attention weights. MOHAWK and Mamba in the Llama use the teacher's logits in training.
 
-\textbf{LoLCATs}~\cite{lolcats} trains Hedgehog feature maps to copy the attention of a teacher (attention transfer), then trains LoRA weights. Its window has RoPE, and its linear part covers only the tokens before the window. The window and the linear part share one denominator. On Llama-3-8B, LoLCATs with 50\% softmax layers gets 65.8 on MMLU, against 52.8 for the fully linear model and 66.6 for the teacher.
+\textbf{LoLCATs}~\cite{lolcats} trains Hedgehog feature maps to copy the attention of a teacher (attention transfer), then trains LoRA weights. Its window has RoPE, and its linear part covers only the tokens before the window. The window and the linear part share one denominator. On Llama-3-8B, LoLCATs with 50\% softmax layers gets 65.8 on MMLU after attention transfer alone. The fully linear model gets 52.8, and the teacher 66.6.
 
 \textbf{Liger}~\cite{liger} has no attention transfer stage and adds no new parameters. It uses the teacher projections in a GLA form with a fixed feature map. It mixes a gated branch and a window with the factor 0.5 each. The paper writes the window without RoPE, but the code of Liger applies RoPE. Liger trains only LoRA weights with the next-token loss.
 
@@ -70,7 +70,7 @@ Training & Attention transfer, then LoRA & Attention transfer, then LoRA & LoRA 
 \section{Linearized models at the 1B scale}
 \label{sec:rw-1b}
 
-Other papers also report weak MMLU scores for linearized 1B models. \Cref{tab:rw-1b} collects the numbers of these papers. The Liger paper reports 23.1 for LoLCATs and 22.4 for Liger on Llama-3.2-1B. The Lizard paper reports 27.3 for LoLCATs on the same model. Thus two papers give different values for the same method, and the evaluation details matter. STILL~\cite{still} keeps exact softmax attention over selected tokens and reports 29.8.
+Other papers also report weak MMLU scores for linearized 1B models. \Cref{tab:rw-1b} collects the numbers of these papers. All three papers use the LM Evaluation Harness with the same metrics, but none of them gives the harness version. The Liger and Lizard papers report the same six teacher values. However, their LoLCATs values differ: 23.1 against 27.3 on MMLU, and 51.2 against 63.7 on HellaSwag. Thus the difference probably comes from the training of the LoLCATs baseline, not from the evaluation. Neither paper describes this training. Liger pads its training sequences to 1024 tokens, while Lizard trains on sequences of up to 2048 tokens. STILL~\cite{still} keeps exact softmax attention over selected tokens and reports 29.8. Its own teacher run gives 31.9 on MMLU and 74.4 on PIQA, close to the harness of this thesis (31.7 and 74.4).
 
 \begin{table}[ht]
 \centering
@@ -82,13 +82,14 @@ Source & Model & MMLU & PIQA & ARC-Easy \\
 Lizard paper, Table 9 & Teacher & 31.0 & 74.1 & 65.4 \\
  & LoLCATs & 27.3 & 74.6 & 63.0 \\
  & Lizard & 29.8 & 74.8 & 65.6 \\
-Liger paper, Table 4 & Teacher & 31.0 & -- & -- \\
+Liger paper, Table 11 & Teacher & 31.0 & 74.1 & 65.4 \\
  & LoLCATs & 23.1 & 74.1 & 63.7 \\
  & Liger & 22.4 & 75.0 & 65.4 \\
-STILL & STILL & 29.8 & -- & -- \\
+STILL paper, Table 8 & Teacher & 31.9 & 74.4 & 65.5 \\
+ & STILL & 29.8 & 74.9 & 65.3 \\
 \bottomrule
 \end{tabular*}
-\caption[Reported results of linearized Llama-3.2-1B models]{Reported results of linearized Llama-3.2-1B models. Each paper uses its own harness. The values are accuracies in \%.}
+\caption[Reported results of linearized Llama-3.2-1B models]{Reported results of linearized Llama-3.2-1B models. Each paper uses its own harness. MMLU is 5-shot, and all values are accuracies (\code{acc}) in \%. The STILL paper copies its LoLCATs and Liger rows from the Liger paper.}
 \label{tab:rw-1b}
 \end{table}
 
@@ -112,7 +113,7 @@ A published result has more value when other people can get it again. Pineau et 
 \section{Synthesis and the gap}
 \label{sec:rw-gap}
 
-The four groups make different trade-offs. Models trained from the start can shape their attention for a state of fixed size, but each model needs a full pretraining run. Linearization reuses the weights of a trained model at a small part of this cost. But the new layers must copy attention patterns that the teacher learned with the softmax. A state of fixed size has difficulty with sharp patterns. SUPRA reports weaker in-context learning. Two linearized 1B models in \cref{tab:rw-1b} score below 25 on MMLU, the chance level for four options.
+The four groups make different trade-offs. Models trained from the start can shape their attention for a state of fixed size, but each model needs a full pretraining run. Linearization reuses the weights of a trained model at a small part of this cost. But the new layers must copy attention patterns that the teacher learned with the softmax. A state of fixed size has difficulty with sharp patterns. SUPRA reports weaker in-context learning. Two linearized 1B models in \cref{tab:rw-1b} score below 25 on MMLU, the chance level for four options. Moreover, a baseline that another paper trains again can score lower than in its own paper. LoLCATs on Llama-3-8B gets 52.8 on MMLU in its own paper, but 42.8 in the Liger paper. Thus comparisons across papers also depend on how each paper trains its baselines.
 
 Hybrids keep exact softmax attention for the part that a state of fixed size cannot copy. This part can be a few layers, a few heads, a small cache of tokens or a local window. The window branch of Lizard is such a part. The cost is a memory that grows with the window, the cache or the number of softmax layers.
 
