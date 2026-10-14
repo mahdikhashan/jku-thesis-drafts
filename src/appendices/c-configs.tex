@@ -48,3 +48,45 @@ attention:
   window_rope: true
   softmax_attentions: []
 \end{lstlisting}
+
+\section{Hyperparameters of the final models}
+\label{sec:final-hparams}
+
+\Cref{tab:final-hparams} gives all training settings of the two final models: the first Lizard model and \code{window_rope}. Both models use the same distill config and the same finetune config. Thus they differ only in the model config and in the GPU. The values come from the configs in \code{configs/experiment} of the LoLCATs repository and from the measurements of the first run (\cref{tab:data}).
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+Setting & Stage 1 & Stage 2 \\
+\midrule
+\endfirsthead
+\toprule
+Setting & Stage 1 & Stage 2 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\caption[Hyperparameters of the final models]{Hyperparameters of the first Lizard model and of \code{window_rope}. The upper part is the same for both models. The lower part gives the differences.}\label{tab:final-hparams}\\
+\endlastfoot
+Config & \nolinkurl{distill_alpaca_clean_xent0_mse1000_lr1e-2_1b} & \nolinkurl{finetune_lora_qkvo_alpaca_clean_1b} \\
+Trained parameters & Lizard parameters only: 294,992 & LoRA on $q$, $k$, $v$ and $o$: 1,703,936. Lizard parameters frozen. \\
+LoRA & -- & $r = 8$, $\alpha = 16$, dropout 0 \\
+Loss & $1000 \times$ MSE for each layer & Next-token loss \\
+Optimizer & AdamW (fused), $\beta = (0.9, 0.999)$, weight decay 0 & The same \\
+Learning rate & $10^{-2}$ & $10^{-4}$ \\
+Schedule & Reduce on plateau: factor 0.1, patience 10, minimum $10^{-5}$. No warmup. & The same \\
+Gradient clipping & None & None \\
+Batch & 1 sequence $\times$ 8 accumulation steps = 8 sequences of 2048 tokens & The same \\
+Steps and tokens & 2 epochs, 1,178 gradient steps, approximately 19.3 million tokens & The same \\
+Validation & 200 examples, every 100 steps. The checkpoint with the best validation loss stays. & The same \\
+Precision & bf16 model, Lizard computations in float32 & The same \\
+Seed & 0 (the default of \code{distill_llama.py}, \code{s=0} in the checkpoint name) & 0 \\
+\midrule
+Model config, first Lizard model & \multicolumn{2}{l}{\nolinkurl{distill_llama3_2_1b_lizard_w128_fd128_m4}} \\
+Model config, \code{window_rope} & \multicolumn{2}{l}{\nolinkurl{distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope}} \\
+GPU, first Lizard model & H200 & H200 \\
+GPU, \code{window_rope} & A100 & Not recorded \\
+\end{longtable}
+}
+

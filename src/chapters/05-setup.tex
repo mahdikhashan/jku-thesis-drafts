@@ -10,7 +10,7 @@ The teacher is \code{meta-llama/Llama-3.2-1B} in bf16, with the model sizes of \
 \section{The training recipes}
 \label{sec:recipes}
 
-The first runs used the existing LoLCATs configs. Their recipe differs from the recipe of the paper in several points (\cref{tab:recipes}). The most important differences are the learning rate of stage 1, the schedule and the gradient clipping. \Cref{ch:gap} tests these differences one at a time.
+The first runs used the existing LoLCATs configs. Their recipe differs from the recipe of the paper in several points (\cref{tab:recipes}). The most important differences are the learning rate of stage 1, the schedule and the gradient clipping. \Cref{ch:gap} tests these differences one at a time. \Cref{tab:final-hparams} in Appendix~\ref{app:configs} lists all hyperparameters of the two final models.
 
 \begin{table}[ht]
 \centering

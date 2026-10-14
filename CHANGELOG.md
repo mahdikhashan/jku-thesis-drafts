@@ -98,6 +98,16 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-14: Add the hyperparameters of the final models
+
+Issues: #40
+
+- Added: section D.1 "Hyperparameters of the final models" with Table D.2. For the first Lizard model and `window_rope`, it gives both stages:
+  - the configs, the trained parameters and the loss
+  - the optimizer, the learning rate, the schedule and the clipping
+  - the batch, the steps and tokens, the validation, the precision and the seed
+- Changed: section 5.2 refers to Table D.2.
+
 ### 2026-10-14: Open chapter 1 with the problem
 
 Issues: #38
