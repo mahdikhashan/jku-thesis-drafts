@@ -107,6 +107,7 @@ Issues: #40
   - the optimizer, the learning rate, the schedule and the clipping
   - the batch, the steps and tokens, the validation, the precision and the seed
 - Changed: section 5.2 refers to Table D.2.
+- Fixed: Table E.2 gives the H200 as the GPU of the `window_rope` stage 2, from the author.
 
 ### 2026-10-14: Open chapter 1 with the problem
 
