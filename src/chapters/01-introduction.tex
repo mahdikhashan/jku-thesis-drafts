@@ -40,15 +40,16 @@ This thesis follows the order of a reproduction study: the claim, the reproducti
 \section{Contributions}
 \label{sec:contrib}
 
+The contributions are an empirical diagnosis and a synthesis across frameworks, not a new architecture.
 \begin{enumerate}
 \item \textbf{An open implementation with tests.} Lizard attention runs inside the LoLCATs code base. Its formulas match a slow reference implementation to a relative error below $10^{-10}$ in float64 (\cref{ch:lizard}).
-\item \textbf{A documented reproduction.} The work records every training run, its recipe, its cost and its evaluation. A full run of both stages costs approximately \$19 on one H200 GPU (\cref{ch:setup,ch:repro}).
-\item \textbf{A search for the cause of the gap.} Eight stage 1 variants test the recipe, the precision and the paper's readings. A control run with the LoLCATs attention shows that the cause is in the attention layer (\cref{ch:gap}).
+\item \textbf{A documented reproduction.} The work records each run with its recipe, cost and evaluation. A full run costs approximately \$19 on one H200 GPU (\cref{ch:setup,ch:repro}).
+\item \textbf{A search for the cause of the gap.} Eight stage 1 variants test the recipe, the precision and the paper's readings. A control run with the LoLCATs attention shows that the attention layer is a major cause. A concurrent report~\cite{stuckona} finds the same bf16 underflow and loss--accuracy gap (\cref{ch:gap}).
 \item \textbf{Interpretability tools for distillation.} Four scripts measure the error of each layer, the attention weights, the error at each token position and the share of each branch (\cref{ch:xai}).
-\item \textbf{RoPE in the window branch.} This change gives 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy. On MMLU, it gives 27.2 against 31.7 for the teacher (\cref{ch:rope}).
+\item \textbf{A diagnosis of the missing RoPE.} LoLCATs and the Liger code already keep RoPE in the window. Its absence explains most of the Lizard gap on PIQA and ARC-Easy, but not on MMLU (\cref{ch:rope}).
 \end{enumerate}
 
 \section{Structure of the thesis}
 \label{sec:structure}
 
-\Cref{ch:background} explains attention, linear attention, gates, windows, distillation and the evaluation. \Cref{ch:related} describes related methods. \Cref{ch:lizard} gives the Lizard method, its implementation and its tests. \Cref{ch:setup} describes the data, the recipes, the infrastructure and the evaluation. \Cref{ch:repro,ch:gap,ch:xai,ch:rope} give the first reproduction, the search for the cause of the gap, the interpretability analysis and the test of RoPE in the window. \Cref{ch:discussion} answers the research questions, and \cref{ch:conclusion} lists the next steps.
+\Cref{ch:background,ch:related,ch:lizard,ch:setup} give the background, the related work, the Lizard method with its tests and the experimental setup. \Cref{ch:repro,ch:gap,ch:xai,ch:rope} give the first reproduction, the search for the cause of the gap, the interpretability analysis and the test of RoPE in the window. \Cref{ch:discussion} answers the research questions, and \cref{ch:conclusion} lists the next steps.
