@@ -93,7 +93,7 @@ STILL paper, Table 8 & Teacher & 31.9 & 74.4 & 65.5 \\
 \label{tab:rw-1b}
 \end{table}
 
-Two more results connect to this thesis. RADLADS~\cite{radlads} uses a second stage with the Kullback--Leibler (KL) divergence to the teacher logits, not the next-token loss on new data. A report with the title \enquote{Stuck on A}~\cite{stuckona} describes a linearized 0.6B model with a perplexity near the teacher. But the model has chance accuracy on multiple-choice tasks, and it gives the answer \enquote{A} for 81\% of the questions. \Cref{ch:repro} describes the same symptom.
+Two more results connect to this thesis. RADLADS~\cite{radlads} uses a second stage with the Kullback--Leibler (KL) divergence to the teacher logits, not the next-token loss on new data. A report with the title \enquote{Stuck on A}~\cite{stuckona} describes a linearized 0.6B model with a perplexity near the teacher. But the model has chance accuracy on multiple-choice tasks, and it gives the answer \enquote{A} for 81\% of the questions. The same report finds that bf16 optimizer states swallow small updates. \Cref{ch:repro,sec:precision} describe the same two effects.
 
 \section{Hybrid models and retrieval heads}
 \label{sec:rw-hybrid}
