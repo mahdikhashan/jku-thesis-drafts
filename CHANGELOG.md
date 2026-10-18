@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Explain the window of the LoLCATs control
+
+Issues: none
+
+- Fixed: Section 7.8 explains why the window of the LoLCATs control covers 128 to 255 tokens. The code splits the sequence into chunks of 128 tokens, and each query sees its own chunk and the chunk before it.
+- Added: Section 7.8 states that this window is wider than the 128 keys of Lizard. `window_rope` tests RoPE with the strict window of 128.
+- Added: Table 3.2 and Table 5.4 state that the control uses a window of 128, not the LoLCATs default of 64.
+
 ### 2026-10-18: Note that window_rope and the paper's recipe were not combined
 
 Issues: none

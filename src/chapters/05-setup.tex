@@ -122,7 +122,7 @@ Config 1, config 2 & Stage 1 with the paper's recipe in float32, feature dimensi
 C1, R1, R1b & Stage 1 with options of v2: one $\alpha$ for each head (C1), and per-head maps with a shared denominator (R1, R1b) \\
 \code{window_rope} & Lizard v2 with RoPE in the window branch. Otherwise the setup of Run~1. \\
 \code{window_rope} + \code{hybrid} & \code{window_rope} with the shared denominator of LoLCATs \\
-LoLCATs control & The LoLCATs attention in the same pipeline, stage 1 only \\
+LoLCATs control & The LoLCATs attention in the same pipeline, window 128, stage 1 only \\
 \bottomrule
 \end{tabularx}
 \caption[The main models of this thesis]{The main models of this thesis.}
