@@ -103,7 +103,7 @@ Issues: #4
 Issues: none
 
 - Changed: section 1.5 says that the contributions are an empirical diagnosis and a synthesis across frameworks, not a new architecture. Item 5 is now "A diagnosis of the missing RoPE". It says that LoLCATs and the Liger code already keep RoPE in the window.
-- Changed: item 3 of section 1.5 calls the attention layer "a major cause" and names the concurrent report "Stuck on A" for the bf16 underflow and the gap between loss and accuracy.
+- Changed: item 3 of section 1.5 calls the attention layer "a major cause". It names the concurrent report "Stuck on A" for the bf16 underflow and the gap between loss and accuracy.
 - Changed: section 3.3 says that "Stuck on A" also reports that bf16 optimizer states swallow small updates.
 - Changed: section 10.7 says that RoPE in the window is not new, and that the new part is the diagnosis. It names "Stuck on A" for the decoupling of loss and accuracy.
 - Changed: the abstract says that the contribution is the diagnosis, not a new architecture.
