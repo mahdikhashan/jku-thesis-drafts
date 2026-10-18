@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Note that window_rope and the paper's recipe were not combined
+
+Issues: none
+
+- Added: Section 10.5 states that the float32 paper recipe ran only without RoPE. `window_rope` ran only with the bf16 LoLCATs recipe and frozen Lizard parameters in stage 2.
+- Added: Section 11.3 proposes `window_rope` with the paper's recipe in float32 and trainable Lizard parameters in stage 2.
+
 ### 2026-10-18: Separate prompt length from subject on MMLU
 
 Issues: none
