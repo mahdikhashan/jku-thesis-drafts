@@ -225,7 +225,7 @@ A second attention file (v2) makes each open point an option. With the default o
 \section{Proofs and float64 tests}
 \label{sec:proofs}
 
-The options depend on claims about the formulas. Therefore the author audited each claim before the runs that use it. The audit is a self-review, not an independent check. It has three steps. First, a derivation by hand proves or refutes the claim. Second, a float64 script computes the smallest cases on tiny random layers and compares them with the derivation. Third, the claim gets one of four verdicts. \emph{Proved} means that the derivation holds as written. \emph{Restricted} means that it holds only under a stated condition. \emph{Refuted} means that the derivation or the script found a counterexample. \enquote{Only for} names the one case where the claim holds. \Cref{tab:proofs} lists the main claims, and Appendix~\ref{app:formulas} sketches the derivations of P1--P4, P7 and P8.
+The options depend on claims about the formulas. Therefore the author audited each claim before the runs that use it. The audit is a self-review, not an independent check. It has three steps. First, a derivation by hand proves or refutes the claim. Second, a float64 script computes the smallest cases on tiny random layers and compares them with the derivation. Third, the claim gets one of four verdicts. \emph{Proved} means that the derivation holds as written. \emph{Restricted} means that it holds only under a stated condition. \emph{Refuted} means that the derivation or the script found a counterexample. \enquote{Only for} names the one case where the claim holds. \Cref{tab:proofs} lists the main claims, and Appendix~\ref{app:formulas} sketches the derivations of all ten claims.
 
 \begin{table}[ht]
 \centering
@@ -239,10 +239,10 @@ P2 & The window share of a head is at most $\alpha / (1 + \alpha)$ & Restricted:
 P3 & The log-space form equals the gated matrix form & Only for the $\exp$ map \\
 P4 & The written sink term $\sum_j b_j$ can make the denominator 0 or negative & Proved \\
 P5 & The decode forms of \code{joint} and \code{window_rope} equal their parallel forms & Proved \\
-P6 & \code{joint} keeps a usable share for the gated branch at the start & Refuted \\
+P6 & \code{joint} keeps a usable share for the gated branch at the start & Refuted for $\max_t s_{it} > 0$ \\
 P7 (H) & Four sink logits with equal start values stay equal, so they act as one sink & Proved \\
-P8 (C) & The total weight of a Lizard row is $1 + \alpha\rho_i$, more than 1 & Proved \\
-P9 & With \code{hybrid} and $\gamma = 1$, the window share falls as $1/i$ & Restricted \\
+P8 (C) & The total weight of a Lizard row is $1 + \alpha\rho_i$, more than 1 & Restricted: $\alpha > 0$ \\
+P9 & With \code{hybrid} and $\gamma = 1$, the window share falls as $1/i$ & Restricted: $\gamma_l = 1$, kernel $\ge c > 0$ \\
 P10 (F) & A window without RoPE cannot give exact previous-token attention in layer 0 & Restricted: no position input \\
 \bottomrule
 \end{tabularx}
