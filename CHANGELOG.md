@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Name the run set of the stage 1 rank correlation
+
+Issues: none
+
+- Fixed: Section 7.5 states that +0.31 and $-0.06$ come from the six stage 1 runs with feature dimension 32 in Tables 7.2 and 7.3.
+- Added: Section 7.5 gives the correlations with Run 1, which are +0.04 and $-0.09$. It also gives them without R1b, which uses `hybrid`. The five runs give $-0.20$ and $-0.36$, and the six runs with Run 1 give $-0.54$ and $-0.41$. None is clear at the 5% level.
+- Changed: The R1b note in Section 7.7 and the window note in Section 7.8 are shorter, so the main text still ends on p. 50. The facts do not change.
+
 ### 2026-10-18: Note that score differences use unrounded accuracies
 
 Issues: none
