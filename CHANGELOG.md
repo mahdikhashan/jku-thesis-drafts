@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Repeat the header of Table F.1 on its last page
+
+Issues: none
+
+- Fixed: The mean row of Table F.1 started a page without the column header. The generator now breaks the page before the last three subjects. Thus the last page starts with the header and has three rows above the mean row.
+
 ### 2026-10-18: Note that the max shift of hybrid rescales the window branch
 
 Issues: none
