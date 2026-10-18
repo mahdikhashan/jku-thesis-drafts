@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: State the four conditions of P9
+
+Issues: none
+
+- Changed: Appendix C.8 lists the four conditions of P9. The first two are gates equal to 1 with $i \ge w$, and $\alpha \ne 0$. The other two are a mean kernel value of at least $c > 0$ and a window sum of at least $s_0 > 0$.
+- Added: Appendix C.8 adds a lower bound on the window share, so the share falls as $\Theta(1/i)$. Table 4.3 points to the conditions.
+
 ### 2026-10-18: Define joint, hybrid and per-head maps precisely in Table I.2
 
 Issues: none
