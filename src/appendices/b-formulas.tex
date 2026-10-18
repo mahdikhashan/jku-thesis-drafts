@@ -18,7 +18,7 @@ The gated weights of row $i$ sum to 1, because the branch divides by its own row
 \begin{equation}
 \rho_i = \frac{\sum_{t \in W_i} e^{s_{it}}}{\sum_{j} e^{b_j} + \sum_{t \in W_i} e^{s_{it}}} \le 1 .
 \end{equation}
-Thus the total weight of the row is $1 + \alpha\rho_i$. For $\alpha \ge 0$, the share of the window is $\alpha\rho_i / (1 + \alpha\rho_i)$. This value grows with $\alpha\rho_i$, so it is at most $\alpha/(1 + \alpha)$. With one $\alpha$ for each head (C1), the limit becomes $\alpha_h/(1+\alpha_h)$ for each head. Without the denominator in the gated branch, the limit disappears.
+Thus the total weight of the row is $1 + \alpha\rho_i$. All exponentials are positive, so $\rho_i > 0$. Thus the total weight is more than 1 only for $\alpha > 0$, and it is exactly 1 for $\alpha = 0$ (P8). For $\alpha \ge 0$, the share of the window is $\alpha\rho_i / (1 + \alpha\rho_i)$. This value grows with $\alpha\rho_i$, so it is at most $\alpha/(1 + \alpha)$. With one $\alpha$ for each head (C1), the limit becomes $\alpha_h/(1+\alpha_h)$ for each head. Without the denominator in the gated branch, the limit disappears.
 
 \section{Four equal sinks act as one sink (P7)}
 
@@ -32,10 +32,30 @@ The paper writes $\sum_j b_j$ in the denominator. With $m = 4$ sinks, one key wi
 
 The log-space form adds $\log c_t$ to the argument of the feature map. For the $\exp$ map, $\exp(W^\top \vx + \log c_t) = c_t \exp(W^\top \vx)$, which gives the gate product. For the softmax map, the same constant appears in every element of the softmax and cancels: $\mathrm{softmax}(W^\top \vx + \log c_t) = \mathrm{softmax}(W^\top \vx)$. Thus with the softmax map of Table~13, the gate disappears from this form.
 
-\section{The shared denominator (\code{hybrid})}
+\section{The decode forms equal the parallel forms (P5)}
+
+During generation, the gated branch keeps the states $\vS_i$ and $\vz_i$ of P1, and the window keeps the last $w$ keys and values. For \code{joint}, the gated sums are those of P1, and the window and sink sums run over the same keys as in the parallel form. With \code{window_rope}, the cache keeps the rotated key $R_t \vk_t$, and step $i$ rotates its query to $R_i \vq_i$. By \cref{eq:rope}, $(R_i \vq_i)^\top (R_t \vk_t) = \vq_i^\top R_{t-i}\, \vk_t$, which is the score of the parallel form. This holds only if the model passes the true positions during generation.
+
+\section{The \code{joint} denominator (P6)}
+\label{app:joint}
+
+The option \code{joint} puts both branches and the sinks into one denominator, on the scale $e^{s_{it}}$ of the window, with $\alpha \ge 0$:
+\begin{equation}
+\vy_i = \frac{\sum_{t \le i} w_{it}\, \vv_t + \alpha \sum_{t \in W_i} e^{s_{it}}\, \vv_t}{\sum_{t \le i} w_{it} + \alpha \left( \sum_{t \in W_i} e^{s_{it}} + \sum_j e^{b_j} \right)} .
+\end{equation}
+The code divides the numerator and the denominator by $e^{m_i}$, with $m_i$ the largest of 0, the window scores and the sink logits. This only keeps the numbers in range, so the output does not change. In contrast, \code{hybrid} divides only the window and sink terms by $e^{m_i}$ (\cref{app:hybrid}).
+
+Each half of $\phi_q(\vq_i)$ and $\phi_k(\vk_t)$ is a softmax, so the product of two halves is at most 1. With gates in $(0, 1)$, this gives $w_{it} \in (0, 2]$. Let $M_i = \max_{t \in W_i} s_{it}$ and $C_i = \sum_{t \le i} c_{it}$. Then the share of the gated branch is at most $2C_i / (2C_i + \alpha e^{M_i})$. For a large positive $M_i$, this bound falls as $e^{-M_i}$. The float64 check used 1B sizes, random $\vq$ and $\vk$, and 1,024 tokens. The measured gated shares at the start values were $7 \times 10^{-4}$ at $M_i \approx 2$, $2 \times 10^{-4}$ at $M_i \approx 5$ and $5 \times 10^{-6}$ at $M_i \approx 10$. The row form gave 0.50, and \code{hybrid} with $\alpha = 0.1$ gave 0.05--0.39. These measurements refute P6 for $M_i > 0$.
+
+\section{The shared denominator (\code{hybrid}, P9)}
+\label{app:hybrid}
 
 Let $w_{it} = c_{it}\,\phi_q(\vq_i)^\top\phi_k(\vk_t)$ be the gated weights and $m_i$ the larger of the largest window score and the largest sink logit. The option \code{hybrid} computes
 \begin{equation}
 \vy_i = \frac{\sum_{t \le i} w_{it}\, \vv_t + |\alpha| \sum_{t \in W_i} e^{s_{it} - m_i}\, \vv_t}{\sum_{t \le i} w_{it} + |\alpha| \left( \sum_{t \in W_i} e^{s_{it} - m_i} + \sum_j e^{b_j - m_i} \right)} .
 \end{equation}
-The row is a weighted mean of the values with a total weight below 1. The share of the gated branch is its part of the denominator. If the gates are 1, the gated sum grows with the position $i$, but the window sum has at most 128 terms. Thus the window share falls approximately as $1/i$ (P9).
+The row is a weighted mean of the values with a total weight below 1. The share of the gated branch is its part of the denominator. P9 needs two conditions: $\gamma_l = 1$ at all positions, and a mean value of $\phi_q(\vq_i)^\top\phi_k(\vk_t)$ of at least a constant $c > 0$. Then the gated sum is at least $c\, i$. Each window and sink term is at most $|\alpha|$, so their sum is at most $|\alpha|(w + m)$. Thus the window share is at most $|\alpha|(w + m) / (c\, i)$, and it falls approximately as $1/i$. The float64 check found share $\times$ position at 0.44--0.45 from position 16 to 256.
+
+\section{A window without RoPE in layer 0 (P10)}
+
+Llama has no position embeddings, so the input $\vx_t$ of layer 0 depends only on the token at position $t$. Without RoPE, the score $s_{it} = \vq_i^\top \vk_t / \sqrt{d}$ then depends only on the tokens at positions $i$ and $t$. Let the tokens at $i-1$ and $i-2$ be the same. Then $s_{i,i-1} = s_{i,i-2}$, so the two keys get the same weight. Exact previous-token attention puts all weight on $i-1$ and none on $i-2$, so the window cannot give it. The float64 check gave a weight difference of exactly 0 without RoPE and 0.329 with RoPE. In deeper layers, the input can carry position information, so the claim holds only without position input.

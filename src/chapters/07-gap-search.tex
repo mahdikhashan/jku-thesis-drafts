@@ -144,7 +144,7 @@ R1b: per-head $\alpha$ and maps, \code{hybrid}, $\alpha$ start 0.1 & \textbf{3.0
 \label{tab:v2-runs}
 \end{table}
 
-C1 lowered the loss by 4.2\%, but the accuracy did not change. R1 stopped at 19\% of the first epoch, because \code{joint} gives the gated branch almost no weight at the start values (\cref{tab:proofs}, P6). R1b gave the lowest loss of all Lizard runs at that time, 23.2\% below config 1, but ARC-Easy fell by 6.6 points ($z \approx -4.9$). In layer 15, the shared gate fell to 0.128. As a result, heads 14 and 23 improved by 76--78\%, but 28 of the 32 heads got worse. A short gate gives position information, so it helps local heads. However, one gate for all heads takes the long range from the other heads.
+C1 lowered the loss by 4.2\%, but the accuracy did not change. R1 stopped at 19\% of the first epoch, because \code{joint} gives the gated branch almost no weight at the start values (\cref{tab:proofs}, P6, Appendix~\ref{app:joint}). R1b gave the lowest loss of all Lizard runs at that time, 23.2\% below config 1, but ARC-Easy fell by 6.6 points ($z \approx -4.9$). In layer 15, the shared gate fell to 0.128. As a result, heads 14 and 23 improved by 76--78\%, but 28 of the 32 heads got worse. A short gate gives position information, so it helps local heads. However, one gate for all heads takes the long range from the other heads.
 
 \section{The LoLCATs attention as a control}
 \label{sec:control}

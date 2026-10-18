@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: State the conditions of P6, P8 and P9 and add the derivations of P5, P6, P9 and P10
+
+Issues: none
+
+- Changed: Table 4.3 gives the conditions of P6, P8 and P9. P6 needs a largest window score above 0, and P8 needs $\alpha > 0$. P9 needs gates equal to 1 and a kernel mean of at least $c > 0$.
+- Added: Appendix C gives the formula of `joint` and the bound and measurements that refute P6.
+- Added: Appendix C gives proof sketches for P5, P9 and P10. Section 4.6 now says that Appendix C covers all ten claims.
+
 ### 2026-10-18: Write the LoRA scaling factor as alpha_LoRA
 
 Issues: none
