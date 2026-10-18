@@ -137,7 +137,7 @@ The code of this work uses 1000 times the mean squared error of each layer. This
 \node[goal] (obj) at (5.7,0.3) {\textbf{Objective:} the causal language modeling loss\\ \footnotesize train LoRA weights on $W_Q$, $W_K$ and $W_V$};
 \node[teacher] (t) at (0,-2.5) {\textbf{Model}\\ \footnotesize the base transformer, with its attention replaced by Lizard};
 \node[teacher] (d) at (3.8,-2.5) {\textbf{Data}\\ \footnotesize the same 50K Alpaca examples, 20M tokens, 2 epochs};
-\node[lizard] (l) at (7.6,-2.5) {\textbf{LoRA fine-tuning}\\ \footnotesize on $W_Q$, $W_K$, $W_V$\\ $r = 8$, $\alpha = 16$\\ AdamW, cosine schedule with 10\% warmup};
+\node[lizard] (l) at (7.6,-2.5) {\textbf{LoRA fine-tuning}\\ \footnotesize on $W_Q$, $W_K$, $W_V$\\ $r = 8$, $\alpha_{\text{LoRA}} = 16$\\ AdamW, cosine schedule with 10\% warmup};
 \node[result] (r) at (11.4,-2.5) {\textbf{Result}\\ \footnotesize Llama-3-8B-Lizard or Mistral-7B-Lizard};
 \draw[arr] (t) -- (d);
 \draw[arr] (d) -- (l);

@@ -71,7 +71,7 @@ Setting & Stage 1 & Stage 2 \\
 \endlastfoot
 Config & \nolinkurl{distill_alpaca_clean_xent0_mse1000_lr1e-2_1b} & \nolinkurl{finetune_lora_qkvo_alpaca_clean_1b} \\
 Trained parameters & Lizard parameters only: 294,992 & LoRA on $q$, $k$, $v$ and $o$: 1,703,936. Lizard parameters frozen. \\
-LoRA & -- & $r = 8$, $\alpha = 16$, dropout 0 \\
+LoRA & -- & $r = 8$, $\alpha_{\text{LoRA}} = 16$, dropout 0 \\
 Loss & $1000 \times$ MSE for each layer & Next-token loss \\
 Optimizer & AdamW (fused), $\beta = (0.9, 0.999)$, weight decay 0 & The same \\
 Learning rate & $10^{-2}$ & $10^{-4}$ \\
