@@ -38,22 +38,22 @@ For a sequence of length $L$, \cref{eq:softmax} computes $L^2/2$ scores in each 
 
 Linear attention~\cite{katharopoulos2020} replaces $\exp(\vq^\top\vk/\sqrt{d})$ with a product $\phi(\vq)^\top \phi(\vk)$ of a feature map $\phi$ with positive values. Then the output is
 \begin{equation}
-\vy_i = \frac{\phi(\vq_i)^\top \sum_{t=1}^{i} \phi(\vk_t)\, \vv_t^\top}{\phi(\vq_i)^\top \sum_{j=1}^{i} \phi(\vk_j)} .
+\vy_i = \frac{\sum_{t=1}^{i} \phi(\vq_i)^\top \phi(\vk_t)\, \vv_t}{\phi(\vq_i)^\top \sum_{j=1}^{i} \phi(\vk_j)} .
 \label{eq:linear}
 \end{equation}
-The two sums do not depend on the query. Thus the model can keep them as a state and add one term for each new token:
+With $\phi(\vq_i)$ moved out of the sums, the sums do not depend on the query. Thus the model keeps them as a state and adds one term for each new token:
 \begin{equation}
-\vS_i = \vS_{i-1} + \phi(\vk_i)\, \vv_i^\top, \qquad \vz_i = \vz_{i-1} + \phi(\vk_i), \qquad \vy_i = \frac{\phi(\vq_i)^\top \vS_i}{\phi(\vq_i)^\top \vz_i} .
+\vS_i = \vS_{i-1} + \phi(\vk_i)\, \vv_i^\top, \qquad \vz_i = \vz_{i-1} + \phi(\vk_i), \qquad \vy_i = \frac{\vS_i^\top \phi(\vq_i)}{\phi(\vq_i)^\top \vz_i} .
 \label{eq:linear-recurrent}
 \end{equation}
-The state $\vS_i$ has the size $f \times d$, with $f$ features, and it does not grow with the length. Thus the time for each new token is constant. The price is accuracy, because a fixed state cannot store every detail of a long text.
+The state $\vS_i$ has the fixed size $f \times d$, with $f$ features, so the time for each new token is constant. The price is accuracy, because a fixed state cannot store every detail of a long text.
 
 \section{Hedgehog feature maps}
 \label{sec:hedgehog}
 
 The choice of $\phi$ decides how well \cref{eq:linear} can copy softmax attention. Hedgehog~\cite{hedgehog} learns the feature map from a matrix $W$ and two exponentials:
 \begin{equation}
-\phi(\vx) = \left[\, \mathrm{softmax}(\vx W) \oplus \mathrm{softmax}(-\vx W) \,\right] .
+\phi(\vx) = \left[\, \mathrm{softmax}(W^\top \vx) \oplus \mathrm{softmax}(-W^\top \vx) \,\right] .
 \label{eq:hedgehog}
 \end{equation}
 Here $\oplus$ joins two vectors. With $W \in \R^{d \times f}$, each query and each key gets $2f$ positive features. The Lizard paper gives the form with $\exp$ in its Section~4, but its Table~13 gives the softmax form. The code of this work uses the softmax form. Hedgehog trains $W$ so that the weights of linear attention look like the weights of softmax attention: positive, monotonic in the score, and sometimes sharp.
@@ -63,7 +63,7 @@ Here $\oplus$ joins two vectors. With $W \in \R^{d \times f}$, each query and ea
 
 Plain linear attention gives the same weight to old tokens and new tokens. Gated linear attention (GLA)~\cite{gla} therefore adds a gate $\gamma_l \in (0, 1)$ at each position, which makes old tokens less important. In Lizard's form, with one scalar gate for each position, the output is
 \begin{equation}
-\vy_i = \frac{\phi_q(\vq_i)^\top \sum_{t=1}^{i} \left( \prod_{l=t+1}^{i} \gamma_l \right) \phi_k(\vk_t)\, \vv_t^\top}
+\vy_i = \frac{\sum_{t=1}^{i} \left( \prod_{l=t+1}^{i} \gamma_l \right) \phi_q(\vq_i)^\top \phi_k(\vk_t)\, \vv_t}
 {\phi_q(\vq_i)^\top \sum_{j=1}^{i} \left( \prod_{l=j+1}^{i} \gamma_l \right) \phi_k(\vk_j)} .
 \label{eq:gla}
 \end{equation}
