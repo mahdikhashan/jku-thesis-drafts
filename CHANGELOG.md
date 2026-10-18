@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Align the head index of layer 0 with Figure 8.2
+
+Issues: none
+
+- Fixed: Section 8.2 names heads 0 and 2 of layer 0 as sharp diagonals in the teacher, and head 2 as the previous-token head. It states that Figure 8.2 shows head 0. Section 8.6 keeps head 2, because it cites the error measurements, not the figure.
+
 ### 2026-10-18: Note that window_rope and the paper's recipe were not combined
 
 Issues: none

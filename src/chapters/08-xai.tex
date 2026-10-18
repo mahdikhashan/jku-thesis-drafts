@@ -49,7 +49,7 @@ The scores of \cref{ch:repro,ch:gap} show that the model is weak, but not why. T
 \item The more local a teacher head is, the worse Lizard matches it. The correlation between the TV distance and the teacher weight outside the window is between $-0.75$ and $-0.78$. Heads with less than 30\% of their weight outside the window have a mean TV distance of 0.56. Heads with more than 70\% have only 0.21--0.25.
 \item Lizard gives all heads of a layer almost the same long-range share. Inside a layer, the teacher share outside the window has a standard deviation of 0.126 over the heads, but for Lizard it is only 0.034--0.048.
 \item Layer 15, head 14 is a local head in the teacher, which puts only 8.7\% of its weight outside the window. Lizard, however, puts 50--53\% there. Its large MSE (\cref{sec:xai-layer}) comes from too much weight far away in Lizard.
-\item Layer 0 is the worst layer (TV distance 0.49--0.60). Its head 2 attends to the previous token in the teacher, but in all trained checkpoints this head is almost empty (\cref{fig:weights}). Because the output of layer 0 is small, the MSE hardly shows this error.
+\item Layer 0 is the worst layer (TV distance 0.49--0.60). In the teacher, its heads 0 and 2 are sharp diagonals, and head 2 attends to the previous token. In all trained checkpoints, these heads are almost empty (\cref{fig:weights} shows head 0). Because the output of layer 0 is small, the MSE hardly shows this error.
 \end{itemize}
 
 \section{MSE by token position}
