@@ -37,6 +37,7 @@ Other findings are provisional:
 \item \textbf{Softmax layers or heads.} Keep one or two layers as softmax, selected by the KL divergence or by a search for G\&A heads~\cite{bick2025,klselect}. LoLCATs and Lizard report large MMLU gains with such hybrids at 8B.
 \item \textbf{A KL loss in stage 2.} Train stage 2 on the teacher's logits, as RADLADS~\cite{radlads} does.
 \item \textbf{Less gated weight at short positions.} Give the gated branch only the keys outside the window. Another way is to start the gate near 0.95 with the shared denominator, so that the gates do not close.
+\item \textbf{\code{window_rope} with the paper's recipe.} Train \code{window_rope} in float32 with the paper's recipe and with trainable Lizard parameters in stage 2. This tests whether a gated branch without saturated gates closes more of the gap on MMLU and HellaSwag.
 \item \textbf{RoPE in the gated branch.} Test $\phi(R_i\vq_i)^\top\phi(R_t\vk_t)$ as a new option.
 \item \textbf{Long-context tests.} Evaluate \code{window_rope} on passkey retrieval, Needle-in-a-Haystack and RULER at more than 2048 tokens. The Lizard paper tests up to 64K tokens.
 \item \textbf{More seeds and an efficiency benchmark.} Repeat the best run with other seeds, and measure the speed and the memory for long inputs with a chunked kernel.
