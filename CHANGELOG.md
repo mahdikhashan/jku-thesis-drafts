@@ -98,6 +98,15 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Use column vectors in all attention equations
+
+Issues: none
+
+- Fixed: Equations 2.3 and 2.6 write the numerator as a sum of scalar weights times $\mathbf{v}_t$, as in Equation 4.2. Before, the numerator was a row vector.
+- Fixed: Equation 2.4 writes the output as $\mathbf{S}_i^\top \phi(\mathbf{q}_i)$, so that all outputs are column vectors.
+- Fixed: Equation 2.5 and Appendix C write the feature map with $W^\top \mathbf{x}$ for a column vector $\mathbf{x}$.
+- Changed: section 2.4 says that the sums do not depend on the query after $\phi(\mathbf{q}_i)$ moves out of them. One sentence about the state is shorter, so that chapter 2 keeps its pages.
+
 ### 2026-10-18: Frame the contributions as diagnosis and synthesis
 
 Issues: none

@@ -10,7 +10,7 @@ Let $\vS_0 = 0$ and $\vS_i = \gamma_i \vS_{i-1} + \phi_k(\vk_i)\vv_i^\top$. By i
 \begin{equation}
 \vS_i = \sum_{t=1}^{i} \left( \prod_{l=t+1}^{i} \gamma_l \right) \phi_k(\vk_t)\, \vv_t^\top .
 \end{equation}
-The step from $i-1$ to $i$ multiplies every term by $\gamma_i$ and adds the term $t = i$, with an empty product equal to 1. Thus $\phi_q(\vq_i)^\top \vS_i$ is the numerator of \cref{eq:gla}. A second state $\vz_i = \gamma_i \vz_{i-1} + \phi_k(\vk_i)$ gives the denominator in the same way. The denominator is at least $\phi_q(\vq_i)^\top\phi_k(\vk_i) > 0$, because all features are positive. The float64 check gave a difference of $2.2 \times 10^{-16}$.
+The step from $i-1$ to $i$ multiplies every term by $\gamma_i$ and adds the term $t = i$, with an empty product equal to 1. Thus $\vS_i^\top \phi_q(\vq_i)$ is the numerator of \cref{eq:gla}. A second state $\vz_i = \gamma_i \vz_{i-1} + \phi_k(\vk_i)$ gives the denominator in the same way. The denominator is at least $\phi_q(\vq_i)^\top\phi_k(\vk_i) > 0$, because all features are positive. The float64 check gave a difference of $2.2 \times 10^{-16}$.
 
 \section{The total weight of a row and the window share (P2, P8)}
 
@@ -30,7 +30,7 @@ The paper writes $\sum_j b_j$ in the denominator. With $m = 4$ sinks, one key wi
 
 \section{The log-space form and the softmax map (P3)}
 
-The log-space form adds $\log c_t$ to the argument of the feature map. For the $\exp$ map, $\exp(\vx W + \log c_t) = c_t \exp(\vx W)$, which gives the gate product. For the softmax map, the same constant appears in every element of the softmax and cancels: $\mathrm{softmax}(\vx W + \log c_t) = \mathrm{softmax}(\vx W)$. Thus with the softmax map of Table~13, the gate disappears from this form.
+The log-space form adds $\log c_t$ to the argument of the feature map. For the $\exp$ map, $\exp(W^\top \vx + \log c_t) = c_t \exp(W^\top \vx)$, which gives the gate product. For the softmax map, the same constant appears in every element of the softmax and cancels: $\mathrm{softmax}(W^\top \vx + \log c_t) = \mathrm{softmax}(W^\top \vx)$. Thus with the softmax map of Table~13, the gate disappears from this form.
 
 \section{The shared denominator (\code{hybrid})}
 
