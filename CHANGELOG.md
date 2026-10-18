@@ -106,6 +106,12 @@ Issues: none
 - Added: Section 9.2 gives both sides of RoPE in the window. The window sees only distances 0 to 127, but the gate no longer has to learn a decay.
 - Added: Section 10.5, Section 11.2 and Section 11.3 name the missing long-context tests. Future work proposes passkey retrieval, Needle-in-a-Haystack and RULER at more than 2048 tokens.
 - Changed: Two sentences in Section 10.2 are shorter, so the main text still ends on p. 50.
+### 2026-10-18: Note that R1b changes four settings at once
+
+Issues: none
+
+- Changed: Section 7.7 states that R1b changes four settings at once, so Table 7.3 alone does not assign its results to one setting. No run tested the maps for each head with the row form.
+- Changed: Section 7.7 points to Section 9.5. There, `hybrid` with the start value 0.1 and shared maps also closed the gate in 9 of 16 layers and lowered ARC-Easy by 7.3 points.
 
 ### 2026-10-18: Define the LoLCATs window weight and the conditions of the hybrid equivalence
 
