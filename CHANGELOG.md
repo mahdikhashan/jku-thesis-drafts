@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Note that R1b changes four settings at once
+
+Issues: none
+
+- Changed: Section 7.7 states that R1b changes four settings at once, so Table 7.3 alone does not assign its results to one setting. No run tested the maps for each head with the row form.
+- Changed: Section 7.7 points to Section 9.5. There, `hybrid` with the start value 0.1 and shared maps also closed the gate in 9 of 16 layers and lowered ARC-Easy by 7.3 points.
+
 ### 2026-10-18: Define the LoLCATs window weight and the conditions of the hybrid equivalence
 
 Issues: none
