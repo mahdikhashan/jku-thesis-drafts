@@ -255,9 +255,9 @@ Three claims matter most for the later chapters. P8 shows that a Lizard row is n
 \section{Lizard, LoLCATs, GLA and Liger in formulas}
 \label{sec:fourmethods}
 
-With the notation $\kappa_{it} = \phi(\vq_i)^\top\phi(\vk_t)$, the gate products $c_{it}$ and the window scores $s_{it}$, the outputs of Lizard and LoLCATs are
+With the notation $\kappa_{it} = \phi_q(\vq_i)^\top\phi_k(\vk_t)$, the gate products $c_{it}$ and the window scores $s_{it}$, the outputs of Lizard and LoLCATs are
 \begin{align}
 \text{Lizard:}\quad \vy_i &= \frac{\sum_{t \le i} c_{it}\, \kappa_{it}\, \vv_t}{\sum_{t \le i} c_{it}\, \kappa_{it}} + \alpha\, \frac{\sum_{t \in W_i} e^{s_{it}} \vv_t}{\sum_{j} e^{b_j} + \sum_{t \in W_i} e^{s_{it}}}, \\
-\text{LoLCATs:}\quad \vy_i &= \frac{\sum_{t \in W_i} a\, e^{s_{it}} \vv_t + \sum_{t \le i - w} \kappa_{it}\, \vv_t}{\sum_{t \in W_i} a\, e^{s_{it}} + \sum_{t \le i - w} \kappa_{it}} .
+\text{LoLCATs:}\quad \vy_i &= \frac{\sum_{t \in W_i} a\, e^{s_{it} - m_i} \vv_t + \sum_{t \le i - w} \kappa_{it}\, \vv_t}{\sum_{t \in W_i} a\, e^{s_{it} - m_i} + \sum_{t \le i - w} \kappa_{it}} .
 \end{align}
-LoLCATs gives an exact weighted mean of the values, because its linear part excludes the window tokens. Lizard, in contrast, counts the window tokens twice, one time in each branch. The \code{hybrid} option of v2 equals LoLCATs under three conditions: all gates are 1, there are no sinks, and the linear sums cover only $t \le i - w$.
+In LoLCATs, $a = \sigma(\cdot)$ of a trained factor for each head is the weight of the window, and $m_i = \max_{t \in W_i} s_{it}$. LoLCATs applies RoPE to $\vq_i$ and $\vk_t$ before both branches, so its $s_{it}$ and $\kappa_{it}$ use rotated vectors. Lizard uses no RoPE in either branch. LoLCATs gives an exact weighted mean of the values, because its linear part excludes the window tokens. Lizard, in contrast, counts the window tokens twice, one time in each branch. For the same queries and keys, the \code{hybrid} option of v2 (\cref{app:hybrid}) equals LoLCATs under four conditions. All gates are 1, there are no sinks, the linear sums cover only $t \le i - w$, and $|\alpha| = a$. Without sinks, the shift $m_i$ of \code{hybrid} is the shift of LoLCATs. The inputs still differ, because v2 has no RoPE in the gated branch, even with \code{window_rope}.

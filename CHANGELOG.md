@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Define the LoLCATs window weight and the conditions of the hybrid equivalence
+
+Issues: none
+
+- Fixed: Section 4.10 defines the LoLCATs window weight $a$ and writes the max shift $m_i$ in Equation 4.3.
+- Fixed: Section 4.10 states that LoLCATs applies RoPE to the queries and keys of both branches, and Lizard in neither. $\kappa_{it}$ now uses $\phi_q$ and $\phi_k$.
+- Changed: The `hybrid` option equals LoLCATs for the same queries and keys under four conditions. The new fourth condition is $|\alpha| = a$.
+
 ### 2026-10-18: State the conditions of P6, P8 and P9 and add the derivations of P5, P6, P9 and P10
 
 Issues: none
