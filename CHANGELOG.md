@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Note that the max shift of hybrid rescales the window branch
+
+Issues: none
+
+- Added: Appendix C.6 states that the shift $m_i$ in Equation C.3 does not cancel. The gated weights do not get the factor $e^{-m_i}$, so the shift rescales the window and sink terms by a query-dependent factor.
+
 ### 2026-10-18: State that no benchmark tests long inputs
 
 Issues: none
