@@ -17,7 +17,7 @@
 
 PIQA and ARC-Easy prompts are short, so the window does almost all the work. A window with RoPE computes the teacher scores inside the window, so these two tasks mostly test the window, and \code{window_rope} reaches the teacher. MMLU, in contrast, is different in three ways. First, the 5-shot prompts have up to 2048 tokens, so the gated branch acts on most of the context. Second, the task tests knowledge, and the teacher itself is only 6.7 points above chance. Third, the answer is one letter, so the model must connect the right option with its letter. Bick et al.~\cite{bick2025} explain that a few sharp retrieval heads do this step, and that recurrent models give smoother attention. This agrees with the results, but the project did not test it.
 
-The full MMLU results add two facts. First, the student follows the teacher: it is right much more often when the teacher is right, so it keeps part of the knowledge. Second, the gap does not grow with the prompt length, so the long context alone does not explain the gap. Stage 2 may also matter: it uses the next-token loss on Alpaca, not the teacher's logits.
+The full MMLU results add two facts. First, the student follows the teacher: it is right much more often when the teacher is right, so it keeps part of the knowledge. Second, within a subject, the gap does not grow with the prompt length (\cref{tab:mmlu-length}). Stage 2 may also matter: it uses the next-token loss on Alpaca, not the teacher's logits.
 
 \section{Comparison with other papers}
 \label{sec:compare-papers}

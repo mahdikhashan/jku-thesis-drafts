@@ -33,7 +33,7 @@ Other findings are provisional:
 \label{sec:future}
 
 \begin{enumerate}
-\item \textbf{Checks on MMLU without training.} Evaluate MMLU 0-shot, with a beginning-of-text token, with rotated options and without the gated branch. These checks separate a loss of knowledge from a failure of the letter step.
+\item \textbf{Checks on MMLU without training.} Evaluate the teacher and \code{window_rope} on MMLU 0-shot, without the examples before the question. Also test MMLU with a beginning-of-text token, with rotated options and without the gated branch. These checks separate a loss of knowledge from a failure of the letter step.
 \item \textbf{Softmax layers or heads.} Keep one or two layers as softmax, selected by the KL divergence or by a search for G\&A heads~\cite{bick2025,klselect}. LoLCATs and Lizard report large MMLU gains with such hybrids at 8B.
 \item \textbf{A KL loss in stage 2.} Train stage 2 on the teacher's logits, as RADLADS~\cite{radlads} does.
 \item \textbf{Less gated weight at short positions.} Give the gated branch only the keys outside the window. Another way is to start the gate near 0.95 with the shared denominator, so that the gates do not close.
