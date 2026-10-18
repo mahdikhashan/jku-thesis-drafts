@@ -54,6 +54,8 @@ Let $w_{it} = c_{it}\,\phi_q(\vq_i)^\top\phi_k(\vk_t)$ be the gated weights and 
 \begin{equation}
 \vy_i = \frac{\sum_{t \le i} w_{it}\, \vv_t + |\alpha| \sum_{t \in W_i} e^{s_{it} - m_i}\, \vv_t}{\sum_{t \le i} w_{it} + |\alpha| \left( \sum_{t \in W_i} e^{s_{it} - m_i} + \sum_j e^{b_j - m_i} \right)} .
 \end{equation}
+Here, the shift $m_i$ is more than a numerical step. In the row form, $e^{-m_i}$ cancels inside the window branch. In this equation, the gated weights $w_{it}$ do not get the factor $e^{-m_i}$. Thus the shift multiplies the window and sink terms by $e^{-m_i}$ relative to the gated branch, and this factor depends on the query. Each window term $e^{s_{it} - m_i}$ is then in $(0, 1]$, on a scale similar to $w_{it} \in (0, 2]$ (\cref{app:joint}). LoLCATs uses the same scaling to keep the two branches comparable (\cref{sec:fourmethods}).
+
 The row is a weighted mean of the values with a total weight below 1. The share of the gated branch is its part of the denominator. P9 needs two conditions: $\gamma_l = 1$ at all positions, and a mean value of $\phi_q(\vq_i)^\top\phi_k(\vk_t)$ of at least a constant $c > 0$. Then the gated sum is at least $c\, i$. Each window and sink term is at most $|\alpha|$, so their sum is at most $|\alpha|(w + m)$. Thus the window share is at most $|\alpha|(w + m) / (c\, i)$, and it falls approximately as $1/i$. The float64 check found share $\times$ position at 0.44--0.45 from position 16 to 256.
 
 \section{A window without RoPE in layer 0 (P10)}
