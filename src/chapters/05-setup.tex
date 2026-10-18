@@ -27,7 +27,7 @@ Learning rate, stage 2 & $5 \times 10^{-4}$ & $10^{-4}$ (5$\times$ lower) \\
 \textbf{Schedule} & \textbf{Cosine, 10\% warmup, minimum 0.1$\times$ peak} & \textbf{Almost constant (reduce on plateau), no warmup} \\
 \textbf{Gradient clipping} & \textbf{1.0} & \textbf{None} \\
 AdamW $\beta$ & (0.9, 0.99) & (0.9, 0.999) \\
-LoRA & $r = 8$, $\alpha = 16$, on $W_Q, W_K, W_V$ & $r = 8$, $\alpha = 16$, on $q, k, v$ and $o$ \\
+LoRA & $r = 8$, $\alpha_{\text{LoRA}} = 16$, on $W_Q, W_K, W_V$ & $r = 8$, $\alpha_{\text{LoRA}} = 16$, on $q, k, v$ and $o$ \\
 Lizard parameters in stage 2 & Not given & Frozen \\
 Checkpoint & Not given & Best validation loss \\
 \bottomrule

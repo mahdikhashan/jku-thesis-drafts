@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Write the LoRA scaling factor as alpha_LoRA
+
+Issues: none
+
+- Fixed: Figure 4.2(b), Table 5.1 and Table D.2 write the LoRA scaling factor as $\alpha_{\text{LoRA}} = 16$, as in section 2.9. Thus $\alpha$ names only the weight of the window branch.
+
 ### 2026-10-18: Give the start value of the sinks and the count of each feature map
 
 Issues: none
