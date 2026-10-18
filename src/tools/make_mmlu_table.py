@@ -42,9 +42,11 @@ lines = [
     r'\label{tab:mmlu-subjects}\\',
     r'\endlastfoot',
 ]
-for r in rows:
+for i, r in enumerate(rows):
     name = r['subject'].replace('_', ' ')
     t, f, w = float(r['teacher']), float(r['first_lizard']), float(r['window_rope_stage2'])
+    if i == len(rows) - 3:  # Break before the last 3 rows, so the mean row does not start a page without the header
+        lines.append(r'\pagebreak')
     lines.append(f"{name} & {int(r['questions']):,} & {t:.1f} & {f:.1f} & {w:.1f} & ${w - t:+.1f}$ \\\\")
 lines += [
     r'\midrule',
