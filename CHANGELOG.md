@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Define joint, hybrid and per-head maps precisely in Table I.2
+
+Issues: none
+
+- Fixed: Table I.2 no longer calls `hybrid` the LoLCATs form. It states that `joint` uses the window terms without a shift and `hybrid` uses the LoLCATs shift. Unlike LoLCATs, `hybrid` keeps the gates and the sinks and sums the gated branch over all earlier tokens.
+- Fixed: Table I.2 states that `feature_map_per_head: true` gives 32 query maps and 32 key maps, after the 8 key heads are repeated to 32.
+
 ### 2026-10-18: Repeat the header of Table F.1 on its last page
 
 Issues: none
