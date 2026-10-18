@@ -72,9 +72,9 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 \toprule
 Parameter & Shape & Count & Function \\
 \midrule
-\code{phi_q}, \code{phi_k} & $64 \times 128$ each & 16,384 & Feature maps with 256 features. All heads share them. \\
+\code{phi_q}, \code{phi_k} & $64 \times 128$ each & 8,192 each, 16,384 total & Feature maps with 256 features. All heads share them. \\
 \code{W_gamma} & $2048 \times 1$ & 2,048 & Gate. Start value 0, so $\gamma = 0.5$ at the start. \\
-\code{meta_tokens} & 4 & 4 & Sink logits in the window denominator \\
+\code{meta_tokens} & 4 & 4 & Sink logits $b_1, \dots, b_4$ in the window denominator. Start value 0 for all four. \\
 \code{alpha_blend} & 1 & 1 & Weight $\alpha$ of the window branch. Start value 1. \\
 \midrule
 Total & & 18,437 & \\
@@ -207,6 +207,7 @@ D2: feature maps for each head & Not given. The LoLCATs default has one map for 
 D3: activation & Section 4 gives $\exp$. Table 13 gives softmax. & Softmax \\
 D5: sink term & The equation has $\sum_j b_j$, but the text calls $b_j$ a logit. & $\sum_j \exp(b_j)$ \\
 Gate start value & Not given & $W_\gamma = 0$, so $\gamma = 0.5$ \\
+Sink start value & Not given & $b_j = 0$ for all four sinks \\
 $\alpha$ & Not listed as a learnable parameter in the loss & Learnable, start value 1 \\
 \bottomrule
 \end{tabularx}

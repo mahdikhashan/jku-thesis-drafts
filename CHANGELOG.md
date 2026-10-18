@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Give the start value of the sinks and the count of each feature map
+
+Issues: none
+
+- Changed: Table 4.1 gives the start value 0 for all four sink logits $b_1, \dots, b_4$. This is the precondition of P7.
+- Changed: Table 4.1 gives 8,192 parameters for each feature map and 16,384 for both.
+- Added: Table 4.2 has the row "Sink start value" with the choice of the code, $b_j = 0$.
+
 ### 2026-10-18: State the repetition of the key-value heads in section 4.1
 
 Issues: none
