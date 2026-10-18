@@ -25,6 +25,7 @@ Other findings are provisional:
 \item The gain of RoPE in the window comes from one model size, one data set and one harness version. Other linearization methods and models may behave differently.
 \item The cause of the MMLU gap is not tested directly. Thus the retrieval heads of Bick et al.\ are a plausible explanation, not a result of this thesis.
 \item Each run has one seed, and all runs use one model size, one data set and one harness version. Thus the results may not carry over to other models or other setups.
+\item The gain of \code{window_rope} holds for prompts of at most 2048 tokens. Its retrieval before the window and its behavior on longer inputs are not known.
 \item The code of the Lizard authors may differ from their paper. This is a possibility, not a fact.
 \end{itemize}
 
@@ -37,6 +38,7 @@ Other findings are provisional:
 \item \textbf{A KL loss in stage 2.} Train stage 2 on the teacher's logits, as RADLADS~\cite{radlads} does.
 \item \textbf{Less gated weight at short positions.} Give the gated branch only the keys outside the window. Another way is to start the gate near 0.95 with the shared denominator, so that the gates do not close.
 \item \textbf{RoPE in the gated branch.} Test $\phi(R_i\vq_i)^\top\phi(R_t\vk_t)$ as a new option.
+\item \textbf{Long-context tests.} Evaluate \code{window_rope} on passkey retrieval, Needle-in-a-Haystack and RULER at more than 2048 tokens. The Lizard paper tests up to 64K tokens.
 \item \textbf{More seeds and an efficiency benchmark.} Repeat the best run with other seeds, and measure the speed and the memory for long inputs with a chunked kernel.
 \item \textbf{A hyperparameter search.} An Optuna study could use the mean of PIQA and ARC-Easy as its score.
 \end{enumerate}

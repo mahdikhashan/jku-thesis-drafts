@@ -41,6 +41,8 @@ RoPE is only in the window branch. The function \code{window_inputs} rotates the
 
 \textbf{The gated branch still has no position code.} Its only explicit position information is the decay $\prod \gamma$, and in \code{window_rope}, 99.9--100.0\% of the tokens in layers 1--15 have $\gamma > 0.999$. \Cref{fig:gate-decay} shows what this means. If all gates are above 0.999, a token keeps more than $0.999^{128} \approx 0.88$ of its weight after 128 tokens and more than $0.999^{2048} \approx 0.13$ after 2048 tokens. Thus in these layers, the gated branch is almost a mean of the earlier tokens, with weights from the feature similarity. Layer 0 is different, because its gate keeps 0.87 of the weight after 128 tokens.
 
+\textbf{The trade-off for long inputs.} In the window, RoPE sees only the distances 0 to 127, so long inputs give no new RoPE angles. However, the window now does the local work, so the gate does not have to learn a decay. The Lizard paper removes RoPE from the window so that the gate learns the relative position and the model works on longer inputs (\cref{sec:rw-linearization}). With $\gamma > 0.999$, the gated branch hardly forgets. Thus this thesis does not show whether \code{window_rope} can use a token from before the window or work on inputs longer than 2048 tokens.
+
 \begin{figure}[ht]
 \centering
 \begin{figurebox}

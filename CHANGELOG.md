@@ -98,6 +98,14 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: State that no benchmark tests long inputs
+
+Issues: none
+
+- Added: Section 5.4 states that no prompt has more than 2048 tokens.
+- Added: Section 9.2 gives both sides of RoPE in the window. The window sees only distances 0 to 127, but the gate no longer has to learn a decay.
+- Added: Section 10.5, Section 11.2 and Section 11.3 name the missing long-context tests. Future work proposes passkey retrieval, Needle-in-a-Haystack and RULER at more than 2048 tokens.
+- Changed: Two sentences in Section 10.2 are shorter, so the main text still ends on p. 50.
 ### 2026-10-18: Note that R1b changes four settings at once
 
 Issues: none
