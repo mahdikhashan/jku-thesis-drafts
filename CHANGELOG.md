@@ -98,6 +98,16 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Separate prompt length from subject on MMLU
+
+Issues: none
+
+- Added: Table F.2 gives teacher and student accuracy, the kept part above chance and $P(\text{S} \mid \text{T})$ for each quarter of the prompt length. It covers all subjects and the 18 subjects where the teacher gets at least 35%.
+- Added: Appendix F compares the shorter and the longer half within each of these 18 subjects. The gap is 9.4 and 9.5 points.
+- Added: `tools/mmlu_length.py` computes Table F.2 and the split within the subjects from the answer files of the full MMLU run.
+- Changed: Section 9.8 states that the quarters differ in subject and teacher accuracy. It now concludes only that the data do not show an effect of the prompt length. Section 10.2 points to Table F.2.
+- Changed: Section 11.3 proposes 0-shot MMLU for the teacher and `window_rope`, without the examples before the question.
+
 ### 2026-10-18: State the four conditions of P9
 
 Issues: none

@@ -293,7 +293,7 @@ Entropy over the four letters & 1.904 bits & 1.900 bits \\
 \label{fig:mmlu-subjects}
 \end{figure}
 
-\textbf{The gap does not grow with the prompt length.} In the four quarters of the prompt length, the gap is 5.9, 3.8, 2.4 and 4.5 points. The shortest prompts even have the largest gap. The length and the subject are not independent, but this result does not support the idea that the long 5-shot context causes the gap.
+\textbf{Within a subject, the gap does not grow with the prompt length.} In the four quarters of the prompt length, the gap is 5.9, 3.8, 2.4 and 4.5 points. However, the teacher gets 35.6 in the shortest quarter and only 29.1--29.8 in the others. Thus the quarters differ in subject and in difficulty (\cref{tab:mmlu-length}). In the longest quarter, the student is right on 38.0\% of the questions that the teacher answers right, against 47.5--60.8\% in the other quarters. A split within each subject removes the subject. This test uses the 18 subjects where the teacher gets at least 35\%. There, the shorter and the longer half of each subject give the same gap (9.4 and 9.5 points). Thus the data do not show an effect of the prompt length. Only a 0-shot evaluation can test the 5-shot context directly (\cref{sec:future}).
 
 \section{Letters and ties on MMLU}
 \label{sec:ties}
