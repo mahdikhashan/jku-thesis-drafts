@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: Note that score differences use unrounded accuracies
+
+Issues: none
+
+- Added: The captions of Tables 9.4, 9.6 and 9.7 state that the differences come from the unrounded accuracies. Thus a difference can differ by 0.1 from the difference of the rounded values in the table.
+
 ### 2026-10-18: Explain the window of the LoLCATs control
 
 Issues: none

@@ -145,7 +145,7 @@ MMLU, all questions & 23.3 & \textbf{27.2} $\pm$ 0.4 & +3.9 & 31.7 $\pm$ 0.4 \\
 Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376), the MMLU subset (285) and all MMLU questions (14,042). $\pm$ gives the binomial SE.}
+\caption[\code{window_rope} after stage 2]{\code{window_rope} after stage 2. Accuracy in \% (\code{acc}) on PIQA (1,838 questions), ARC-Easy (2,376), the MMLU subset (285) and all MMLU questions (14,042). $\pm$ gives the binomial SE. Differences in the text come from the unrounded accuracies, so they can differ by 0.1 from the difference of the rounded values.}
 \label{tab:rope-stage2}
 \end{table}
 
@@ -208,7 +208,7 @@ LoLCATs, paper & 74.6 & 63.0 & 35.1 & 63.7 & 61.5 & 27.3 \\
 Lizard, paper & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 29.8 \\
 \bottomrule
 \end{tabular*}
-\caption[\code{window_rope} against Table 9 of the paper]{\code{window_rope} after stage 2 against Table~9 of the paper. Accuracy in \%. ARC-Challenge, HellaSwag and WinoGrande use \code{acc_norm}, \code{acc_norm} and \code{acc}, as in the paper. The other tasks use \code{acc}. \Cref{tab:benchmarks} gives the number of questions of each task.}
+\caption[\code{window_rope} against Table 9 of the paper]{\code{window_rope} after stage 2 against Table~9 of the paper. Accuracy in \%. ARC-Challenge, HellaSwag and WinoGrande use \code{acc_norm}, \code{acc_norm} and \code{acc}, as in the paper. The other tasks use \code{acc}. \Cref{tab:benchmarks} gives the number of questions of each task. Differences in the text come from the unrounded accuracies, so they can differ by 0.1 from the difference of the rounded values.}
 \label{tab:table9}
 \end{table}
 
@@ -236,7 +236,7 @@ HellaSwag & $\mathbf{-3.0}$ & 0.31 & $-9.7$ & 336 / 637 & $\mathbf{1.6 \cdot 10^
 WinoGrande & $-0.6$ & 1.47 & $-0.4$ & 169 / 176 & 1 & $[-3.3, +2.4]$ \\
 \bottomrule
 \end{tabular*}
-\caption[Paired tests of \code{window_rope} against the teacher]{Paired tests of \code{window_rope} after stage 2 against the teacher in this harness. The difference is the student minus the teacher, in points. \enquote{Only student / only teacher} counts the questions that only one model answers right. The Holm $p$ adjusts the McNemar $p$ over the five tasks. The interval comes from a paired bootstrap.}
+\caption[Paired tests of \code{window_rope} against the teacher]{Paired tests of \code{window_rope} after stage 2 against the teacher in this harness. The difference is the student minus the teacher, in points. \enquote{Only student / only teacher} counts the questions that only one model answers right. The Holm $p$ adjusts the McNemar $p$ over the five tasks. The interval comes from a paired bootstrap. The differences come from the unrounded accuracies.}
 \label{tab:paired}
 \end{table}
 
