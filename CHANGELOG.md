@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-18: State the repetition of the key-value heads in section 4.1
+
+Issues: none
+
+- Changed: section 4.1 says that the code repeats the 8 key-value heads of the teacher to 32 heads before the feature maps. Thus each of the 32 heads keeps its own state. The section refers to Appendix H.3 for the size of the cache.
+
 ### 2026-10-18: Use column vectors in all attention equations
 
 Issues: none
