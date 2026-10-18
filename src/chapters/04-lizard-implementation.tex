@@ -8,7 +8,7 @@
 Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with two branches (\cref{fig:lizard-layer}). The teacher projections $W_Q$, $W_K$, $W_V$ and $W_O$ stay as they are, and Lizard adds five small parameters to each layer.
 
 \begin{description}[leftmargin=0.6cm,style=nextline]
-\item[Gated branch] Gated linear attention (\cref{eq:gla}) with Hedgehog feature maps $\phi_q$ and $\phi_k$ (\cref{eq:hedgehog}). The gate is one scalar for each token, $\gamma_i = \sigma(W_\gamma \vx_i)$. All 32 heads of a layer share the feature maps and the gate. The branch divides by its own row sum, so its weights sum to 1.
+\item[Gated branch] Gated linear attention (\cref{eq:gla}) with Hedgehog feature maps $\phi_q$ and $\phi_k$ (\cref{eq:hedgehog}). The gate is one scalar for each token, $\gamma_i = \sigma(W_\gamma \vx_i)$. All 32 heads of a layer share the feature maps and the gate. The code repeats the 8 key-value heads of the teacher to 32 heads before the feature maps. Thus each of the 32 heads keeps its own state (\cref{sec:gen-memory}). The branch divides by its own row sum, so its weights sum to 1.
 \item[Window branch] Softmax attention over the last $w = 128$ keys, with $m = 4$ sink logits in the denominator (\cref{eq:window}). The paper calls it \emph{anchor window attention}. It has no RoPE.
 \item[Output] The two branches add up: $\hat\vy_i = \hat\vy^{\text{gate}}_i + \alpha\, \hat\vy^{\text{win}}_i$, with one learnable $\alpha$ for each layer.
 \end{description}
