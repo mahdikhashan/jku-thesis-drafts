@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-20: Name one supervisor on the title page
+
+Issues: none
+
+- Changed: the title page names one supervisor, Dipl.-Ing. Dr. Pieter-Jan Hoedt. I remove the thesis supervisor Univ.-Prof. Mag. Dr. Günter Klambauer and the assistant thesis supervisor line.
+
 ### 2026-10-20: Point the code repository to lizard-reproduction
 
 Issues: none
