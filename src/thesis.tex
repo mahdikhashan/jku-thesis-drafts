@@ -37,7 +37,12 @@
 \submissiondepartment{Institute for Machine Learning}
 %% No \keywords: the title page shows no keywords. The PDF metadata keeps them.
 \hypersetup{pdfkeywords={linear attention, linearization, distillation, Lizard, LoLCATs, rotary position embedding, reproduction study, interpretability}}
+%% The title page has no link boxes (the reference thesis has none there). The preamble sets them for the other pages.
+\hypersetup{pdfborder={0 0 0}}
 \maketitle
+\hypersetup{pdfborder={0 0 0.5}}
+%% The rule under the page head of the reference thesis, on all pages after the title page
+\KOMAoption{headsepline}{true}
 
 \input{frontmatter/abstract}
 

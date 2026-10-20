@@ -109,6 +109,7 @@ Issues: none
 - Changed: chapter headings have no word "Chapter". Captions have no hanging indent, and figures have no frame.
 - Changed: the abstract is one paragraph with the main numbers and the link to the code.
 - Changed: the references use the style `trad-plain` with the title "References". Links get red, green and cyan boxes in PDF viewers.
+- Fixed: the title page has no rule under the page head and no link box.
 - Changed: `make lint` checks only README.md, CHANGELOG.md and outline.md. Rule 4 of the guideline describes the new style.
 - Removed: the appendices A to I, the list of abbreviations and the finding boxes. The main text keeps the facts that it needs.
 - Removed: the timeline figure, the pipeline figure and `src/tools/make_mmlu_table.py`.
