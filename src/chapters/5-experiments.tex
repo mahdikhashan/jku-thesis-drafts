@@ -1,0 +1,307 @@
+% Chapter 5
+\chapter{Experiments}
+\label{ch:experiments}
+
+\section{Overview}
+\label{sec:exp-overview}
+
+This section examines the proposed change, RoPE in the window branch. First I describe the training setup of \code{window_rope} and test the predictions of \cref{sec:predictions} on the results after stage 1. Hereafter I examine the final model after stage 2 and a follow-up experiment with the shared denominator of LoLCATs. Then I compare the final model with the paper, with the teacher on the same questions, and with other published results, including a detailed analysis of MMLU. The section is closed with a summary, where I discuss the results, the lessons of the study and its limits.
+
+\section{Training setup}
+\label{sec:rope-setup}
+
+In order to test the diagnosis and nothing else, \code{window_rope} changes a single option and keeps the full setup of Run~1 (\cref{sec:setup}): the model config \code{distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope} with the feature dimension 128, the window 128 and four sinks, the stage 1 config with the learning rate $10^{-2}$, the stage 2 config with LoRA on $q$, $k$, $v$ and $o$, bf16, the seed 0, and the same start values of the Lizard parameters. As in Run~2, stage 2 trains only the LoRA weights, while the Lizard parameters stay frozen. Stage 1 runs on an NVIDIA A100 and stage 2 on an H200. Thus the model differs from the first Lizard model only in its model config and in the GPU of stage 1.
+
+\section{Results after stage 1}
+\label{sec:rope-stage1}
+
+\Cref{tab:predictions} compares the predictions with the results, and all six predictions hold. The stage 1 loss falls to 1.2290, which is even below 2.43, thus the trained gated branch adds to the window with RoPE, and it stays only 2\% above 1.20.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}LL@{}}
+\toprule
+\textbf{Prediction} & \textbf{Result} \\
+\midrule
+1. The stage 1 loss falls clearly below 3.25, probably below 2.96 & 1.2290, also below 2.43 \\
+2. The loss does not reach 1.20 & 1.2290, 2\% above 1.20 \\
+3. The relative MSE at the positions 0--127 falls clearly from 0.463, but stays above 0 & 0.321 ($-31\%$) \\
+4. The layers 0 and 15 and the heads 14 and 23 of layer 15 improve the most & Layer 15: 5.3$\times$, layer 0: 3.7$\times$, heads 14 and 23: 13.7$\times$ and 11.3$\times$ \\
+5. The $\alpha$ of layer 0 rises above 0.042 & 0.660 \\
+6. PIQA and ARC-Easy increase, PIQA by at least 3.2 points & PIQA +3.9, ARC-Easy +4.3 \\
+\bottomrule
+\end{tabularx}
+\caption{The predictions of \cref{sec:predictions} and the results of \code{window_rope} after stage 1.}
+\label{tab:predictions}
+\end{table}
+
+\Cref{tab:rope-stage1} gives the scores after stage 1. PIQA and ARC-Easy rise clearly, to the highest values of all Lizard stage 1 checkpoints, and the loss falls by 62\%, which closes 72\% of the gap to the LoLCATs control. However, PIQA closes only 25\% of its gap to the control, and ARC-Easy 18\%. The collapse to \enquote{A} on MMLU is mostly gone, with \enquote{A} for 40.0\% of the questions instead of 95.4\%.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Measure} & \textbf{Run 1} & \textbf{\code{window_rope}} & \textbf{Difference} & \textbf{LoLCATs control} \\
+\midrule
+Stage 1 loss & 3.2549 & \textbf{1.2290} & $-62\%$ & 0.4442 \\
+PIQA & 57.6 $\pm$ 1.2 & \textbf{61.5} $\pm$ 1.1 & +3.9 ($z \approx 2.4$) & 73.5 \\
+ARC-Easy & 39.0 $\pm$ 1.0 & \textbf{43.3} $\pm$ 1.0 & +4.3 ($z \approx 3.0$) & 62.8 \\
+MMLU subset & 22.5 & 24.6 & +2.1 ($z \approx 0.6$) & 26.0 \\
+\enquote{A} on MMLU & 95.4\% & 40.0\% & -- & 19.3\% \\
+$\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
+\bottomrule
+\end{tabular*}
+\caption{\code{window_rope} after stage 1 against Run~1 and the LoLCATs control. Accuracy (\code{acc}, in \%) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285), with $z$ values from unpaired SEs.}
+\label{tab:rope-stage1}
+\end{table}
+
+As shown in \cref{fig:rope-layer}, the MSE falls in every layer, most of all in the layers 15 and 0. The heads 14 and 23 of layer 15 now give 4.4\% of the loss, against 21\% in Run~1, and for the first time, a Lizard checkpoint has less than 3.0 times the MSE of the control in some layers (10 of 16).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{rope_layer_mse}
+\caption{Layer-wise MSE of \code{window_rope} against Run~1 and the LoLCATs control on the 16 stage 1 validation sequences. (a)~$1000 \times$ MSE for each layer. (b)~The factor by which the MSE falls from Run~1 to \code{window_rope}.}
+\label{fig:rope-layer}
+\end{figure}
+
+The branch decomposition explains why the accuracy rises less than the loss (\cref{fig:rope-branch}). At the positions 0--127, the window with RoPE alone now keeps an error of only 0.048 (Run~1: 0.403), and the rest comes from the sinks. The trained output, however, has an error of 0.321 there, while the best mix of the same two branches has 0.025, thus at short positions the \emph{mix} of the branches causes most of the error. The best weight of the gated branch is 0.08 at the positions 0--127, 0.65 at 128--511 and 0.79 at 512--2047, while with \code{gla_norm: row} the gated branch keeps the weight 1 at every position. As 94\% of the positions in the stage 1 loss are above 127, the training sets the mix for long contexts, so the short prompts of PIQA and ARC-Easy get a mix that does not fit them. \Cref{fig:position-heatmap} shows that the short positions now have the largest error, most of all in the layers 2 and 3.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{rope_branch_fit}
+\caption{Branch decomposition at the positions 0--127 for Run~1 (left) and \code{window_rope} (right). Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope}, the window W alone is almost exact, but the trained output (last column) is not.}
+\label{fig:rope-branch}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\linewidth]{rope_position_heatmap}
+\caption{Relative MSE by layer and position bucket for Run~1 (left) and \code{window_rope} (right), i.e.\ the MSE divided by the mean square of the teacher output, on the 16 stage 1 validation sequences.}
+\label{fig:position-heatmap}
+\end{figure}
+
+\section{Results after stage 2}
+\label{sec:rope-stage2}
+
+Stage 2 trains only the LoRA weights, as in Run~2, and its validation loss falls from 1.3432 to 1.2352, against 2.252 for Run~2. \Cref{tab:rope-stage2} gives the scores. After stage 2, \code{window_rope} is the best Lizard model of this work, with 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy (\cref{fig:percent}), i.e.\ 1.4 and 1.5 points below the teacher. The gain of stage 1 grows in stage 2: from +3.9 to +5.1 points on PIQA, and from +4.3 to +9.0 points on ARC-Easy. On all MMLU questions the model gets 27.2, which is 3.9 points above the first Lizard model, but still 4.5 points below the teacher.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Task} & \makecell[r]{\textbf{First Lizard}\\\textbf{model}} & \textbf{\code{window_rope}} & \textbf{Difference} & \makecell[r]{\textbf{Teacher,}\\\textbf{this harness}} \\
+\midrule
+PIQA & 68.0 $\pm$ 1.1 & \textbf{73.1} $\pm$ 1.0 & +5.1 ($z \approx 3.4$) & 74.4 $\pm$ 1.0 \\
+ARC-Easy & 54.8 $\pm$ 1.0 & \textbf{63.8} $\pm$ 1.0 & +9.0 ($z \approx 6.3$) & 65.3 $\pm$ 1.0 \\
+MMLU subset & 24.9 & 25.6 & +0.7 & 33.7 \\
+MMLU, all questions & 23.3 & \textbf{27.2} $\pm$ 0.4 & +3.9 & 31.7 $\pm$ 0.4 \\
+Stage 2 validation loss & 2.252 & 1.235 & -- & -- \\
+\bottomrule
+\end{tabular*}
+\caption{\code{window_rope} after stage 2. Accuracy (\code{acc}, in \%) on PIQA (1,838 questions), ARC-Easy (2,376), the MMLU subset (285) and all MMLU questions (14,042), with the binomial SE. Differences come from the unrounded accuracies, so they can differ by 0.1 from the difference of the rounded values.}
+\label{tab:rope-stage2}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{percent_of_teacher}
+\caption{Accuracy (\code{acc}) on PIQA and ARC-Easy as a share of the teacher in this harness (74.4 and 65.3). The error bars show $\pm 1$ binomial SE of the model score divided by the teacher score, without the SE of the teacher. After stage 2, \code{window_rope} reaches 98.2\% and 97.7\%, a level that the LoLCATs control reaches after stage 1 alone.}
+\label{fig:percent}
+\end{figure}
+
+\section{Shared denominator}
+\label{sec:hybrid}
+
+The mix problem of \cref{sec:rope-stage1} suggests the shared denominator of \cref{sec:hybrid-design} as the next step, because with this option the share of the gated branch can grow with the position. As in LoLCATs, the run starts $\alpha$ at 0.1. \Cref{tab:hybrid} shows that the error at short positions falls by 31\%, but PIQA and ARC-Easy fall too. The gate splits the layers into two groups. In 7 layers, the gate stays open and the MSE falls at all positions, in layer 0 even 5.8 times. In the other 9 layers, however, the gate closes: $\gamma$ falls below 0.001 for almost all tokens, so the gated branch keeps only the current token, and these layers lose the long range. Their MSE is 1.8--2.7 times that of \code{window_rope}, and they give 78\% of the loss. Therefore \code{window_rope} with its own row sum for each branch stays the best setting.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Measure} & \textbf{\code{window_rope}} & \textbf{with \code{hybrid}} & \textbf{Difference} \\
+\midrule
+Stage 1 loss & \textbf{1.2290} & 1.6172 & +32\% \\
+PIQA & \textbf{61.5} & 58.9 & $-2.6$ ($z \approx -1.6$) \\
+ARC-Easy & \textbf{43.3} & 36.0 & $-7.3$ ($z \approx -5.1$) \\
+MMLU subset & 24.6 & 25.3 & +0.7 \\
+Relative MSE, positions 0--127 & 0.321 & \textbf{0.222} & $-31\%$ \\
+\bottomrule
+\end{tabular*}
+\caption{\code{window_rope} with and without the shared denominator after stage 1. Accuracy (\code{acc}, in \%) on PIQA (1,838 questions), ARC-Easy (2,376) and the MMLU subset (285), with $z$ values from unpaired SEs.}
+\label{tab:hybrid}
+\end{table}
+
+\section{Comparison}
+\label{sec:comparison}
+
+\subsection{Table 9 of the paper}
+\label{sec:table9}
+
+\Cref{tab:table9} compares \code{window_rope} with Table~9 of the paper on all six benchmarks. As the paper used a newer harness, only the teacher in the same harness gives the real gap. On ARC-Challenge, \code{window_rope} gets 36.1 with \code{acc_norm} (33.2 with \code{acc}), which is within 0.4 points of the values of the paper for the teacher and for Lizard. On WinoGrande it gets 59.6 $\pm$ 1.4, which is 0.4 points below the teacher of the paper and 0.1 points below Lizard. On HellaSwag, however, it gets 60.7 $\pm$ 0.5 with \code{acc_norm} (47.1 with \code{acc}), 3.1 points below the teacher of the paper, a larger gap than on any other short task. Against the teacher of this harness, \code{window_rope} is 0.3 points below on ARC-Challenge and 0.6 points below on WinoGrande, while on HellaSwag it is 3.0 points below, i.e.\ at approximately 95\% of the teacher.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{PIQA} & \textbf{ARC-e} & \textbf{ARC-c} & \makecell[r]{\textbf{Hella-}\\\textbf{Swag}} & \makecell[r]{\textbf{Wino-}\\\textbf{Grande}} & \textbf{MMLU} \\
+\midrule
+Teacher, this harness & 74.4 & 65.3 & 36.3 & 63.7 & 60.1 & 31.7 \\
+\code{window_rope}, this harness & 73.1 & 63.8 & 36.1 & 60.7 & 59.6 & 27.2 \\
+\midrule
+Teacher, paper & 74.1 & 65.4 & 36.4 & 63.8 & 60.0 & 31.0 \\
+LoLCATs, paper & 74.6 & 63.0 & 35.1 & 63.7 & 61.5 & 27.3 \\
+Lizard, paper & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 29.8 \\
+\bottomrule
+\end{tabular*}
+\caption{\code{window_rope} after stage 2 against Table~9 of the paper (accuracy in \%). ARC-Challenge, HellaSwag and WinoGrande use \code{acc_norm}, \code{acc_norm} and \code{acc} as in the paper, the other tasks \code{acc}. Differences in the text come from the unrounded accuracies.}
+\label{tab:table9}
+\end{table}
+
+\subsection{Paired tests against the teacher}
+\label{sec:paired}
+
+A paired test compares two models on the same questions and records, for each question, whether each model gives the right answer. Most questions get the same result from both models and thus do not show any difference, so the test uses only the questions that one model answers right and the other one wrong. As opposed to the unpaired tests of the earlier sections, which treat the two scores as independent, the paired test removes the noise that both models share, so it can find smaller differences with the same number of questions. \Cref{tab:paired} compares \code{window_rope} with the teacher in this way.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\textbf{Task} & \textbf{Difference} & \textbf{Paired SE} & \textbf{$z$} & \makecell[r]{\textbf{Only student /}\\\textbf{only teacher}} & \makecell[r]{\textbf{Holm}\\\textbf{$p$}} & \textbf{95\% interval} \\
+\midrule
+PIQA & $-1.4$ & 0.70 & $-1.9$ & 71 / 96 & 0.24 & $[-2.7, +0.0]$ \\
+ARC-Easy & $-1.5$ & 0.78 & $-1.9$ & 155 / 191 & 0.24 & $[-3.0, +0.0]$ \\
+ARC-Challenge & $-0.3$ & 1.17 & $-0.2$ & 92 / 95 & 1 & $[-2.6, +2.0]$ \\
+HellaSwag & $\mathbf{-3.0}$ & 0.31 & $-9.7$ & 336 / 637 & $\mathbf{1.6 \cdot 10^{-21}}$ & $[-3.6, -2.4]$ \\
+WinoGrande & $-0.6$ & 1.47 & $-0.4$ & 169 / 176 & 1 & $[-3.3, +2.4]$ \\
+\bottomrule
+\end{tabular*}
+\caption{Paired tests of \code{window_rope} after stage 2 against the teacher in this harness. The difference is the student minus the teacher in points, computed from the unrounded accuracies. \enquote{Only student / only teacher} counts the questions that only one model answers right. The Holm $p$ adjusts the McNemar $p$ over the five tasks, and the interval comes from a paired bootstrap.}
+\label{tab:paired}
+\end{table}
+
+On HellaSwag, only the teacher answers 637 questions right, while only the student answers 336 questions right, and chance cannot explain this difference (Holm $p = 1.6 \cdot 10^{-21}$), thus the gap of 3.0 points is real. On ARC-Challenge and WinoGrande, the two counts are almost equal, 92 against 95 and 169 against 176, so these differences are well within chance. On PIQA and ARC-Easy, the teacher wins more questions, 96 against 71 and 191 against 155. There the paired SE is approximately two thirds of the unpaired SE, and $z$ changes from approximately $-1$ to $-1.9$, but the McNemar p-values of 0.063 and 0.06 become 0.24 after the Holm correction, and the upper ends of both intervals are at +0.0. Thus the paired tests keep the conclusions of the unpaired tests: only HellaSwag is clearly below the teacher, while the small losses on PIQA and ARC-Easy are not clear, although a second seed or more questions might make them clear.
+
+\subsection{MMLU on all questions}
+\label{sec:mmlu-full}
+
+As the MMLU subset has an SE of 2.6 points, both models also run on all 14,042 questions, as summarized in \cref{tab:mmlu-full}. With 27.2, \code{window_rope} is approximately 5.9 SE above chance, while the first Lizard model was 4.8 SE below. On the same questions, the teacher has 4.2 more points (paired SE 0.44, $z \approx 9.5$): the teacher alone is right on 2,210 questions and the student alone on 1,625 (McNemar $z \approx 9.5$). The student gets 86\% of the score of the teacher, but only 33\% of the part of the teacher score above chance, $(27.2 - 25)/(31.7 - 25)$, thus it keeps only about one third of the knowledge of the teacher.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{0.85\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Measure} & \textbf{Teacher} & \textbf{\code{window_rope}} \\
+\midrule
+Mean over the subjects & \textbf{31.7} $\pm$ 0.4 & \textbf{27.2} $\pm$ 0.4 \\
+Mean over the questions & 31.0 & 26.9 \\
+Probability mass of the four letters & 0.999 & 0.975 \\
+Confidence (largest letter probability) & 0.342 & 0.354 \\
+Entropy over the four letters & 1.904 bits & 1.900 bits \\
+\bottomrule
+\end{tabular*}
+\caption{MMLU on all 14,042 questions (5-shot) for the teacher and \code{window_rope} after stage 2. Accuracy (\code{acc}) in \% with the binomial SE.}
+\label{tab:mmlu-full}
+\end{table}
+
+The student follows the teacher: when the teacher is right, the student is right on 49.3\% of the questions, but when the teacher is wrong, the student is right on only 16.8\%, whereas without a link between the models, both values would be 26.9\%. Moreover, the student loses most where the teacher knows most. \Cref{fig:mmlu-groups} shows that the gap is 2.8 and 2.7 points in STEM and the humanities, where the teacher is close to chance, but 4.7 and 7.2 points in the social sciences and the group \enquote{other}, where the teacher knows more. \Cref{fig:mmlu-subjects} shows the same pattern for the single subjects.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{0.52\linewidth}
+\centering
+\includegraphics[width=\linewidth]{mmlu_groups}
+\caption{Accuracy by subject group.}
+\label{fig:mmlu-groups}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.44\linewidth}
+\centering
+\includegraphics[width=\linewidth]{mmlu_subjects}
+\caption{Accuracy for each of the 57 subjects.}
+\label{fig:mmlu-subjects}
+\end{subfigure}
+\caption{MMLU accuracy (\code{acc}, 5-shot, in \%) of the teacher and \code{window_rope} after stage 2. (a)~Means over the questions of each subject group, where the numbers in brackets give the questions of each group and \enquote{gap} is the teacher minus the student. (b)~Each point is one subject with 100 to 1,534 questions, and points below the diagonal are subjects where the student loses. The lines at 25\% show chance.}
+\label{fig:mmlu-both}
+\end{figure}
+
+One might expect the long 5-shot prompts of MMLU to cause the gap. In the four quarters of the prompt length, the gap is 5.9, 3.8, 2.4 and 4.5 points, so it does not grow with the length, however, the quarters differ in subject and in difficulty, as the teacher gets 35.6 in the shortest quarter and only 29.1--29.8 in the others. \Cref{tab:mmlu-length} therefore also reports the part of the teacher score above chance that the student keeps, and the accuracy of the student on the questions that the teacher answers right, $P(\text{S} \mid \text{T})$. In the longest quarter, the student is right on only 38.0\% of the questions that the teacher answers right, against 47.5--60.8\% in the other quarters, and the same drop appears in the 18 subjects where the teacher gets at least 35\% (38.6\% against 46.7--53.8\%). A split at the median prompt length \emph{within} each of these 18 subjects, however, removes the effect of the subject: the shorter and the longer halves give the same gap (9.4 and 9.5 points) and the same $P(\text{S} \mid \text{T})$ (49.7\% and 49.5\%, SE 1.8). Thus the data do not show an effect of the prompt length, and only a 0-shot evaluation could test the 5-shot context directly.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\textbf{Prompt length (characters)} & \textbf{$n$} & \textbf{Teacher} & \textbf{Student} & \textbf{Gap} & \textbf{Kept} & \textbf{$P(\text{S} \mid \text{T})$} \\
+\midrule
+below 1,575 & 3,507 & 35.6 & 29.7 & 5.9 & 0.44 & 50.4 \\
+1,575--2,113 & 3,514 & 29.7 & 25.8 & 3.8 & 0.17 & 47.5 \\
+2,114--2,736 & 3,508 & 29.8 & 27.5 & 2.4 & 0.51 & 60.8 \\
+2,737 and more & 3,513 & 29.1 & 24.6 & 4.5 & $-0.10$ & 38.0 \\
+\bottomrule
+\end{tabular*}
+\caption{MMLU accuracy (\code{acc}, 5-shot, in \%) of the teacher and \code{window_rope} by quarter of the prompt length. \enquote{Kept} is $(\text{student} - 25)/(\text{teacher} - 25)$, which is unstable when the teacher is close to chance, and $P(\text{S} \mid \text{T})$ is the accuracy of the student on the questions that the teacher answers right (SE 1.4--1.5 points).}
+\label{tab:mmlu-length}
+\end{table}
+
+\subsection{Letters and ties}
+\label{sec:ties}
+
+\Cref{fig:mmlu-letters} shows the letters that the two models select. Both models prefer \enquote{A} and almost never give \enquote{D}, thus the uneven spread over the letters is a property of the 1B teacher in this format and not a sign of damage in the student, and the gap lies in the choice of the right letter. The letter log-likelihoods of both models are multiples of 0.125 or 0.25, because the logits are in bf16, so ties at the maximum are common: 24.2\% of the teacher answers and 20.5\% of the student answers. In a tie, the harness selects the first letter. With a random choice in each tie, the teacher gets 31.7 (stored 31.0) and the student 27.0 (stored 26.9) over the questions. The ties add to the preference for \enquote{A}, but the rare \enquote{D} does not come from the ties.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\linewidth]{mmlu_letters}
+\caption{Selected letters of the teacher and \code{window_rope} after stage 2 on all 14,042 MMLU questions (5-shot), in \% of the questions. The first bar of each letter gives its share among the right answers.}
+\label{fig:mmlu-letters}
+\end{figure}
+
+\subsection{Other linearized models}
+\label{sec:compare-papers}
+
+Finally, \cref{tab:rw-1b} lists the values of other papers for linearized Llama-3.2-1B models. Each paper uses its own harness, but the teacher scores of the papers and of this harness agree within 0.7 points, so a rough comparison is possible. On PIQA and ARC-Easy, the first Lizard model (68.0 and 54.8) is below every linearized model in the table, while \code{window_rope} (73.1 and 63.8) is close to them: on PIQA it is 1.0 to 1.9 points below them, and on ARC-Easy it is above the two values for LoLCATs (63.0 and 63.7) and below Liger and Lizard (65.4 and 65.6). The LoLCATs control of this thesis gets 73.5 and 62.8 after stage 1 alone, which is within 1.1 points of the published values for LoLCATs after both stages. On MMLU, the published values range from 22.4 to 29.8. The first Lizard model (23.3) is close to the values of the Liger paper for LoLCATs and Liger (23.1 and 22.4), which are also below chance, while \code{window_rope} (27.2) is 0.1 points below the value of the Lizard paper for LoLCATs (27.3), and only Lizard in its own paper and STILL reach 29.8.
+
+Two conclusions follow from this comparison. First, the pipeline of this thesis gives the published LoLCATs values on the short tasks, thus the harness and the data probably do not cause the gap to the Lizard paper. Second, the MMLU value of the Lizard paper is at the top of the published range. The two papers give values for LoLCATs that differ by 4.2 points, more than the gap of 2.6 points between \code{window_rope} and the Lizard paper, and as both report the same teacher values, this difference probably comes from the training of the baseline. Thus the comparison does not show that the value of the paper is wrong, rather, it shows that the MMLU values of linearized 1B models from different papers are hard to compare.
+
+\section{Summary}
+\label{sec:exp-summary}
+
+\subsection{RoPE in the window}
+\label{sec:sum-rope}
+
+RoPE in the window branch closes almost all of the gap on PIQA and ARC-Easy, where \code{window_rope} reaches 98.2\% and 97.7\% of the teacher, and ARC-Challenge and WinoGrande reach the values of the paper. HellaSwag, however, stays 3.0 points below the teacher, and MMLU reaches only 27.2 against 31.7. The shared denominator does not help, as the gate closes in 9 of 16 layers, and neither did one $\alpha$ for each head or feature maps for each head in \cref{sec:head-limit}. Note that each of these results comes from one trained model with one seed, thus it shows an observed difference and not yet a general effect of the change. The diagnosis of \cref{ch:method} proved to be useful: it found the mechanism --- local heads, a window without RoPE and a gated branch with too much weight at short positions --- and predicted the effect of RoPE in the window correctly, although the error at short positions does not rank the checkpoints by accuracy.
+
+\subsection{Why PIQA and ARC-Easy recover, and MMLU does not}
+\label{sec:why-mmlu}
+
+The prompts of PIQA and ARC-Easy are short, so the window does almost all the work. A window with RoPE computes the scores of the teacher inside the window, so these two tasks mostly test the window, and \code{window_rope} reaches the teacher there. MMLU, in contrast, is different in three ways. First, the 5-shot prompts have up to 2048 tokens, so the gated branch acts on most of the context. Second, the task tests knowledge, and the teacher itself is only 6.7 points above chance. Third, the answer is a single letter, so the model has to connect the right option with its letter. Bick et al.~\cite{bick2025} explain that a few sharp retrieval heads do this step and that recurrent models give smoother attention, which agrees with the results, but I did not test this directly. Within a subject, the gap does not grow with the prompt length (\cref{tab:mmlu-length}), and stage 2 may also play a role, as it uses the next-token loss on Alpaca and not the logits of the teacher.
+
+The gated branch still has no position code, as its only explicit position information is the decay $\prod \gamma$, and in \code{window_rope}, 99.9--100.0\% of the tokens in the layers 1--15 have $\gamma > 0.999$. \Cref{fig:gate-decay} shows what this means: if all gates are above 0.999, a token keeps more than $0.999^{128} \approx 0.88$ of its weight after 128 tokens, and more than $0.999^{2048} \approx 0.13$ after 2048 tokens. Thus in these layers the gated branch is almost a mean of the earlier tokens with weights from the feature similarity, while layer 0 keeps 0.87 of the weight after 128 tokens. This is a trade-off for long inputs. In the window, RoPE only sees the distances 0 to 127, so long inputs give no new RoPE angles, but as the window now does the local work, the gate no longer has to learn a decay. The Lizard paper removes RoPE from the window precisely so that the gate learns the relative position and the model works on longer inputs. With $\gamma > 0.999$ the gated branch hardly forgets, thus this thesis cannot show whether \code{window_rope} can use a token from before the window, or work on inputs longer than 2048 tokens.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\linewidth]{gate_decay}
+\caption{Weight $\gamma^n$ that a constant gate keeps after $n$ tokens for four values of $\gamma$, calculated, not measured (log scale). The vertical line marks the end of the window (128 tokens). In \code{window_rope}, almost all gates of the layers 1--15 are above 0.999, so the gated branch hardly prefers recent tokens.}
+\label{fig:gate-decay}
+\end{figure}
+
+\subsection{The distillation loss and the accuracy}
+\label{sec:implications}
+
+Over the stage 1 runs without RoPE, the loss fell from 8.16 to 3.05, but PIQA and ARC-Easy did not rise (\cref{fig:loss-acc}), and \enquote{Stuck on A}~\cite{stuckona} reports the same decoupling of perplexity and accuracy. Similarly, the shared denominator lowered the error at short positions by 31\%, but lost 7.3 points on ARC-Easy. The stage 1 loss averages over all positions of long training sequences, while the benchmarks use short prompts, thus a linearization study should evaluate each stage 1 model on its target tasks and should not select models by the distillation loss alone. Further lessons for reproduction work follow from this study. Testing the code first pays off, as the tests against a slow reference excluded a whole class of causes in a short time. Changing one thing at a time gives each result a clear cause, and a control run, such as the LoLCATs attention here, shows whether the pipeline works at all. Finally, reading the code of related methods helps, as the RoPE in the window of the Liger code was an important hint. RoPE in the window is, however, a finding for this setup: the test used one 1B model, one data set and one version of the harness, so it is not yet a rule across methods.
+
+\subsection{Limits of this study}
+\label{sec:limits}
+
+Efficiency is the motivation of this thesis, but I do not measure it. The code is a dense reference implementation that materializes $L \times L$ matrices during training. For generation it keeps a cache of fixed size, the gated state and the last 128 keys and values, which needs approximately 64.5~MiB in float32, against 32~KiB for each token for the teacher. Thus the cache becomes smaller than that of the teacher for texts longer than approximately 2,064 tokens, and at 128,000 tokens it is approximately 60 times smaller, while a version that keeps the gated state only for the 8 key-value heads and the window in bf16 would need approximately 12.1~MiB. These values are calculations, and the speed is not known.
+
+Each run has one seed because of the GPU cost, and many early decisions used the MMLU subset, which could not separate the stage 1 runs, so these decisions rested on PIQA and ARC-Easy. Decisions with large differences probably hold with other seeds, such as RoPE in the window (+5.1 and +9.0 points), R1b ($-6.6$ on ARC-Easy) and the shared denominator ($-7.3$), while decisions with small differences, such as the choice between the recipe variants (PIQA 55.8--57.7) and the feature dimension 32 for the recipe runs, might change. No prompt has more than 2048 tokens, so the retrieval of tokens before the window and longer inputs are not tested. The float32 recipe of the paper stops the saturation of the gate, but it ran only without RoPE, while \code{window_rope} ran only with the bf16 LoLCATs recipe and frozen Lizard parameters in stage 2. The bf16 logits give ties in 20--24\% of the MMLU answers, which changes the accuracy by up to 0.7 points. Finally, the paired tests cover only \code{window_rope} against the teacher, as most training runs have no answers for each question, so their comparisons use unpaired SEs.
+
+Some differences from the paper also remain. The paper has no public code, and the open points D1, D2, D3 and D5 (\cref{tab:open-points}) allow other readings, which even the ACL 2026 version of the paper, read in full, does not settle. The harness is older than that of the paper, although the teacher scores agree within 0.7 points, and the Liger code applies RoPE in the window, although the Liger paper does not write it. It is also possible that the code of the Lizard authors differs from their paper, but no source shows this. Three emails to the first author brought one answer: company policy does not allow sharing the full code, but the first author offered help. The detailed questions on the 1B recipe had no answer at the time of writing.

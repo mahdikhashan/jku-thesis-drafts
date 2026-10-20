@@ -4,12 +4,12 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 | File | Contents |
 |---|---|
-| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 51 pages of main text, front matter and appendices A–G |
+| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 41 pages of main text in 6 chapters and the front matter, without appendices |
 | [`CHANGELOG.md`](CHANGELOG.md) | The guideline for agents and the list of changes |
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
-| [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data, the data of the MMLU appendix and the lint tool |
+| [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data and the analysis tools |
 | [`.github/`](.github/) | The release workflow |
-| [`.claude/skills/asd-ste100/`](.claude/skills/asd-ste100/) | The ASD-STE100 skill with the linter that `make lint` uses (copy from `mahdikhashan/lolcats`, MIT license) |
+| [`.claude/skills/asd-ste100/`](.claude/skills/asd-ste100/) | The ASD-STE100 skill with the linter that `make lint` uses for the documents of the repository (copy from `mahdikhashan/lolcats`, MIT license) |
 
 ## Pipeline
 
@@ -22,9 +22,13 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 ## Layout
 
-The thesis uses the [JKU LaTeX thesis template](https://github.com/michaelroland/jku-templates-report-latex) by Michael Roland (commit `080904c`). The template sets the title page, the fonts, the colors, the headings and the bibliography style.
+The thesis uses the [JKU LaTeX thesis template](https://github.com/michaelroland/jku-templates-report-latex) by Michael Roland (commit `080904c`). The template sets the title page, the fonts and the colors.
 
-- `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/` are copies of the template files without changes.
+- The structure, the layout and the language follow the reference thesis "Direct prediction of retinal layer boundaries in OCT images" (D. Lörinczy, JKU 2022). The thesis has 6 chapters and no appendices.
+- The headings, the captions, the tables and the page head use Latin Modern Roman. The text uses Latin Modern Sans with indented paragraphs. Each page head has the chapter title and a rule.
+- The references use the style `trad-plain` of `biblatex-trad`: numbers in the order of the authors, as in BibTeX `plain`.
+
+- `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/` are copies of the template files without changes. The thesis does not use `ACM-Reference-Format.*` now.
 - The template files are under the Mozilla Public License 2.0 ([`src/JKU-TEMPLATE-LICENSE.txt`](src/JKU-TEMPLATE-LICENSE.txt)).
 - The text, the headings, the code and the formulas use Latin Modern from TeX Live: Sans, Mono, Roman (text in formulas) and Math. These are the fonts of the JKU theses that the author gave as references.
 - The title and the JKU name on the title page use Public Sans from the template. The template fonts are in `src/fonts/`, each with its license file.
@@ -38,10 +42,9 @@ The build needs TeX Live with XeLaTeX, biber and `latexmk`. On Debian or Ubuntu,
 ```bash
 cd src
 make figures PLOTPY=python3        # draws the new plots into figures/
-python3 tools/make_mmlu_table.py   # writes appendix F from data/mmlu_per_subject.csv
 make                               # builds thesis.pdf and copies it to the repository root
 make check                         # checks the LaTeX log
-make lint                          # checks the prose with the ASD-STE100 linter
+make lint                          # checks README, CHANGELOG and outline with the ASD-STE100 linter
 ```
 
 The revision in the PDF is the date of the build. To set it, use for example `make REVISION="October 11, 2026" REVISION_DATE=2026-10-11`.

@@ -1,0 +1,172 @@
+% Chapter 4
+\chapter{Proposed method}
+\label{ch:method}
+
+\section{Analysis of the trained models}
+\label{sec:analysis}
+
+The scores of the previous section show that the trained models are weak, but they do not show why. Thus, in the following, I analyze the trained checkpoints with four methods that look inside the model. All of them work on saved checkpoints, so they need no new training and run on the A10 machine.
+
+\subsection{Layer-wise MSE}
+\label{sec:xai-layer}
+
+The first method runs the 16 stage 1 validation sequences (32,768 tokens) through the teacher, where each Lizard layer receives the input of the teacher layer as in stage 1, and computes $1000 \times$ MSE for each layer and each head. The sum over the layers reproduces the stored stage 1 loss, exactly for the float32 checkpoints and within 0.1--0.2\% for the bf16 checkpoints. As the output of the teacher grows with the depth, the method also reports the \emph{relative} MSE, i.e.\ the MSE divided by the mean square of the teacher output. The results are visualized in \cref{fig:layer-mse}.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{xai_layer_mse}
+\caption{Layer-wise MSE of seven Lizard stage 1 runs (gray) and the LoLCATs control (blue) on the 16 stage 1 validation sequences. (a)~$1000 \times$ MSE, the scale of the stage 1 loss. (b)~The MSE divided by the mean square of the teacher output, on a log scale. The control has a lower error in every layer.}
+\label{fig:layer-mse}
+\end{figure}
+
+The MSE is small in the first layers and grows with the depth, similarly to Figure~14 of the LoLCATs paper, and layer 15 alone gives 24--31\% of the stage 1 loss. Two heads of layer 15, heads 14 and 23, give approximately 20\% of the loss in every Lizard checkpoint. Even with the best recipe, the error has 24--56\% of the power of the teacher output in each layer, and with the recipe of the paper in bf16, ten layers have a relative MSE above 1, which means that an output of zero would be closer to the teacher. The recipes keep the same order in all 16 layers, with the largest differences in the first and the last layers. The LoLCATs control, on the other hand, has a lower MSE than every Lizard checkpoint in every layer, by a factor of at least 3.0, and its error has only 1.1--11.0\% of the power of the teacher output. The heads 14 and 23 of layer 15 are not hard for the control, as they give only 1.9\% of its loss, thus the problem lies in the Lizard layer and not in these teacher heads. Layer 0 has the largest ratio between Lizard and the control (30--121 times), which agrees with the control experiment, where the window with RoPE gives the local attention of layer 0.
+
+\subsection{Attention weights}
+\label{sec:xai-weights}
+
+The second method computes the full weight matrix of each head for one sample of 1,024 tokens. For Lizard, this matrix is the gated weights plus $\alpha$ times the window weights, and as a check, the weights times the values reproduce the output of the layer. Each Lizard row is divided by its sum and compared with the teacher row by the total variation (TV) distance, and the method also measures the weight outside the window and on the first key. Similarly to Figures 18--21 of the LoLCATs paper, \cref{fig:weights} shows the last 32 queries against the first 32 and the last 32 keys.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.94\linewidth]{xai-sample-attention-weight/trained_heads0-3_head0}
+\caption{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher, the other rows are three Lizard checkpoints. Each panel shows the last 32 queries against the first 32 keys (left of the dashed line) and the last 32 keys. The teacher has a sharp local pattern in layer 0, which all Lizard checkpoints lose.}
+\label{fig:weights}
+\end{figure}
+
+The trained checkpoints reproduce a large part of the teacher weights, with a mean TV distance of 0.31--0.33 against 0.71 for the start weights. However, the more local a teacher head is, the worse Lizard matches it: the correlation between the TV distance and the teacher weight outside the window is between $-0.75$ and $-0.78$. Heads with less than 30\% of their weight outside the window have a mean TV distance of 0.56, while heads with more than 70\% have only 0.21--0.25. Lizard also gives all heads of a layer almost the same long-range share: inside a layer, the share of the teacher outside the window has a standard deviation of 0.126 over the heads, but for Lizard it is only 0.034--0.048. Layer 15, head 14, is a local head in the teacher, which puts only 8.7\% of its weight outside the window, whereas Lizard puts 50--53\% there, so the large MSE of this head comes from too much weight far away. Layer 0 is the worst layer, with a TV distance of 0.49--0.60. In the teacher, its heads 0 and 2 are sharp diagonals, and head 2 attends to the previous token, but in all trained checkpoints these heads are almost empty. As the output of layer 0 is small, the MSE hardly shows this error.
+
+\subsection{MSE by token position}
+\label{sec:xai-position}
+
+The third method splits the query positions into three buckets, 0--127, 128--511 and 512--2047, and computes the relative MSE for each layer and bucket. In the first bucket, all keys are inside the window, as in almost every PIQA and ARC-Easy prompt. The LoLCATs control computes the attention of the teacher at the positions 0--127 with a relative MSE of $8.4 \times 10^{-6}$ to $4.4 \times 10^{-5}$, the size of bf16 rounding. Lizard, in contrast, misses 35--63\% of the teacher output at the same positions (relative MSE 0.351--0.629 over 8 checkpoints), which is more than 20,000 times the value of the control. The layers 2 and 3 have the largest error at short positions, with layer 2 having the largest value in all 8 checkpoints (0.64--1.17). However, the error at the positions 0--127 does not predict PIQA or ARC-Easy over the Lizard checkpoints, as the rank correlations are not significant, so this error alone cannot rank the stage 1 runs.
+
+\subsection{Branch decomposition}
+\label{sec:xai-branch}
+
+The fourth method asks which branch limits the fit. For each head and each bucket, it fits the teacher output $\vy$ with a weighted sum of candidate outputs by least squares and reports the remaining error divided by $\|\vy\|^2$. The candidates are the trained gated branch (G), the trained window branch without RoPE and with the sinks (W), and an oracle window (WR) that uses the teacher scores with RoPE over the same 128 keys, without sinks and without trained parameters. The method fits every combination, for example G+W or G+WR, and also reports the error of the trained output. At the positions 0--127, WR equals the teacher attention, so its error must be pure rounding, which serves as a check of the method, and indeed WR gives $1.3 \times 10^{-5}$ in bf16. \Cref{tab:branch-fit} summarizes the results.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}LL@{}}
+\toprule
+\textbf{Comparison} & \textbf{Result} \\
+\midrule
+W alone, positions 0--127, best weight for each head & 0.394--0.458: the window without RoPE explains only approximately 60\% of the teacher output \\
+G+W against W, positions 0--127 & 0.78--0.81$\times$: the gated branch helps only a little inside the window \\
+G+WR against WR alone, positions 512--2047 & 0.40--0.58$\times$: outside the window the gated branch gives a large part of the output \\
+G+WR against G+W, all positions & 1.9--2.1 times less error: a window with RoPE would halve the error \\
+Heads 14 and 23 of layer 15, WR alone & 0.017 and 0.134--0.136, against 0.57--0.62 and 0.90--0.94 for the trained output \\
+Best weight of G in the G+W fit & Median 0.55--0.81, not 1: the gated branch has too much weight \\
+\bottomrule
+\end{tabularx}
+\caption{Results of the branch decomposition for the eight Lizard stage 1 checkpoints without RoPE. The values are the remaining errors divided by $\|\vy\|^2$.}
+\label{tab:branch-fit}
+\end{table}
+
+The two heads with the largest error are window heads, and with RoPE in the window, their error would almost disappear. The gated branch is not the main limit, because it carries the long range outside the window, however, it has too much weight, because its weights always sum to 1 (\cref{sec:proofs}).
+
+\section{Motivation}
+\label{sec:motivation}
+
+The prompts of the short tasks explain why the window is so important. The write-out files of the harness contain the prompt of each answer option, and \cref{tab:prompt-length} gives the length of the longest option of each question. With approximately 4 characters for each token, the 95th percentile is approximately 88 tokens for PIQA and 77 tokens for ARC-Easy, thus for almost every question, all keys are inside the window of 128 tokens.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Task} & \textbf{Median} & \textbf{95th percentile} & \textbf{Maximum} & \textbf{Longer than 512 characters} \\
+\midrule
+PIQA & 132 & 355 & 1,106 & 1.1\% \\
+ARC-Easy & 139 & 311 & 802 & 0.3\% \\
+\bottomrule
+\end{tabular*}
+\caption{Prompt lengths of PIQA and ARC-Easy in characters, measured on the longest answer option of each question.}
+\label{tab:prompt-length}
+\end{table}
+
+On such a prompt, the teacher computes softmax attention with RoPE over all tokens, and the LoLCATs control computes the same up to rounding. Lizard computes the gated branch over all tokens plus $\alpha$ times the window without RoPE over the very same tokens. Thus the window of Lizard has to do the work of the teacher, but without RoPE it has no explicit position information to give the same weights, while the gated branch adds weight to tokens that the window already counts.
+
+The four methods of the analysis agree with each other. The largest errors are in local heads --- head 2 of layer 0 and heads 14 and 23 of layer 15 --- which need exact attention to nearby positions, while the window branch without RoPE has no explicit position information. Moreover, the shared gate and $\alpha$ cannot compensate for a single head. The gated branch carries the long range, but it has too much weight at short positions. For PIQA and ARC-Easy, this ranks the window without RoPE as the most probable cause of the gap, the gated branch as the second, and the Hedgehog maps as the third. Note, however, that the error at short positions does not predict the accuracy over the Lizard checkpoints, thus the analysis shows the mechanism, but it does not replace the evaluation of each model. The direct test of the diagnosis is a window with RoPE.
+
+\section{Overview}
+\label{sec:overview}
+
+The proposed change is a single option of Lizard v2, which I call \code{window_rope}: it applies the RoPE of the teacher to the queries and the keys of the window branch only, as the code of Liger does, and keeps every other setting of Run~1, i.e.\ the feature dimension 128, the LoLCATs recipe and bf16. As the Lizard paper writes the window without RoPE, the resulting model is an extension of Lizard and not its reproduction. A second option, \code{gla_norm: hybrid}, gives both branches and the sinks one shared denominator as in LoLCATs, and serves as a follow-up experiment. \Cref{tab:v2-options} lists all options of Lizard v2, where the default values give exactly the outputs of the first version.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lp{3.2cm}L@{}}
+\toprule
+\textbf{Option} & \textbf{Values} & \textbf{Meaning} \\
+\midrule
+\code{gla_norm} & \code{row}, \code{none}, \code{joint}, \code{hybrid} & Normalization of the gated branch (D1): its own row sum, no denominator, or one denominator for both branches and the sinks, without (\code{joint}) or with (\code{hybrid}) the shift of LoLCATs \\
+\code{alpha_per_head} & false, true & One $\alpha$ for each head \\
+\code{alpha_init} & 1.0, any number & Start value of $\alpha$ \\
+\code{feature_map_per_head} & false, true & One feature map for each head (D2): 32 maps $\phi_q$ and 32 maps $\phi_k$, after the 8 key heads are repeated to 32 \\
+\code{feature_activation} & softmax, exp & Activation of the feature map (D3) \\
+\code{gate_per_head} & false, true & One gate for each head \\
+\code{gate_bias_init} & none, a number & A bias in the gate with a start value \\
+\code{window_rope} & false, true & RoPE in the window branch only \\
+\bottomrule
+\end{tabularx}
+\caption{The options of Lizard v2. The first value is the default, which gives the outputs of the first version.}
+\label{tab:v2-options}
+\end{table}
+
+\section{RoPE in the window branch}
+\label{sec:rope-meaning}
+
+In the code, a function rotates the queries and the keys of the window, while the feature maps receive them without RoPE, thus the kernel $\phi_q(\vq_i)^\top\phi_k(\vk_t)$ of the gated branch gets no explicit position information. This change has a few important consequences. First, the window branch is not a linear attention but a softmax attention over the last 128 keys and the 4 sinks, and linearization applies only to the gated branch, therefore RoPE in the window changes neither the cost nor the memory. Each key gets its rotation only once, at its own position, when it goes into the cache, and as a RoPE score depends only on the distance (\cref{eq:rope}), the rotated keys in the cache stay valid, i.e.\ $(R_i \vq_i)^\top (R_t \vk_t)$ at each new step is the score of the parallel form, provided that the model receives the true positions during generation.
+
+Second, inside the window the scores are now the scores of the teacher: with RoPE, the window score is $(R_i\vq_i)^\top(R_t\vk_t)/\sqrt{d}$, as in the teacher, thus for the keys inside the window, the window weights are proportional to the weights of the teacher. Only the denominator differs, as it is the sum over the window and the sinks and not over all earlier keys. Without RoPE, on the other hand, the window knows which keys are inside it, but it has no explicit information about their order. Third, the two branches get separate tasks: the window gives the local attention of the teacher, so the gated branch only has to approximate the part of the teacher output that comes from the keys outside the window, which moves the error of the linearization to the long range.
+
+\Cref{tab:rope-methods} compares where the different methods apply RoPE. The gated branch could also get RoPE, as in LoLCATs, with the kernel $\phi(R_i\vq_i)^\top\phi(R_t\vk_t)$, and the form would stay linear and recurrent. However, the Hedgehog map is not linear, so this kernel is not a function of the distance alone, and the code does not offer this option yet.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+\textbf{Method} & \textbf{Window branch} & \textbf{Linear or gated branch} \\
+\midrule
+LoLCATs & RoPE & RoPE: the feature maps get the queries and keys after RoPE \\
+Lizard paper & No RoPE & No RoPE, position only from the gate \\
+Liger & Paper: no RoPE, code: RoPE & No RoPE \\
+\code{window_rope} & RoPE & No RoPE, position only from the gate \\
+\bottomrule
+\end{tabularx}
+\caption{Where each method applies RoPE.}
+\label{tab:rope-methods}
+\end{table}
+
+\section{Shared denominator}
+\label{sec:hybrid-design}
+
+With the notation $\kappa_{it} = \phi_q(\vq_i)^\top\phi_k(\vk_t)$, the gate products $c_{it}$ and the window scores $s_{it}$, the outputs of Lizard and LoLCATs can be written as
+\begin{align}
+\text{Lizard:}\quad \vy_i &= \frac{\sum_{t \le i} c_{it}\, \kappa_{it}\, \vv_t}{\sum_{t \le i} c_{it}\, \kappa_{it}} + \alpha\, \frac{\sum_{t \in W_i} e^{s_{it}} \vv_t}{\sum_{j} e^{b_j} + \sum_{t \in W_i} e^{s_{it}}}, \\
+\text{LoLCATs:}\quad \vy_i &= \frac{\sum_{t \in W_i} a\, e^{s_{it} - m_i} \vv_t + \sum_{t \le i - w} \kappa_{it}\, \vv_t}{\sum_{t \in W_i} a\, e^{s_{it} - m_i} + \sum_{t \le i - w} \kappa_{it}} ,
+\end{align}
+where $a$ is the window weight of LoLCATs, a sigmoid of a trained factor for each head, and $m_i = \max_{t \in W_i} s_{it}$. LoLCATs applies RoPE to $\vq_i$ and $\vk_t$ before both branches, so its $s_{it}$ and $\kappa_{it}$ use rotated vectors. LoLCATs gives an exact weighted mean of the values, because its linear part excludes the window tokens, while Lizard counts the window tokens twice, once in each branch. With the gated weights $w_{it} = c_{it}\kappa_{it}$, the option \code{hybrid} computes
+\begin{equation}
+\vy_i = \frac{\sum_{t \le i} w_{it}\, \vv_t + |\alpha| \sum_{t \in W_i} e^{s_{it} - m_i}\, \vv_t}{\sum_{t \le i} w_{it} + |\alpha| \left( \sum_{t \in W_i} e^{s_{it} - m_i} + \sum_j e^{b_j - m_i} \right)} ,
+\label{eq:hybrid}
+\end{equation}
+where $m_i$ is the larger of the largest window score and the largest sink logit. Note that the shift $m_i$ is more than a numerical step here: as the gated weights do not get the factor $e^{-m_i}$, the shift rescales the window and sink terms against the gated branch by a factor that depends on the query, so that each window term lies in $(0, 1]$, on a scale similar to $w_{it} \in (0, 2]$, as in LoLCATs. For the same queries and keys, \code{hybrid} equals LoLCATs if all gates are 1, there are no sinks, the linear sums cover only $t \le i - w$, and $|\alpha| = a$. With this option the row is a weighted mean of the values, and the share of the gated branch can grow with the position. If all gates are 1, the gated sum grows linearly with the position $i$, while the window sum has at most 128 terms, so the window share falls approximately as $1/i$ --- given that $\alpha \neq 0$, that the mean kernel value stays above a positive constant, and that no sink logit dominates the window scores. The float64 check gives a share times position of 0.44--0.45 from position 16 to 256.
+
+\section{Predictions}
+\label{sec:predictions}
+
+The branch decomposition gives reference values for Run~1, which I convert into stage 1 losses before the run. The trained output of Run~1 converts to 3.25, and the best mix of the two trained branches (G+W) gives 2.96, while a window with RoPE alone (WR) gives 2.43, and the trained gated branch together with such a window (G+WR) gives 1.20. Based on these values, I make six predictions for \code{window_rope}:
+\begin{enumerate}
+\item the stage 1 loss falls clearly below 3.25, probably below 2.96,
+\item the loss does not reach 1.20, because the gated branch keeps the weight 1,
+\item the relative MSE at the positions 0--127 falls clearly from 0.463, but stays above 0,
+\item the layers 0 and 15, and the heads 14 and 23 of layer 15, improve the most,
+\item the $\alpha$ of layer 0 rises above 0.042,
+\item PIQA and ARC-Easy increase, PIQA by at least 3.2 points.
+\end{enumerate}
+\Cref{ch:experiments} tests these predictions.

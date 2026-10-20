@@ -41,7 +41,7 @@ In the same group, fix the smaller issue first. Write the ranking in a comment, 
 1. One issue gives one branch and one pull request. Put several issues in one pull request only when the author asks for it.
 2. Change only what the issue asks for. Do not rewrite other sections. Do not draw other plots again.
 3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/lolcats](https://github.com/mahdikhashan/lolcats). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
-4. Write in B2-level English. Follow ASD-STE100: sentences of at most 25 words, no semicolons, active voice and one word for one meaning.
+4. Write the thesis in the style of the reference thesis "Direct prediction of retinal layer boundaries in OCT images". Its author is D. Lörinczy (JKU 2022). This thesis uses the first person singular and normal academic sentences. Write README.md, CHANGELOG.md and outline.md in B2-level English. Follow ASD-STE100 in these files: sentences of at most 25 words, no semicolons, active voice and one word for one meaning.
 5. For a plot, change `src/plots/make_plots.py` and run `make figures`. Commit only the plot files that changed. The comment above each data block names the source of the numbers.
 6. Do not change the template files: `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/`. They are copies of the JKU template without changes (MPL-2.0).
 7. Do not commit `thesis.pdf` or `src/revision.tex`. The release workflow builds the PDF.
@@ -55,7 +55,7 @@ Run these commands in `src/`:
 ```bash
 make            # builds src/thesis.pdf
 make check      # the LaTeX log must have 0 problems
-make lint       # the text must have 0 violations
+make lint       # README.md, CHANGELOG.md and outline.md must have 0 violations
 ```
 
 Then look at the pages that you changed in `src/thesis.pdf`. Check the place of each figure and table.
@@ -97,6 +97,21 @@ Issues: #4
 ```
 
 ## Entries
+
+### 2026-10-20: Rewrite the thesis in the style of the reference thesis
+
+Issues: none
+
+- Changed: the thesis follows the reference thesis "Direct prediction of retinal layer boundaries in OCT images" (D. Lörinczy, JKU 2022). The author asked for its structure, layout and language.
+- Changed: the 11 chapters are now 6 chapters: Introduction, Background, Reproduction study, Proposed method, Experiments and Closure.
+- Changed: the text uses the first person singular and longer academic sentences. The thesis text does not follow ASD-STE100 now.
+- Changed: the headings, the captions, the tables and the page head use Latin Modern Roman. Paragraphs have an indent, and each page head has the chapter title and a rule.
+- Changed: chapter headings have no word "Chapter". Captions have no hanging indent, and figures have no frame.
+- Changed: the abstract is one paragraph with the main numbers and the link to the code.
+- Changed: the references use the style `trad-plain` with the title "References". Links get red, green and cyan boxes in PDF viewers.
+- Changed: `make lint` checks only README.md, CHANGELOG.md and outline.md. Rule 4 of the guideline describes the new style.
+- Removed: the appendices A to I, the list of abbreviations and the finding boxes. The main text keeps the facts that it needs.
+- Removed: the timeline figure, the pipeline figure and `src/tools/make_mmlu_table.py`.
 
 ### 2026-10-18: Note that score differences use unrounded accuracies
 
