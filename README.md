@@ -1,6 +1,6 @@
 # JKU thesis drafts
 
-This repository holds the drafts of the master thesis about Lizard on Llama-3.2-1B. The thesis is about the work in [`mahdikhashan/lolcats`](https://github.com/mahdikhashan/lolcats) and [`mahdikhashan/jku-thesis`](https://github.com/mahdikhashan/jku-thesis). The files came from the folder `docs/thesis` of `mahdikhashan/lolcats`, with their history.
+This repository holds the drafts of the master thesis about Lizard on Llama-3.2-1B. The thesis is about the work in [`mahdikhashan/lizard-reproduction`](https://github.com/mahdikhashan/lizard-reproduction) and [`mahdikhashan/jku-thesis`](https://github.com/mahdikhashan/jku-thesis). The files came from the folder `docs/thesis` of `mahdikhashan/lizard-reproduction`, with their history.
 
 | File | Contents |
 |---|---|
@@ -9,7 +9,7 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
 | [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data and the analysis tools |
 | [`.github/`](.github/) | The release workflow |
-| [`.claude/skills/asd-ste100/`](.claude/skills/asd-ste100/) | The ASD-STE100 skill with the linter that `make lint` uses for the documents of the repository (copy from `mahdikhashan/lolcats`, MIT license) |
+| [`.claude/skills/asd-ste100/`](.claude/skills/asd-ste100/) | The ASD-STE100 skill with the linter that `make lint` uses for the documents of the repository (copy from `mahdikhashan/lizard-reproduction`, MIT license) |
 
 ## Pipeline
 
@@ -51,12 +51,12 @@ The revision in the PDF is the date of the build. To set it, use for example `ma
 
 ## Sources
 
-- The text uses only the [project notes](https://github.com/mahdikhashan/lolcats/blob/main/docs/README.md) in `docs/` of `mahdikhashan/lolcats` and the pull requests of `mahdikhashan/lolcats` and `mahdikhashan/jku-thesis`.
+- The text uses only the [project notes](https://github.com/mahdikhashan/lizard-reproduction/blob/main/docs/README.md) in `docs/` of `mahdikhashan/lizard-reproduction` and the pull requests of `mahdikhashan/lizard-reproduction` and `mahdikhashan/jku-thesis`.
 - The new plots take their numbers from the notes. Each data block in `src/plots/make_plots.py` names its source document.
-- The four redrawn XAI plots read copies of the JSON files of `docs/experiments/` in `mahdikhashan/lolcats`. The copies are in `src/data/experiments/`.
-- The attention-weights figure and the two stage figures are copies of images in `docs/experiments/` and `docs/figures/` of `mahdikhashan/lolcats`. The copies are in `src/figures/`.
-- `src/data/mmlu_per_subject.csv` has the MMLU accuracy of each subject. The values of the teacher and of `window_rope` come from the answer files of the full MMLU run. The values of the first Lizard model come from [document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md).
-- ARC-Challenge (36.1) and HellaSwag (60.7) of `window_rope` (`acc_norm`) come from the evaluation of 2026-10-11. Pull request mahdikhashan/lolcats#93 adds them to the notes.
+- The four redrawn XAI plots read copies of the JSON files of `docs/experiments/` in `mahdikhashan/lizard-reproduction`. The copies are in `src/data/experiments/`.
+- The attention-weights figure and the two stage figures are copies of images in `docs/experiments/` and `docs/figures/` of `mahdikhashan/lizard-reproduction`. The copies are in `src/figures/`.
+- `src/data/mmlu_per_subject.csv` has the MMLU accuracy of each subject. The values of the teacher and of `window_rope` come from the answer files of the full MMLU run. The values of the first Lizard model come from [document 7](https://github.com/mahdikhashan/lizard-reproduction/blob/main/docs/07-results.md).
+- ARC-Challenge (36.1) and HellaSwag (60.7) of `window_rope` (`acc_norm`) come from the evaluation of 2026-10-11. Pull request mahdikhashan/lizard-reproduction#93 adds them to the notes.
 
 ## Status
 
