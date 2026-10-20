@@ -40,7 +40,7 @@ In the same group, fix the smaller issue first. Write the ranking in a comment, 
 
 1. One issue gives one branch and one pull request. Put several issues in one pull request only when the author asks for it.
 2. Change only what the issue asks for. Do not rewrite other sections. Do not draw other plots again.
-3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/lolcats](https://github.com/mahdikhashan/lolcats). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
+3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/jku-thesis-docs](https://github.com/mahdikhashan/jku-thesis-docs). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
 4. Write in B2-level English. Follow ASD-STE100: sentences of at most 25 words, no semicolons, active voice and one word for one meaning.
 5. For a plot, change `src/plots/make_plots.py` and run `make figures`. Commit only the plot files that changed. The comment above each data block names the source of the numbers.
 6. Do not change the template files: `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/`. They are copies of the JKU template without changes (MPL-2.0).
@@ -97,6 +97,13 @@ Issues: #4
 ```
 
 ## Entries
+
+### 2026-10-20: Point the links to the project notes to jku-thesis-docs
+
+Issues: none
+
+- Changed: README.md, outline.md and rule 3 of the guideline link to the project notes in `mahdikhashan/jku-thesis-docs`. The notes moved there from `mahdikhashan/lolcats`. All 57 links resolve.
+- Changed: a comment in `src/plots/make_plots.py` names the new repository. No plot changed.
 
 ### 2026-10-18: Note that score differences use unrounded accuracies
 

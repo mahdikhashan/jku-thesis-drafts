@@ -1,6 +1,6 @@
 """Make the new plots of the thesis.
 
-Every number comes from the project notes in docs/ of mahdikhashan/lolcats. The comment above each data block names
+Every number comes from the project notes in docs/ of mahdikhashan/jku-thesis-docs. The comment above each data block names
 the source document. The per-subject MMLU values come from data/mmlu_per_subject.csv.
 
 Output: vector PDF files in figures/. Run from the folder src:

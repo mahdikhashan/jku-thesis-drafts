@@ -48,11 +48,11 @@ The revision in the PDF is the date of the build. To set it, use for example `ma
 
 ## Sources
 
-- The text uses only the [project notes](https://github.com/mahdikhashan/lolcats/blob/main/docs/README.md) in `docs/` of `mahdikhashan/lolcats` and the pull requests of `mahdikhashan/lolcats` and `mahdikhashan/jku-thesis`.
+- The text uses only the [project notes](https://github.com/mahdikhashan/jku-thesis-docs/blob/main/docs/README.md) in `docs/` of `mahdikhashan/lolcats` and the pull requests of `mahdikhashan/lolcats` and `mahdikhashan/jku-thesis`.
 - The new plots take their numbers from the notes. Each data block in `src/plots/make_plots.py` names its source document.
-- The four redrawn XAI plots read copies of the JSON files of `docs/experiments/` in `mahdikhashan/lolcats`. The copies are in `src/data/experiments/`.
-- The attention-weights figure and the two stage figures are copies of images in `docs/experiments/` and `docs/figures/` of `mahdikhashan/lolcats`. The copies are in `src/figures/`.
-- `src/data/mmlu_per_subject.csv` has the MMLU accuracy of each subject. The values of the teacher and of `window_rope` come from the answer files of the full MMLU run. The values of the first Lizard model come from [document 7](https://github.com/mahdikhashan/lolcats/blob/main/docs/07-results.md).
+- The four redrawn XAI plots read copies of the JSON files of `docs/experiments/` in `mahdikhashan/jku-thesis-docs`. The copies are in `src/data/experiments/`.
+- The attention-weights figure and the two stage figures are copies of images in `docs/experiments/` and `docs/figures/` of `mahdikhashan/jku-thesis-docs`. The copies are in `src/figures/`.
+- `src/data/mmlu_per_subject.csv` has the MMLU accuracy of each subject. The values of the teacher and of `window_rope` come from the answer files of the full MMLU run. The values of the first Lizard model come from [document 7](https://github.com/mahdikhashan/jku-thesis-docs/blob/main/docs/07-results.md).
 - ARC-Challenge (36.1) and HellaSwag (60.7) of `window_rope` (`acc_norm`) come from the evaluation of 2026-10-11. Pull request mahdikhashan/lolcats#93 adds them to the notes.
 
 ## Status
