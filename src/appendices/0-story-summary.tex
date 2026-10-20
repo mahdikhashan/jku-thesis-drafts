@@ -1,0 +1,35 @@
+% Appendix A: the story summary of the IML guidelines (issue #37). Public theses put it into appendix A.
+% At most 3 sentences for each answer, with no abbreviations and no jargon.
+\chapter{Story Summary}
+\label{app:story}
+
+This appendix answers the questions of the story summary of the Institute for Machine Learning.
+
+\begin{description}[leftmargin=0pt,style=nextline]
+\item[What is the central question?]
+Can the Lizard method change the trained model Llama-3.2-1B into a model with a fixed-size memory and keep the accuracy of its paper? If it cannot, what causes the difference?
+
+\item[Why is this question important?]
+A standard language model compares each new word with all earlier words, so its time and memory grow with the length of the text. Methods like Lizard promise a fixed-size memory at a small part of the cost of a new training from the start. Such a promise is useful only if other people can reproduce it, and the Lizard paper has no public code.
+
+\item[What evidence and results are needed to answer this question?]
+The accuracy of the changed model and of the original model on the same test questions, in the same test software. Measurements inside the model that show where the changed model differs from the original model. A control run with a related method in the same pipeline, which shows if the problem is in the pipeline or in the Lizard layer.
+
+\item[What methods are used to get this evidence and these results?]
+This work adds the Lizard layer to an open code base and tests each formula against a slow and simple version of the same formula. It trains in the paper's two stages: each new layer first copies the original layer, then extra weights learn next-word prediction. Each later experiment changes one setting: the training settings, the number precision, a reading of the paper or the design of the layer.
+
+\item[What analyses must be applied to the raw evidence and results to answer the central question?]
+Statistical tests compare each score with the score of the original model and with the paper, with the standard error of each score. Four analysis methods measure the error of each layer, the attention weights, the error at each word position and the share of both parts. For the knowledge test with four answer letters, an analysis compares the selected letters with the right answers.
+
+\item[What evidence and results were obtained?]
+On tests of physical common sense, science and knowledge, the first model got 68.0, 54.8 and 23.3, against 74.8, 65.6 and 29.8 in the paper. Tests of the code found no error in the formulas, and a lower training loss did not give a higher accuracy. The related method LoLCATs, in the same pipeline, came close to the original model on the common-sense and science tests after stage one.
+
+\item[What were the results of the analyses?]
+The largest errors were in parts of the model that look at nearby words. The short-range part of the Lizard layer has no explicit information about the positions of the words, so it cannot copy this behavior well. With this position information, the model got 98.2\% and 97.7\% of the original scores on common sense and science, but 27.2 against 31.7 on knowledge.
+
+\item[How did the analyses answer the central question?]
+The paper's results could not be reproduced with the method that the paper describes. The analyses point to the design of the short-range part as a major cause. The code, the settings and the test software do not explain the gap, but some other causes were not tested. Position information in this part closes most of the gap on common sense and science, but it is an extension of Lizard, not a reproduction.
+
+\item[What does this answer tell us about the broader field?]
+When a method changes a trained model, a part that copies the short-range behavior probably needs the position information of the original model. A lower training loss alone does not show a better model, so each change needs a test on the target tasks too. Tests of the code, a control method and public code make a reproduction more reliable.
+\end{description}

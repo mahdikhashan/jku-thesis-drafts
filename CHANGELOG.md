@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-20: Add the story summary as appendix A
+
+Issues: none
+
+- Added: appendix A "Story Summary" after the References, with the 9 questions of the IML story summary. The text comes from `main` (`src/appendices/0-story-summary.tex`), where issue #37 added it.
+
 ### 2026-10-20: Name one supervisor on the title page
 
 Issues: none
