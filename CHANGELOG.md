@@ -40,7 +40,7 @@ In the same group, fix the smaller issue first. Write the ranking in a comment, 
 
 1. One issue gives one branch and one pull request. Put several issues in one pull request only when the author asks for it.
 2. Change only what the issue asks for. Do not rewrite other sections. Do not draw other plots again.
-3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/lizard-reproduction](https://github.com/mahdikhashan/lizard-reproduction). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
+3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/jku-thesis-docs](https://github.com/mahdikhashan/jku-thesis-docs). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
 4. Write the thesis in the style of the reference thesis "Direct prediction of retinal layer boundaries in OCT images". Its author is D. Lörinczy (JKU 2022). This thesis uses the first person singular and normal academic sentences. Write README.md, CHANGELOG.md and outline.md in B2-level English. Follow ASD-STE100 in these files: sentences of at most 25 words, no semicolons, active voice and one word for one meaning.
 5. For a plot, change `src/plots/make_plots.py` and run `make figures`. Commit only the plot files that changed. The comment above each data block names the source of the numbers.
 6. Do not change the template files: `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/`. They are copies of the JKU template without changes (MPL-2.0).
@@ -102,7 +102,7 @@ Issues: #4
 
 Issues: none
 
-- Added: the thesis uses two training pipelines, the LoLCATs code base and the reference pipeline `mahdikhashan/lizard-reproduction-reference`. Section 3.3.1 describes both.
+- Added: the thesis uses two training pipelines, the LoLCATs code base and the reference pipeline `mahdikhashan/lizard-reproduction`. Section 3.3.1 describes both.
 - Added: section 3.4.2 gives the setup of the reference pipeline. Table 3.4 has a new column with its recipe and a row for RoPE in the window.
 - Added: Table 3.1 has a new column with the teacher in harness version 0.4. Section 3.1 describes both harness versions and their MMLU subsets.
 - Added: section 5.4.2 gives the reference model. Its mean of the five short tasks is 60.1, as in the paper, and MMLU is 29.7.
@@ -111,8 +111,9 @@ Issues: none
 - Added: section 5.7.2 discusses RoPE in the window together with the recipe of the paper, and the fixed alpha in bf16.
 - Changed: the abstract, chapter 1, chapter 6, the limits in section 5.7.5 and appendix A give the result of the reference pipeline.
 - Changed: section 3.6.4 and section 4.3 give Lizard v2 less space. Section 4.3 has no table of the v2 options now.
-- Changed: the bibliography entry of the reference implementation points to `lizard-reproduction-reference`.
+- Changed: the bibliography entry of the reference implementation points to `lizard-reproduction`.
 - Changed: the README and the outline name the reference pipeline and the source of its results.
+- Changed: the repositories have new names. The LoLCATs code is `mahdikhashan/lizard-in-lolcats`, and the reference pipeline is `mahdikhashan/lizard-reproduction`. The links to the notes point to `mahdikhashan/jku-thesis-docs`, and rule 3 of the guideline names this repository.
 
 ### 2026-10-20: Add the story summary as appendix A
 

@@ -1,7 +1,7 @@
 """Make the new plots of the thesis.
 
-Every number of the LoLCATs pipeline comes from the project notes in docs/ of mahdikhashan/lizard-reproduction. The numbers
-of the reference pipeline (mahdikhashan/lizard-reproduction-reference) come from the evaluation that the author gave on
+Every number of the LoLCATs pipeline comes from the project notes in docs/ of mahdikhashan/jku-thesis-docs. The numbers
+of the reference pipeline (mahdikhashan/lizard-reproduction) come from the evaluation that the author gave on
 2026-10-25. The comment above each data block names the source. The per-subject MMLU values come from
 data/mmlu_per_subject.csv.
 
@@ -250,7 +250,7 @@ def stage1_to_stage2():
 # 5. Share of the teacher score (docs/07-results.md section 6, docs/experiments/window-rope.md,
 #    lolcats-control.md). Teacher of commit b281b09: PIQA 74.43, ARC-Easy 65.32. The reference model is shown
 #    against the teacher of harness version 0.4 (PIQA 74.6, ARC-Easy 65.4): evaluation of 2026-10-25,
-#    run lizard-1b-mse1000 of lizard-reproduction-reference.
+#    run lizard-1b-mse1000 of lizard-reproduction.
 def percent_of_teacher():
     b281b09 = {'PIQA': 74.43, 'ARC-Easy': 65.32}
     v04 = {'PIQA': 74.6, 'ARC-Easy': 65.4}
@@ -288,7 +288,7 @@ def percent_of_teacher():
 # 5b. The six benchmarks of Table 9 as a share of the teacher in the same harness.
 #     window_rope and its teacher (commit b281b09): docs/experiments/window-rope.md, "Table 9 tasks",
 #     docs/teacher-x0/summary.md. Reference model and its teacher (version 0.4): evaluation of 2026-10-25,
-#     run lizard-1b-mse1000 of lizard-reproduction-reference. Paper: Table 9 of the Lizard paper.
+#     run lizard-1b-mse1000 of lizard-reproduction. Paper: Table 9 of the Lizard paper.
 def table9_percent():
     tasks = ['PIQA', 'ARC-Easy', 'ARC-Challenge', 'HellaSwag', 'WinoGrande', 'MMLU']
     labels = ['PIQA', 'ARC-Easy', 'ARC-Chall.', 'HellaSwag', 'WinoGrande', 'MMLU']
