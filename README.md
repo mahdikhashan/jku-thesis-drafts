@@ -1,10 +1,10 @@
 # JKU thesis drafts
 
-This repository holds the drafts of the master thesis about Lizard on Llama-3.2-1B. The thesis is about the work in [`mahdikhashan/lizard-reproduction`](https://github.com/mahdikhashan/lizard-reproduction) and [`mahdikhashan/jku-thesis`](https://github.com/mahdikhashan/jku-thesis). The files came from the folder `docs/thesis` of `mahdikhashan/lizard-reproduction`, with their history.
+This repository holds the drafts of the master thesis about Lizard on Llama-3.2-1B. The thesis is about the work in [`mahdikhashan/lizard-reproduction`](https://github.com/mahdikhashan/lizard-reproduction) (the LoLCATs pipeline) and [`mahdikhashan/lizard-reproduction-reference`](https://github.com/mahdikhashan/lizard-reproduction-reference) (the reference pipeline). The files came from the folder `docs/thesis` of `mahdikhashan/lizard-reproduction`, with their history.
 
 | File | Contents |
 |---|---|
-| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 41 pages of main text in 6 chapters and the front matter, without appendices |
+| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 44 pages of main text in 6 chapters, the front matter and appendix A (Story Summary) |
 | [`CHANGELOG.md`](CHANGELOG.md) | The guideline for agents and the list of changes |
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
 | [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data and the analysis tools |
@@ -24,7 +24,7 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 The thesis uses the [JKU LaTeX thesis template](https://github.com/michaelroland/jku-templates-report-latex) by Michael Roland (commit `080904c`). The template sets the title page, the fonts and the colors.
 
-- The structure, the layout and the language follow the reference thesis "Direct prediction of retinal layer boundaries in OCT images" (D. Lörinczy, JKU 2022). The thesis has 6 chapters and no appendices.
+- The structure, the layout and the language follow the reference thesis "Direct prediction of retinal layer boundaries in OCT images" (D. Lörinczy, JKU 2022). The thesis has 6 chapters and one appendix.
 - The headings, the captions, the tables and the page head use Latin Modern Roman. The text uses Latin Modern Sans with indented paragraphs. Each page head has the chapter title and a rule.
 - The references use the style `trad-plain` of `biblatex-trad`: numbers in the order of the authors, as in BibTeX `plain`.
 
@@ -52,7 +52,8 @@ The revision in the PDF is the date of the build. To set it, use for example `ma
 ## Sources
 
 - The text uses only the [project notes](https://github.com/mahdikhashan/lizard-reproduction/blob/main/docs/README.md) in `docs/` of `mahdikhashan/lizard-reproduction` and the pull requests of `mahdikhashan/lizard-reproduction` and `mahdikhashan/jku-thesis`.
-- The new plots take their numbers from the notes. Each data block in `src/plots/make_plots.py` names its source document.
+- The results of the reference pipeline come from the evaluation that the author gave on 2026-10-25. The run is `lizard-1b-mse1000` with the config `configs/lizard-1b-mse1000.yaml` of `mahdikhashan/lizard-reproduction-reference`.
+- The new plots take their numbers from the notes and from this evaluation. Each data block in `src/plots/make_plots.py` names its source.
 - The four redrawn XAI plots read copies of the JSON files of `docs/experiments/` in `mahdikhashan/lizard-reproduction`. The copies are in `src/data/experiments/`.
 - The attention-weights figure and the two stage figures are copies of images in `docs/experiments/` and `docs/figures/` of `mahdikhashan/lizard-reproduction`. The copies are in `src/figures/`.
 - `src/data/mmlu_per_subject.csv` has the MMLU accuracy of each subject. The values of the teacher and of `window_rope` come from the answer files of the full MMLU run. The values of the first Lizard model come from [document 7](https://github.com/mahdikhashan/lizard-reproduction/blob/main/docs/07-results.md).

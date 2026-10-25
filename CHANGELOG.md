@@ -98,6 +98,22 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-25: Add the reference pipeline and its result
+
+Issues: none
+
+- Added: the thesis uses two training pipelines, the LoLCATs code base and the reference pipeline `mahdikhashan/lizard-reproduction-reference`. Section 3.3.1 describes both.
+- Added: section 3.4.2 gives the setup of the reference pipeline. Table 3.4 has a new column with its recipe and a row for RoPE in the window.
+- Added: Table 3.1 has a new column with the teacher in harness version 0.4. Section 3.1 describes both harness versions and their MMLU subsets.
+- Added: section 5.4.2 gives the reference model. Its mean of the five short tasks is 60.1, as in the paper, and MMLU is 29.7.
+- Added: Table 5.3 and Table 5.5 have new columns and rows for the reference model and its teacher. Table 5.5 has an Avg. column.
+- Added: Figure 5.5 shows the six tasks of Table 9 as a share of the teacher. Figure 5.4 has a row for the reference model.
+- Added: section 5.7.2 discusses RoPE in the window together with the recipe of the paper, and the fixed alpha in bf16.
+- Changed: the abstract, chapter 1, chapter 6, the limits in section 5.7.5 and appendix A give the result of the reference pipeline.
+- Changed: section 3.6.4 and section 4.3 give Lizard v2 less space. Section 4.3 has no table of the v2 options now.
+- Changed: the bibliography entry of the reference implementation points to `lizard-reproduction-reference`.
+- Changed: the README and the outline name the reference pipeline and the source of its results.
+
 ### 2026-10-20: Add the story summary as appendix A
 
 Issues: none

@@ -93,28 +93,7 @@ The four methods of the analysis agree with each other. The largest errors are i
 \section{Overview}
 \label{sec:overview}
 
-The proposed change is a single option of Lizard v2, which I call \code{window_rope}: it applies the RoPE of the teacher to the queries and the keys of the window branch only, as the code of Liger does, and keeps every other setting of Run~1, i.e.\ the feature dimension 128, the LoLCATs recipe and bf16. As the Lizard paper writes the window without RoPE, the resulting model is an extension of Lizard and not its reproduction. A second option, \code{gla_norm: hybrid}, gives both branches and the sinks one shared denominator as in LoLCATs, and serves as a follow-up experiment. \Cref{tab:v2-options} lists all options of Lizard v2, where the default values give exactly the outputs of the first version.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}lp{3.2cm}L@{}}
-\toprule
-\textbf{Option} & \textbf{Values} & \textbf{Meaning} \\
-\midrule
-\code{gla_norm} & \code{row}, \code{none}, \code{joint}, \code{hybrid} & Normalization of the gated branch (D1): its own row sum, no denominator, or one denominator for both branches and the sinks, without (\code{joint}) or with (\code{hybrid}) the shift of LoLCATs \\
-\code{alpha_per_head} & false, true & One $\alpha$ for each head \\
-\code{alpha_init} & 1.0, any number & Start value of $\alpha$ \\
-\code{feature_map_per_head} & false, true & One feature map for each head (D2): 32 maps $\phi_q$ and 32 maps $\phi_k$, after the 8 key heads are repeated to 32 \\
-\code{feature_activation} & softmax, exp & Activation of the feature map (D3) \\
-\code{gate_per_head} & false, true & One gate for each head \\
-\code{gate_bias_init} & none, a number & A bias in the gate with a start value \\
-\code{window_rope} & false, true & RoPE in the window branch only \\
-\bottomrule
-\end{tabularx}
-\caption{The options of Lizard v2. The first value is the default, which gives the outputs of the first version.}
-\label{tab:v2-options}
-\end{table}
+The proposed change, which I call \code{window_rope}, applies the RoPE of the teacher to the queries and the keys of the window branch only, as the code of Liger does. As the Lizard paper writes the window without RoPE, the resulting model is an extension of Lizard and not its reproduction. I test the change in both pipelines, with two different aims. In the LoLCATs pipeline, it is an option of Lizard v2 and the only change against Run~1, i.e.\ the run keeps the feature dimension 128, the LoLCATs recipe and bf16, so that a difference in the scores can only come from the window. In the reference pipeline, RoPE in the window is part of the attention layer, and the run uses the recipe of the paper, so that it tests whether the change together with the reported recipe reaches the reported scores. A second option of Lizard v2, \code{gla_norm: hybrid}, gives both branches and the sinks one shared denominator as in LoLCATs, and serves as a follow-up experiment in the LoLCATs pipeline.
 
 \section{RoPE in the window branch}
 \label{sec:rope-meaning}
@@ -135,7 +114,7 @@ Second, inside the window the scores are now the scores of the teacher: with RoP
 LoLCATs & RoPE & RoPE: the feature maps get the queries and keys after RoPE \\
 Lizard paper & No RoPE & No RoPE, position only from the gate \\
 Liger & Paper: no RoPE, code: RoPE & No RoPE \\
-\code{window_rope} & RoPE & No RoPE, position only from the gate \\
+\code{window_rope} (both pipelines) & RoPE & No RoPE, position only from the gate \\
 \bottomrule
 \end{tabularx}
 \caption{Where each method applies RoPE.}
@@ -160,7 +139,7 @@ where $m_i$ is the larger of the largest window score and the largest sink logit
 \section{Predictions}
 \label{sec:predictions}
 
-The branch decomposition gives reference values for Run~1, which I convert into stage 1 losses before the run. The trained output of Run~1 converts to 3.25, and the best mix of the two trained branches (G+W) gives 2.96, while a window with RoPE alone (WR) gives 2.43, and the trained gated branch together with such a window (G+WR) gives 1.20. Based on these values, I make six predictions for \code{window_rope}:
+The branch decomposition gives reference values for Run~1, which I convert into stage 1 losses before the run. The trained output of Run~1 converts to 3.25, and the best mix of the two trained branches (G+W) gives 2.96, while a window with RoPE alone (WR) gives 2.43, and the trained gated branch together with such a window (G+WR) gives 1.20. Based on these values, I make six predictions for \code{window_rope} in the LoLCATs pipeline, which has the same setup as Run~1:
 \begin{enumerate}
 \item the stage 1 loss falls clearly below 3.25, probably below 2.96,
 \item the loss does not reach 1.20, because the gated branch keeps the weight 1,

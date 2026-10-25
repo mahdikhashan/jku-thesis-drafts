@@ -2,36 +2,37 @@
 \chapter{Reproduction study}
 \label{ch:repro}
 
-This section discusses the reproduction of Lizard on Llama-3.2-1B. First I describe the metrics and the statistics that are used throughout the thesis, then the Lizard method as the paper describes it, and my implementation of it together with its verification. Hereafter I present the training setup and the results of the first reproduction, which stays far below the reported scores. The section is closed with a search for the cause of this gap, where I test the possible causes one at a time and train the original LoLCATs attention in the same pipeline as a control.
+This section discusses the reproduction of Lizard on Llama-3.2-1B. First I describe the metrics and the statistics that are used throughout the thesis, then the Lizard method as the paper describes it, and the two pipelines of this work, the LoLCATs code base and my own reference implementation, together with their verification. Hereafter I present the training setup and the results of the first reproduction in the LoLCATs pipeline, which stays far below the reported scores. The section is closed with a search for the cause of this gap, where I test the possible causes one at a time and train the original LoLCATs attention in the same pipeline as a control.
 
 \section{Metrics}
 \label{sec:metrics}
 
-All evaluations use the LM Evaluation Harness~\cite{lmeval} at commit \code{b281b09}, as the LoLCATs repository specifies, with the accuracy metrics of \cref{sec:scoring}. A few properties of this version affect the results. The MMLU score is the unweighted mean over the 57 subjects, which differs slightly from the mean over all questions, and each MMLU question gives four log-likelihood requests, one for each letter. The option \code{--limit N} takes the first $N$ questions of each subject after a shuffle with seed 42, so all models get the same questions, which allows for paired comparisons. The batch size is always 1, and the harness adds no beginning-of-text token for Llama, thus the teacher and the Lizard models get the same input, but the absolute scores can differ from other versions of the harness. Since a full MMLU run is slow, many early checks use the \emph{MMLU subset}, which takes 5 questions from each subject, i.e.\ 285 questions in total. Its standard error is approximately 2.6 points, which makes it useful for fast checks but not for small differences, therefore all final MMLU values use the 14,042 questions. No prompt in any of the benchmarks has more than 2048 tokens.
+All evaluations use the LM Evaluation Harness~\cite{lmeval} with the accuracy metrics of \cref{sec:scoring}, in two versions. The models of the LoLCATs pipeline use commit \code{b281b09}, as the LoLCATs repository specifies, and the models of the reference pipeline use version 0.4, a current version of the harness, as the paper also used a newer version than \code{b281b09}. Both use the same rules: the MMLU score is the unweighted mean over the 57 subjects, which differs slightly from the mean over all questions, each MMLU question gives four log-likelihood requests, one for each letter, the batch size is 1, and no beginning-of-text token is added for Llama, thus the teacher and the Lizard models get the same input. Since a full MMLU run is slow, many checks use the \emph{MMLU subset}, which takes 5 questions from each subject, i.e.\ 285 questions in total. In commit \code{b281b09} these are the first 5 questions of each subject after a shuffle with seed 42, and in version 0.4 the first 5 questions without a shuffle, so the two subsets differ, but within one version all models get the same questions. The subset has a standard error of approximately 2.6 points, which makes it useful for fast checks but not for small differences, therefore all final MMLU values use the 14,042 questions. No prompt in any of the benchmarks has more than 2048 tokens.
 
 The harness reports the binomial standard error (SE) of an accuracy $p$ on $n$ questions, $\mathrm{SE} = \sqrt{p\,(1 - p) / n}$, which is approximately 1.1 points for PIQA ($n = 1{,}838$) and 1.0 point for ARC-Easy ($n = 2{,}376$). Comparisons between training runs are unpaired and use $z = (p_1 - p_2) / \sqrt{\mathrm{SE}_1^2 + \mathrm{SE}_2^2}$, where a difference counts as clear if $|z| \ge 2$. For the final model and the teacher, the answer to each single question is available on all six tasks. As both models answer the same questions, a paired test is more sensitive: I use McNemar's exact test on the questions that only one of the two models answers right, together with the paired SE and a paired bootstrap 95\% interval with 10,000 samples. The Holm correction adjusts the p-values of the five short tasks together, and a paired difference counts as clear if the Holm p-value is below 0.05. Each training run uses one random seed, because more seeds were too expensive on rented GPUs, thus all standard errors, paired or unpaired, cover only the questions and not the variation between training runs.
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabular*}{0.8\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
-\textbf{Task} & \textbf{This harness} & \textbf{Paper (Table 9)} \\
+\textbf{Task} & \makecell[r]{\textbf{Commit b281b09}\\\textbf{(LoLCATs pipeline)}} & \makecell[r]{\textbf{Version 0.4}\\\textbf{(reference pipeline)}} & \makecell[r]{\textbf{Paper}\\\textbf{(Table 9)}} \\
 \midrule
-PIQA & 74.4 $\pm$ 1.0 & 74.1 \\
-ARC-Easy & 65.3 $\pm$ 1.0 & 65.4 \\
-ARC-Challenge (\code{acc_norm}) & 36.3 $\pm$ 1.4 & 36.4 \\
-HellaSwag (\code{acc_norm}) & 63.7 $\pm$ 0.5 & 63.8 \\
-WinoGrande & 60.1 $\pm$ 1.4 & 60.0 \\
-MMLU, all questions & 31.7 $\pm$ 0.4 & 31.0 \\
-MMLU subset (285 questions) & 33.7 & -- \\
+PIQA & 74.4 $\pm$ 1.0 & 74.6 $\pm$ 1.0 & 74.1 \\
+ARC-Easy & 65.3 $\pm$ 1.0 & 65.4 $\pm$ 1.0 & 65.4 \\
+ARC-Challenge (\code{acc_norm}) & 36.3 $\pm$ 1.4 & 36.3 $\pm$ 1.4 & 36.4 \\
+HellaSwag (\code{acc_norm}) & 63.7 $\pm$ 0.5 & 63.7 $\pm$ 0.5 & 63.8 \\
+WinoGrande & 60.1 $\pm$ 1.4 & 59.8 $\pm$ 1.4 & 60.0 \\
+Mean of the five short tasks & 60.0 & 60.0 & 59.9 \\
+MMLU, all questions & 31.7 $\pm$ 0.4 & 31.9 $\pm$ 0.4 & 31.0 \\
+MMLU subset (285 questions) & 33.7 & 33.7 & -- \\
 \bottomrule
 \end{tabular*}
-\caption{Accuracy (in \%) of the teacher in the harness of this thesis and in the Lizard paper. The two versions of the harness agree within 0.7 points.}
+\caption{Accuracy (in \%) of the teacher in the two versions of the harness and in the Lizard paper, with the binomial SE. All three agree within 0.9 points. The two subsets contain different questions, and their equal values are a coincidence.}
 \label{tab:teacher}
 \end{table}
 
-The paper used a newer version of the harness, so the real target of the reproduction is the teacher in the harness of this work. \Cref{tab:teacher} shows that the two versions give almost the same teacher scores on all five short tasks and differ by 0.7 points on MMLU.
+As the paper used another version of the harness, the real target of the reproduction is the teacher in the harness of each pipeline. \Cref{tab:teacher} shows that both versions give almost the same teacher scores as the paper on all five short tasks, with the same mean, and differ by 0.7 and 0.9 points on MMLU.
 
 \section{Lizard}
 \label{sec:lizard-attn}
@@ -115,7 +116,7 @@ The training of Lizard consists of two stages, which are visualized in \cref{fig
 \mathcal{L}_{\text{MSE}} = \frac{1}{N} \sum_{l=1}^{N} \left\| \mathbf{Y}^{l}_{\text{softmax}} - \hat{\mathbf{Y}}^{l}_{\text{Lizard}} \right\|_F^2 .
 \label{eq:stage1}
 \end{equation}
-The code of this work uses 1000 times the mean squared error of each layer, which differs from \cref{eq:stage1} only by a constant factor that does not change the behaviour of the Adam optimizer. In the second stage, LoRA weights on the attention projections are trained with the next-token loss. The paper does not say whether the Lizard parameters are also trained in this stage, and in the code of this work they stay frozen.
+Both pipelines of this work use 1000 times the mean squared error of each layer, which differs from \cref{eq:stage1} only by a constant factor that does not change the behaviour of the Adam optimizer. In the second stage, LoRA weights on the attention projections are trained with the next-token loss. The paper does not say whether the Lizard parameters are also trained in this stage. In the LoLCATs pipeline they stay frozen, while the reference pipeline trains them together with the LoRA weights.
 
 \begin{figure}[t]
 \centering
@@ -184,22 +185,24 @@ Two further results concern the sinks. The sink logits enter the loss only throu
 \section{Implementation}
 \label{sec:implementation}
 
-\subsection{Reference implementation and port to LoLCATs}
+\subsection{Two pipelines}
 \label{sec:port}
 
-The work started with a reference implementation in pure PyTorch in the repository \code{jku-thesis}~\cite{jkurepo}. The functions \code{hedgehog}, \code{gla} and \code{awa} implement the formulas directly, and a class \code{LizardAttention} joins them. A second file contains slow loop and recurrent versions of every formula, which serve as the ground truth: the tests compare the two versions in float64 and require a relative error below $10^{-10}$. Further adapters compare the branches with external implementations, such as the GLA kernels of the \code{flash-linear-attention} library and PyTorch attention with a sink column.
+This work trains Lizard in two pipelines, which share the formulas of the attention but differ in everything around it. The work started with a reference implementation in pure PyTorch~\cite{refrepo}. The functions \code{hedgehog}, \code{gla} and \code{awa} implement the formulas directly, and a class \code{LizardAttention} joins them as a drop-in for the attention layer of Llama. Slow loop and recurrent versions of every formula serve as the ground truth: the tests compare the two versions in float64 and require a relative error below $10^{-10}$.
 
-The training of this work uses the LoLCATs code base~\cite{lolcats,lolcatsrepo}, which already provides the two stages, the data pipeline and the evaluation. The functions of the reference code went into LoLCATs without changes, and a wrapper class connects them with the LoLCATs model. It takes the attention module of the teacher and reuses its projections, so only the Lizard parameters are new. In stage 1 it computes the teacher output with RoPE as the target and returns both the student output and the target to the trainer, while the next layer receives the teacher output. In evaluation and generation the wrapper uses a cache with the state of the gated branch and the keys and values of the last 128 tokens: a prompt runs in one dense pass, and each new token then uses the recurrent form. The two code bases differ in a few points. The reference pipeline uses the summed squared error of each layer, trains LoRA on $q$, $k$, $v$ together with the Lizard parameters, works in float32 and follows the recipe of the paper. The LoLCATs pipeline uses 1000 times the MSE of each layer, trains LoRA on $q$, $k$, $v$ and $o$ with frozen Lizard parameters, keeps the model in bf16 with the Lizard computations in float32, and comes with its own configs. As the task was to keep the existing configs, the LoLCATs recipe became the first recipe of this work.
+The first pipeline is the LoLCATs code base~\cite{lolcats,lolcatsrepo}, which already provides the two stages, the data pipeline and the evaluation. The functions of the reference code went into LoLCATs without changes, and a wrapper class connects them with the LoLCATs model. It takes the attention module of the teacher and reuses its projections, so only the Lizard parameters are new. In stage 1 it computes the teacher output with RoPE as the target and returns both the student output and the target to the trainer, while the next layer receives the teacher output. In evaluation and generation the wrapper uses a cache with the state of the gated branch and the keys and values of the last 128 tokens: a prompt runs in one dense pass, and each new token then uses the recurrent form. As the task was to keep the existing configs, the LoLCATs recipe became the first recipe of this work, and all runs of \cref{sec:first-results,sec:gap} use this pipeline.
+
+The second pipeline is my own training code around the reference implementation, kept as small as possible: a config file in YAML for each experiment, the two stages, an evaluation script and a check of the accounts before a run. Stage 1 builds one student layer for each teacher layer, records the input, the RoPE angles and the output of each teacher layer with forward hooks, and trains only the Lizard parameters, layer by layer, with $1000 \times$ MSE. Unlike the LoLCATs pipeline, which compares the outputs of the heads before $W_O$, it compares the outputs of the whole attention layer after $W_O$. Stage 2 puts Lizard into a fresh copy of the teacher, adds LoRA on $W_Q$, $W_K$ and $W_V$, trains the LoRA weights together with the Lizard parameters, and merges the LoRA weights at the end. The model stays in bf16, while the Lizard computations run in float32, as in the LoLCATs pipeline. After the analysis of \cref{ch:method}, this pipeline received RoPE in the window, the numerically safe forms of the window and the gated branch from the LoLCATs pipeline (\cref{sec:runs}), and the recipe of the paper, as \cref{sec:ref-setup} describes. Each run is named after its config and its start time, and each checkpoint goes to the Hugging Face Hub as soon as its stage ends.
 
 \subsection{Tests}
 \label{sec:tests}
 
-The poor first results raised the question of a bug, so I test the attention layer on two levels on CPU. On the first level, a small module makes the 28 tests of the reference code run against the LoLCATs functions. 26 of them pass, and the other two require a newer version of the \code{transformers} library and fail for the same reason on the reference code. The tests show that the feature maps are positive and each half sums to 1, that the gated branch matches its loop and recurrent forms, that the window with sinks matches its loop form, that future tokens give no gradient, and that the gradients match finite differences. On the second level, a tiny Llama with random weights in float64 tests the wrapper, the conversion of the model and the cached paths, and the output with the cache equals the dense output up to float64 rounding. These tests show that the code computes the equations of the paper, and that the evaluation path computes the same function as the training path. However, they cannot test the quality of the trained weights.
+The poor first results raised the question of a bug, so I test the attention layer on two levels on CPU. On the first level, a small module makes the 28 tests of the reference code run against the LoLCATs functions. 26 of them pass, and the other two require a newer version of the \code{transformers} library and fail for the same reason on the reference code. The tests show that the feature maps are positive and each half sums to 1, that the gated branch matches its loop and recurrent forms, that the window with sinks matches its loop form, that future tokens give no gradient, and that the gradients match finite differences. On the second level, a tiny Llama with random weights in float64 tests the wrapper, the conversion of the model and the cached paths, and the output with the cache equals the dense output up to float64 rounding. The reference pipeline has its own tests, which run on CPU with tiny models. Besides the tests against the loop versions, they check the window with RoPE: in the limit of a pure softmax window, with the gated branch off, no sinks and an unlimited window, one Lizard layer and a whole tiny model give the output of the Llama attention with RoPE up to a relative error of $10^{-6}$ and $10^{-4}$, and the output depends only on the distances between the positions. A further test checks that a layer with bf16 weights stays within a relative error of $2 \times 10^{-2}$ of the float64 formula. These tests show that the code computes the equations of the paper, and that the evaluation path computes the same function as the training path. However, they cannot test the quality of the trained weights.
 
 \subsection{Open points of the paper}
 \label{sec:paper-vs-code}
 
-A line-by-line comparison of the formulas of the paper with the code finds 17 differences, most of which have no effect. \Cref{tab:open-points} lists the points where the paper allows more than one reading, together with the choice of the code. In order to test these readings, I write a second attention file, Lizard v2, which turns each open point into an option and gives exactly the outputs of the first version with the default options.
+A line-by-line comparison of the formulas of the paper with the code finds 17 differences, most of which have no effect. \Cref{tab:open-points} lists the points where the paper allows more than one reading, together with the choice of the code, which is the same in both pipelines. In order to test some of these readings in the LoLCATs pipeline, a second attention file, Lizard v2, turns them into options, and with the default options it gives exactly the outputs of the first version.
 
 \begin{table}[ht]
 \centering
@@ -216,44 +219,53 @@ Start values & Not given for the gate and the sinks & $W_\gamma = 0$ ($\gamma = 
 $\alpha$ & Not listed as a learnable parameter & Learnable, start value 1 \\
 \bottomrule
 \end{tabularx}
-\caption{Open points of the Lizard paper and the choices of the code.}
+\caption{Open points of the Lizard paper and the choices of the code in both pipelines.}
 \label{tab:open-points}
 \end{table}
 
 \section{Training setup}
 \label{sec:setup}
 
-The teacher is \code{meta-llama/Llama-3.2-1B} in bf16. Both stages use the cleaned Alpaca data set~\cite{alpaca} (\code{yahma/alpaca-cleaned}), as the paper does. The pipeline joins the 51,560 training examples and cuts the text into sequences of 2048 tokens, which gives 4,714 sequences (approximately 9.7 million tokens) in each epoch, with 200 examples for validation. Each stage runs for two epochs with 8 sequences in each gradient step (a micro batch of 1 with 8 accumulation steps), i.e.\ 1,178 gradient steps, and the validation loss is computed every 100 steps.
+\subsection{LoLCATs pipeline}
+\label{sec:lolcats-setup}
+
+The teacher is \code{meta-llama/Llama-3.2-1B} in bf16. In both pipelines, both stages use the cleaned Alpaca data set~\cite{alpaca} (\code{yahma/alpaca-cleaned}), as the paper does. The LoLCATs pipeline joins the 51,560 training examples and cuts the text into sequences of 2048 tokens, which gives 4,714 sequences (approximately 9.7 million tokens) in each epoch, with 200 examples for validation. Each stage runs for two epochs with 8 sequences in each gradient step (a micro batch of 1 with 8 accumulation steps), i.e.\ 1,178 gradient steps, and the validation loss is computed every 100 steps.
 
 The first runs use the existing LoLCATs configs, whose recipe differs from that of the paper in several points, as shown in \cref{tab:recipes}. The largest differences are the learning rate of stage 1, the schedule and the gradient clipping. In detail, the LoLCATs recipe uses the fused AdamW optimizer with $\beta = (0.9, 0.999)$ and no weight decay, the learning rates $10^{-2}$ in stage 1 and $10^{-4}$ in stage 2, a reduce-on-plateau schedule (factor 0.1, patience 10, minimum $10^{-5}$) without warmup, no gradient clipping and the seed 0, and it keeps the checkpoint with the best validation loss.
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}LLL@{}}
 \toprule
-\textbf{Setting} & \textbf{Paper} & \textbf{First runs (LoLCATs configs)} \\
+\textbf{Setting} & \textbf{Paper} & \textbf{LoLCATs pipeline (first runs)} & \textbf{Reference pipeline} \\
 \midrule
-Data & Alpaca-cleaned, 2 epochs, 2048 tokens & The same \\
-Global batch & 8 (micro batch 1) & The same \\
-Precision & bf16 & bf16 model, Lizard computations in float32 \\
-\textbf{Learning rate, stage 1} & $\mathbf{10^{-3}}$ & $\mathbf{10^{-2}}$ \textbf{(10$\times$ higher)} \\
-Learning rate, stage 2 & $5 \times 10^{-4}$ & $10^{-4}$ (5$\times$ lower) \\
-\textbf{Schedule} & \textbf{Cosine, 10\% warmup, minimum 0.1$\times$ peak} & \textbf{Reduce on plateau, no warmup} \\
-\textbf{Gradient clipping} & \textbf{1.0} & \textbf{None} \\
-AdamW $\beta$ & (0.9, 0.99) & (0.9, 0.999) \\
-LoRA & $r = 8$, $\alpha_{\text{LoRA}} = 16$, on $W_Q, W_K, W_V$ & $r = 8$, $\alpha_{\text{LoRA}} = 16$, on $q, k, v$ and $o$ \\
-Lizard parameters in stage 2 & Not given & Frozen \\
-Checkpoint & Not given & Best validation loss \\
+Data & Alpaca-cleaned, 2 epochs, 2048 tokens & 51,560 examples, 4,714 sequences & 50,000 examples, 4,049 sequences \\
+Global batch & 8 (micro batch 1) & The same & The same \\
+Precision & bf16 & bf16 model, Lizard computations in float32 & The same \\
+\textbf{Learning rate, stage 1} & $\mathbf{10^{-3}}$ & $\mathbf{10^{-2}}$ \textbf{(10$\times$ higher)} & $10^{-3}$ \\
+Learning rate, stage 2 & $5 \times 10^{-4}$ & $10^{-4}$ (5$\times$ lower) & $5 \times 10^{-4}$ \\
+\textbf{Schedule} & \textbf{Cosine, 10\% warmup, minimum 0.1$\times$ peak} & \textbf{Reduce on plateau, no warmup} & Cosine, 10\% warmup, minimum 0.1$\times$ peak \\
+\textbf{Gradient clipping} & \textbf{1.0} & \textbf{None} & 1.0 \\
+AdamW $\beta$ & (0.9, 0.99) & (0.9, 0.999) & (0.9, 0.99) \\
+LoRA & $r = 8$, $\alpha_{\text{LoRA}} = 16$, on $W_Q, W_K, W_V$ & $r = 8$, $\alpha_{\text{LoRA}} = 16$, on $q, k, v$ and $o$ & $r = 8$, $\alpha_{\text{LoRA}} = 16$, on $q, k, v$ \\
+Lizard parameters in stage 2 & Not given & Frozen & Trained \\
+Checkpoint & Not given & Best validation loss & Last step \\
+RoPE in the window & No & No (\code{window_rope}: yes) & Yes \\
 \bottomrule
 \end{tabularx}
-\caption{The LoLCATs recipe of the first runs against the recipe of the paper (Section 5 and Table 13 of the paper). Bold rows mark the largest differences.}
+\caption{The recipe of the paper (Section 5 and Table 13 of the paper) against the LoLCATs recipe of the first runs and the recipe of the reference pipeline. Bold rows mark the largest differences between the paper and the first runs.}
 \label{tab:recipes}
 \end{table}
 
-Each training run uses a single rented GPU on Hugging Face Jobs: a GitHub workflow builds a Docker image with the training code, the job runs the image and pushes the checkpoints to the Hugging Face Hub, and W\&B logs the training curves. Most runs use an NVIDIA H200, which was approximately 2.7 times faster than an A100 in the estimate and 20--25\% cheaper for a full run, although its price for each hour is two times higher. The dense code needs approximately 22--25~GB of memory for stage 1 and 41--46~GB for stage 2 with sequences of 2048 tokens. On the H200, stage 1 takes approximately 50 minutes and stage 2 approximately 2 hours 50 minutes, so a full run of both stages takes approximately 3 hours 50 minutes and costs 19 US dollars. A university machine with a single NVIDIA A10 (24~GB) runs the evaluations and the analysis scripts, where a full MMLU run takes 2 hours 30 minutes for the teacher and 4 hours 31 minutes for the final Lizard model. All checkpoints are public in the Hugging Face repository \code{nanoman1/Llama-3.2-1B-Lizard}.
+Each training run uses a single rented GPU on Hugging Face Jobs: a GitHub workflow builds a Docker image with the training code, the job runs the image and pushes the checkpoints to the Hugging Face Hub, and W\&B logs the training curves. Most runs use an NVIDIA H200, which was approximately 2.7 times faster than an A100 in the estimate and 20--25\% cheaper for a full run, although its price for each hour is two times higher. The dense code needs approximately 22--25~GB of memory for stage 1 and 41--46~GB for stage 2 with sequences of 2048 tokens. On the H200, stage 1 takes approximately 50 minutes and stage 2 approximately 2 hours 50 minutes, so a full run of both stages takes approximately 3 hours 50 minutes and costs 19 US dollars. A university machine with a single NVIDIA A10 (24~GB) runs the evaluations and the analysis scripts, where a full MMLU run takes 2 hours 30 minutes for the teacher and 4 hours 31 minutes for the final Lizard model. All checkpoints of the LoLCATs pipeline are public in the Hugging Face repository \code{nanoman1/Llama-3.2-1B-Lizard}.
 
-\section{Results of the reproduction}
+\subsection{Reference pipeline}
+\label{sec:ref-setup}
+
+The reference pipeline follows the recipe of the paper in every setting that the paper gives, as the last column of \cref{tab:recipes} shows. It takes 50,000 of the training examples after a shuffle with seed 42, writes each one in the Alpaca prompt format with an end-of-text token, and packs them into 4,049 sequences of 2048 tokens (approximately 8.3 million tokens) in each epoch. With 8 sequences in each gradient step, each stage runs 506 steps in each epoch and 1,012 steps in two epochs. The pipeline has no validation split and keeps the weights of the last step. The config of the run, \code{lizard-1b-mse1000}, uses the window of 128 tokens, four sinks, the feature dimension 128, RoPE in the window and the seed 42. Stage 2 trains the 1,179,648 LoRA weights together with the 294,992 Lizard parameters. Both stages run on the university machine with the NVIDIA A10, where stage 1 takes approximately 10 seconds for each gradient step, i.e.\ approximately 2 hours 50 minutes in total. The evaluation uses a batch size of 1, because with 8 long MMLU prompts in a batch, the dense $L \times L$ matrices of the gated branch do not fit into the 24~GB of the A10. The checkpoints and the config of each run are in the Hugging Face repository \code{nanoman1/lizard-llama-3.2-1b}.
+
+\section{Results of the first reproduction}
 \label{sec:first-results}
 
 \subsection{The first runs}
@@ -271,7 +283,7 @@ By following the training procedure described above I am not able to achieve the
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-\textbf{Task} & \makecell[r]{\textbf{First Lizard}\\\textbf{model}} & \makecell[r]{\textbf{Teacher,}\\\textbf{this harness}} & \makecell[r]{\textbf{Lizard,}\\\textbf{paper}} & \makecell[r]{\textbf{LoLCATs,}\\\textbf{paper}} & \makecell[r]{\textbf{Teacher,}\\\textbf{paper}} \\
+\textbf{Task} & \makecell[r]{\textbf{First Lizard}\\\textbf{model}} & \makecell[r]{\textbf{Teacher,}\\\textbf{b281b09}} & \makecell[r]{\textbf{Lizard,}\\\textbf{paper}} & \makecell[r]{\textbf{LoLCATs,}\\\textbf{paper}} & \makecell[r]{\textbf{Teacher,}\\\textbf{paper}} \\
 \midrule
 MMLU, all questions & \textbf{23.3} & 31.7 & 29.8 & 27.3 & 31.0 \\
 MMLU subset & 24.9 & 33.7 & -- & -- & -- \\
@@ -369,8 +381,8 @@ The tests of \cref{sec:tests} exclude a bug in the formulas, thus I rank the rem
 \toprule
 \textbf{\#} & \textbf{Possible cause} & \textbf{Result of the test} \\
 \midrule
-1 & The stage 1 recipe differs from the paper & Not the main cause (\cref{sec:recipe-exp}) \\
-2 & The stage 2 recipe and the frozen Lizard parameters & No change in accuracy (\cref{sec:stage2-paper}) \\
+1 & The stage 1 recipe differs from the paper & Not the main cause alone (\cref{sec:recipe-exp}), but it matters together with RoPE in the window (\cref{sec:ref-results}) \\
+2 & The stage 2 recipe and the frozen Lizard parameters & No change in accuracy without RoPE (\cref{sec:stage2-paper}) \\
 3 & Missing keys when the checkpoint loads & Excluded: no missing keys in any evaluation \\
 4 & The data, the packing or the prompts & Not tested, the data and the packing follow the paper \\
 5 & Numerical effects of bf16 & Real for the recipe of the paper (\cref{sec:precision}) \\
@@ -387,7 +399,7 @@ The tests of \cref{sec:tests} exclude a bug in the formulas, thus I rank the rem
 \subsection{Precision}
 \label{sec:precision}
 
-The first runs store the model and the trainable weights in bf16, a format that keeps only approximately 3 significant digits. An AdamW step changes a weight by approximately the learning rate, therefore rounding discards a step that is smaller than half the distance between two neighbouring bf16 numbers. At the stage 1 learning rate of LoLCATs ($10^{-2}$) rounding discards no updates, but at the stage 2 learning rate ($10^{-4}$) it discards 43--65\% of the LoRA updates, and at the learning rate of the paper ($10^{-3}$) it discards every update of $\alpha$, which starts at 1.0. A stage 1 run with the learning rate and the schedule of the paper shows this effect clearly: in bf16, $\alpha$ stays at exactly 1.000 in all 16 layers, and the validation loss is 8.1641, i.e.\ 2.4 times the loss of the LoLCATs recipe. The same recipe with all weights, the optimizer states and the target in float32 moves $\alpha$ to 0.60--0.79 and lowers the loss to 4.9478, therefore all later runs with the recipe of the paper use float32.
+The first runs store the model and the trainable weights in bf16, a format that keeps only approximately 3 significant digits. An AdamW step changes a weight by approximately the learning rate, therefore rounding discards a step that is smaller than half the distance between two neighbouring bf16 numbers. At the stage 1 learning rate of LoLCATs ($10^{-2}$) rounding discards no updates, but at the stage 2 learning rate ($10^{-4}$) it discards 43--65\% of the LoRA updates, and at the learning rate of the paper ($10^{-3}$) it discards every update of $\alpha$, which starts at 1.0. A stage 1 run with the learning rate and the schedule of the paper shows this effect clearly: in bf16, $\alpha$ stays at exactly 1.000 in all 16 layers, and the validation loss is 8.1641, i.e.\ 2.4 times the loss of the LoLCATs recipe. The same recipe with all weights, the optimizer states and the target in float32 moves $\alpha$ to 0.60--0.79 and lowers the loss to 4.9478, therefore all later runs of the LoLCATs pipeline with the recipe of the paper use float32. The reference pipeline keeps the weights in bf16, and there $\alpha$ also stays at exactly 1.0 in all 16 layers of the final model, although both stages train it, stage 2 with the learning rate $5 \times 10^{-4}$ (\cref{sec:ref-results}).
 
 \subsection{Training recipe}
 \label{sec:recipe-exp}
@@ -423,7 +435,7 @@ Stage 2 on config 1 uses the stage 2 settings of Table~13 (learning rate $5 \tim
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{stage1_to_stage2}
-\caption{Accuracy (\code{acc}, in \%) on PIQA and ARC-Easy after stage 1 and after stage 2 for three models, with error bars of $\pm 1$ binomial SE. The horizontal line is the teacher in this harness. The first Lizard model and config 1 end at almost the same values, while the \code{window_rope} model of \cref{ch:experiments} starts higher and ends higher.}
+\caption{Accuracy (\code{acc}, in \%) on PIQA and ARC-Easy after stage 1 and after stage 2 for three models, with error bars of $\pm 1$ binomial SE. The horizontal line is the teacher in commit \code{b281b09}. The first Lizard model and config 1 end at almost the same values, while the \code{window_rope} model of \cref{ch:experiments} starts higher and ends higher.}
 \label{fig:stage1to2}
 \end{figure}
 
@@ -432,7 +444,7 @@ Stage 2 on config 1 uses the stage 2 settings of Table~13 (learning rate $5 \tim
 
 The share of the exact window in a Lizard row is bounded by $\alpha / (1 + \alpha)$ (\cref{sec:proofs}), and all 32 heads of a layer share $\alpha$, the gate, the feature maps and the sink logits, while only $\vq$, $\vk$ and $\vv$ differ between the heads, which stage 1 does not train. The trained models reach this limit. In layer 15, head 14 of config 1 has $\alpha = 0.576$, so the limit is 0.365, and the measured window share is exactly 0.365 --- however, the teacher puts 91.3\% of the weight of this head inside the window. In layer 0, the LoLCATs recipe trained $\alpha$ down to 0.063, so no head of layer 0 can take more than 6\% from the window, even though layer 0 has local heads, for example a head that attends to the previous token. The training lowers $\alpha$ for the majority of heads, which need far tokens, and so the local heads lose, while the gated branch cannot become local for one head only, because all heads share one gate.
 
-The options of Lizard v2 address this limit, and \cref{tab:v2-runs} shows three runs with the stage 1 recipe of config 1. C1 gives each head its own $\alpha$. R1 additionally gives each head its own feature maps and uses the option \code{joint}, which puts both branches and the sinks into one denominator, and R1b uses the option \code{hybrid} instead, the shared denominator of LoLCATs, with $\alpha$ starting at 0.1 as in LoLCATs. C1 lowers the loss by 4.2\%, but the accuracy does not change. R1 stops at 19\% of the first epoch, because \code{joint} gives the gated branch almost no weight at the start values: the gated weights are at most 2, while the unshifted window weights reach $e^{s_{it}}$, and the measured gated share at the start is between $5 \times 10^{-6}$ and $7 \times 10^{-4}$. R1b gives the lowest loss of all Lizard runs at that time, 23.2\% below config 1, but ARC-Easy falls by 6.6 points ($z \approx -4.9$). In layer 15, the shared gate falls to 0.128, so heads 14 and 23 improve by 76--78\%, but 28 of the 32 heads get worse: a short gate gives position information and thus helps local heads, but one gate for all heads takes the long range from the other heads. Note that R1b changes four settings at once, so this table alone does not assign its results to one setting, and no run tests the feature maps for each head with the original normalization. A later run with \code{hybrid} and the start value 0.1, but with one $\alpha$ and one map for all heads, closes the gate in 9 of 16 layers and loses 7.3 points on ARC-Easy as well (\cref{sec:hybrid}), thus \code{hybrid} and its start value, not the feature maps for each head, probably cause these results, although that run also has RoPE in the window and the feature dimension 128.
+Some options of Lizard v2 relax this limit, and \cref{tab:v2-runs} shows three runs with the stage 1 recipe of config 1. One $\alpha$ for each head (C1) lowers the loss by 4.2\%, but it does not change the accuracy. Feature maps for each head together with one denominator for both branches either stop the training (R1 with \code{joint}, where the gated branch gets almost no weight at the start values) or give the lowest loss of these runs but lose 6.6 points on ARC-Easy (R1b with \code{hybrid}, the shared denominator of LoLCATs, and $\alpha$ starting at 0.1). In layer 15 of R1b, the shared gate falls to 0.128, which helps the two local heads 14 and 23 by 76--78\% but takes the long range from 28 of the 32 heads. R1b changes four settings at once, thus the table alone does not assign its results to one setting, but \cref{sec:hybrid} finds the same loss of ARC-Easy for \code{hybrid} alone. None of these options closes the gap.
 
 \begin{table}[ht]
 \centering
@@ -459,7 +471,7 @@ So far we have seen that the stage 1 loss fell from 8.16 to 3.05 over these runs
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{loss_vs_accuracy}
-\caption{Stage 1 validation loss (log scale) against the accuracy (\code{acc}, in \%) after stage 1, where each point is one stage 1 run, with error bars of $\pm 1$ binomial SE. The horizontal line is the teacher in this harness. The unlabeled blue points are the recipe of the paper in float32, config 1, config 2 and C1. The green points have RoPE in the window (\cref{ch:experiments}).}
+\caption{Stage 1 validation loss (log scale) against the accuracy (\code{acc}, in \%) after stage 1, where each point is one stage 1 run, with error bars of $\pm 1$ binomial SE. The horizontal line is the teacher in commit \code{b281b09}. The unlabeled blue points are the recipe of the paper in float32, config 1, config 2 and C1. The green points have RoPE in the window (\cref{ch:experiments}).}
 \label{fig:loss-acc}
 \end{figure}
 
@@ -491,4 +503,4 @@ Probability mass of the four letters & 0.018 & 0.962 & -- \\
 
 After stage 1 alone, the LoLCATs control is above the final first Lizard model on PIQA (+5.5 points) and ARC-Easy (+8.0 points), and it reaches 98.8\% of the teacher on PIQA. Thus the pipeline is able to train a much better model, and the gap comes from the Lizard layer. On short prompts the control computes almost exactly the attention of the teacher, because its window has RoPE and its linear part acts only on tokens farther back. Its layer-wise MSE is 3.7 to 36.9 times lower than that of Lizard in every layer, with the largest difference in layer 0, where the control gives its window 79\% of the weight on far queries, while Lizard turned its window almost off ($\alpha = 0.042$). MMLU stays close to chance for the control too, but the control keeps the answer format, with 96.2\% of its probability on the four letters.
 
-To summarize the search, the recipe and the precision matter, but they do not explain the gap: bf16 discards small updates and freezes $\alpha$ at the learning rate of the paper, and lower stage 1 losses do not give higher accuracies. The evidence excludes the checkpoint loading, the temperature, the feature dimension and the harness, while the data, the packing, the prompts and the library version remain untested. The control in the same pipeline, however, shows that the Lizard attention itself is a major cause of the gap, and the most probable mechanism is the limit for each head, with its parts being the shared parameters, the gated branch with the weight 1, the bound $\alpha/(1+\alpha)$ and the window without RoPE.
+To summarize the search, the recipe and the precision matter, but they do not explain the gap: bf16 discards small updates and freezes $\alpha$ at the learning rate of the paper, and lower stage 1 losses do not give higher accuracies. The evidence excludes the checkpoint loading, the temperature, the feature dimension and the harness, while the data, the packing, the prompts and the library version remain untested. The control in the same pipeline, however, shows that the Lizard attention itself is a major cause of the gap, and the most probable mechanism is the limit for each head, with its parts being the shared parameters, the gated branch with the weight 1, the bound $\alpha/(1+\alpha)$ and the window without RoPE. The next section analyzes this mechanism inside the trained models.
