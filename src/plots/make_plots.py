@@ -25,16 +25,22 @@ SRC = pathlib.Path(__file__).resolve().parent.parent
 OUT = SRC / 'figures'
 OUT.mkdir(exist_ok=True)
 
-# Palette: the colors of the JKU template (jkureport.sty), checked with the dataviz validator.
-# Categorical order blue, green, purple, red passes the adjacent-pair checks. For plots that compare all
-# pairs (scatter), the marker shape is a second encoding, because blue and purple are close for protan vision.
-JKU_BLUE, JKU_GREEN, JKU_PURPLE, JKU_RED = '#046E98', '#4CAC4E', '#9C477B', '#E73729'
+# Palette: two hues from the JKU template (jkureport.sty), each in two shades, and greys.
+# The hue gives the pipeline, the shade gives the model. Each model has the same color in all plots:
+#   green: the LoLCATs pipeline. Light: the first Lizard model (and the runs without RoPE in the window).
+#          Dark: window_rope (and the runs with RoPE in the window).
+#   blue:  the reference pipeline (lizard-reproduction). Dark (JKU blue): PyTorch. Light: Triton.
+#   greys: the teacher (dark), the paper, the LoLCATs control and other runs (middle), background runs (light).
+# The dataviz validator passes the four colors on white for all pairs (worst normal-vision Delta E 15.6,
+# worst CVD Delta E 15.2). The light green has a contrast below 3:1, so its marks have labels or a legend.
+JKU_BLUE = '#046E98'
+FIRST, ROPE = '#70BD71', '#317033'
+PYTORCH, TRITON = JKU_BLUE, '#3A9DD6'
 JKU_GREY, JKU_DARK_GREY = '#808288', '#5A5A5A'
+TEACHER, OTHER, FAINT = JKU_DARK_GREY, JKU_GREY, '#B3B4B8'
 SURFACE = '#FFFFFF'
 INK, INK2, MUTED = '#000000', JKU_DARK_GREY, JKU_GREY
 GRID, AXIS = '#E3E4E6', '#B3B4B8'
-BLUE = JKU_BLUE
-SERIES = [JKU_BLUE, JKU_GREEN, JKU_PURPLE, JKU_RED]
 MARKERS = ['o', 's', '^', 'D']
 
 
@@ -144,7 +150,7 @@ def scores_first_model():
     for k, (name, vals) in enumerate(series):
         # Error bars only for the runs of this work. The paper reports no SE.
         err = binomial_se(vals, n) if k < 2 else None
-        bars = ax.bar(x + (k - 1.5) * width, vals, width * 0.92, color=SERIES[k], label=name,
+        bars = ax.bar(x + (k - 1.5) * width, vals, width * 0.92, color=[FIRST, TEACHER, OTHER, FAINT][k], label=name,
                       edgecolor=SURFACE, linewidth=0.6, yerr=err, error_kw=ERR_STYLE)
         bar_labels(ax, bars, size=6.5, err=err)
     for xi, c in zip(x, chance):
@@ -176,6 +182,7 @@ def loss_vs_accuracy():
         ('LoLCATs attention', 0.4442, 73.5, 62.8, 2),
     ]
     groups = ['Lizard, window without RoPE', 'Lizard, RoPE in the window', 'LoLCATs attention']
+    GROUPS = [FIRST, ROPE, OTHER]
     teacher = (74.43, 65.32)
     label_at = {  # label positions in data coordinates (x, y) for each panel, with a thin leader line
         2: {'Run 1 (fd128)': (4.6, 61.5), 'Paper LR, bf16': (5.0, 53.0), 'R1b': (1.25, 53.5), 'window_rope': (1.6, 66.0),
@@ -189,8 +196,8 @@ def loss_vs_accuracy():
             pts = [r for r in runs if r[4] == g]
             accs = [r[col] for r in pts]
             ax.errorbar([r[1] for r in pts], accs, yerr=binomial_se(accs, N_QUESTIONS[title.split()[0]]),
-                        fmt='none', ecolor=SERIES[g], elinewidth=0.8, capsize=1.5, capthick=0.8, zorder=2)
-            ax.scatter([r[1] for r in pts], accs, s=28, color=SERIES[g], marker=MARKERS[g],
+                        fmt='none', ecolor=GROUPS[g], elinewidth=0.8, capsize=1.5, capthick=0.8, zorder=2)
+            ax.scatter([r[1] for r in pts], accs, s=28, color=GROUPS[g], marker=MARKERS[g],
                        edgecolor=SURFACE, linewidth=1.0, zorder=3, label=groups[g])
         for r in runs:
             if r[0] in label_at[col]:
@@ -228,7 +235,8 @@ def stage1_to_stage2():
         for m, (name, *vals) in enumerate(models):
             v = vals[k - 1]
             d0, d1 = nudge[(k, m)]
-            ax.errorbar([0, 1], v, yerr=binomial_se(v, N_QUESTIONS[title]), color=SERIES[m], marker='o', ms=5,
+            ax.errorbar([0, 1], v, yerr=binomial_se(v, N_QUESTIONS[title]), color=[FIRST, OTHER, ROPE][m],
+                        marker=MARKERS[m], ms=5,
                         mec=SURFACE, mew=1.2, elinewidth=0.8, capsize=1.8, capthick=0.8, label=name)
             ax.text(1.06, v[1] + d1, f'{v[1]:.1f}', fontsize=7, color=INK2, va='center')
             ax.text(-0.06, v[0] + d0, f'{v[0]:.1f}', fontsize=7, color=INK2, va='center', ha='right')
@@ -259,6 +267,7 @@ def percent_of_teacher():
               ('window_rope,\nafter stage 2', 73.1, 63.8, b281b09),
               ('LoLCATs attention,\nafter stage 1 only', 73.5, 62.8, b281b09),
               ('Reference model,\nafter stage 2', 74.6, 64.1, v04)]
+    colors = [FIRST, ROPE, ROPE, OTHER, PYTORCH]
     y = np.arange(len(models))[::-1]
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.9))
     for yi in y:
@@ -267,10 +276,10 @@ def percent_of_teacher():
         vals = [100 * m[col] / m[3][task] for m in models]
         # The binomial SE of the model score, as a share of the teacher score. It ignores the SE of the teacher.
         err = [binomial_se(m[col], N_QUESTIONS[task]) * 100 / m[3][task] for m in models]
-        ax.errorbar(vals, y, xerr=err, fmt='none', ecolor=SERIES[k], elinewidth=0.8, capsize=1.8, capthick=0.8,
-                    zorder=2)
-        ax.scatter(vals, y, s=34, color=SERIES[k], marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0, zorder=3,
-                   label=task)
+        for v, yi, e, c in zip(vals, y, err, colors):
+            ax.errorbar(v, yi, xerr=e, fmt='none', ecolor=c, elinewidth=0.8, capsize=1.8, capthick=0.8, zorder=2)
+            ax.scatter(v, yi, s=34, color=c, marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0, zorder=3)
+        ax.scatter([], [], s=34, color=INK2, marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0, label=task)
         for v, yi in zip(vals, y):
             ax.annotate(f'{v:.1f}', (v, yi), xytext=(0, 6 if k == 0 else -11), textcoords='offset points',
                         ha='center', fontsize=6.8, color=INK2)
@@ -302,6 +311,7 @@ def table9_percent():
     ]
     x = np.arange(len(tasks))
     width = 0.26
+    SERIES = ['#046E98', '#4CAC4E', '#9C477B']  # the earlier palette: the author keeps this figure as it is
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.7))
     for k, (name, vals, teacher, has_se) in enumerate(series):
         share = [100 * v / t for v, t in zip(vals, teacher)]
@@ -334,7 +344,8 @@ def mmlu_letters():
     width = 0.25
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH * 0.62, 2.4))
     for k, (name, vals) in enumerate(series):
-        bars = ax.bar(x + (k - 1) * width, vals, width * 0.92, color=SERIES[k], label=name, edgecolor=SURFACE, lw=0.6)
+        bars = ax.bar(x + (k - 1) * width, vals, width * 0.92, color=[OTHER, TEACHER, ROPE][k], label=name,
+                      edgecolor=SURFACE, lw=0.6)
         bar_labels(ax, bars, dy=0.6, size=6.3)
     ax.set_xticks(x, [f'"{c}"' for c in letters])
     ax.set_ylabel('Share of the questions (%)')
@@ -356,9 +367,9 @@ def mmlu_groups():
     x = np.arange(4)
     width = 0.32
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH * 0.62, 2.4))
-    b1 = ax.bar(x - width / 2, teacher, width * 0.92, color=SERIES[1], label='Teacher', edgecolor=SURFACE, lw=0.6,
+    b1 = ax.bar(x - width / 2, teacher, width * 0.92, color=TEACHER, label='Teacher', edgecolor=SURFACE, lw=0.6,
                 yerr=e1, error_kw=ERR_STYLE)
-    b2 = ax.bar(x + width / 2, student, width * 0.92, color=SERIES[2], label='window_rope after stage 2',
+    b2 = ax.bar(x + width / 2, student, width * 0.92, color=ROPE, label='window_rope after stage 2',
                 edgecolor=SURFACE, lw=0.6, yerr=e2, error_kw=ERR_STYLE)
     bar_labels(ax, b1, dy=0.3, size=6.5, err=e1)
     bar_labels(ax, b2, dy=0.3, size=6.5, err=e2)
@@ -385,7 +396,7 @@ def mmlu_subjects():
     ax.text(47, 49.5, 'same score', fontsize=6.5, color=INK2, rotation=40)
     ax.axhline(25, color=INK2, lw=0.7)
     ax.axvline(25, color=INK2, lw=0.7)
-    ax.scatter(t, s, s=16, color=BLUE, edgecolor=SURFACE, linewidth=0.8, zorder=3)
+    ax.scatter(t, s, s=16, color=ROPE, edgecolor=SURFACE, linewidth=0.8, zorder=3)
     for r, ti, si in zip(rows, t, s):
         if ti - si > 13 or ti > 45:
             ax.annotate(r['subject'].replace('_', ' ').replace('high school', 'HS'), (ti, si), xytext=(3, -7),
@@ -437,12 +448,13 @@ def timeline():
         ('2026-10-11', 'MMLU on all questions: 27.2 against 31.7', 2),
     ]
     names = ['Code and infrastructure', 'Training runs', 'Evaluation and analysis']
+    EVENTS = [BLUE_RAMP[4], BLUE_RAMP[8], BLUE_RAMP[12]]
     fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 3.6))
     start = dt.date(2026, 9, 23)
     ys = np.arange(len(events))[::-1]
     for y, (d, label, g) in zip(ys, events):
         day = (dt.date.fromisoformat(d) - start).days
-        ax.scatter(day, y, s=30, color=SERIES[g], marker=MARKERS[g], edgecolor=SURFACE, linewidth=1.0, zorder=3)
+        ax.scatter(day, y, s=30, color=EVENTS[g], marker=MARKERS[g], edgecolor=SURFACE, linewidth=1.0, zorder=3)
         ax.text(day + 0.45, y, label, va='center', fontsize=6.8, color=INK)
     ticks = [dt.date(2026, 9, 24) + dt.timedelta(days=k) for k in range(0, 19, 3)]
     ax.set_xticks([(t - start).days for t in ticks], [t.strftime('%d %b') for t in ticks])
@@ -452,7 +464,7 @@ def timeline():
     ax.grid(axis='y', visible=False)
     ax.spines['left'].set_visible(False)
     for g, name in enumerate(names):
-        ax.scatter([], [], s=30, color=SERIES[g], marker=MARKERS[g], label=name)
+        ax.scatter([], [], s=30, color=EVENTS[g], marker=MARKERS[g], label=name)
     ax.legend(loc='lower left', bbox_to_anchor=(0, -0.3), ncol=3)
     save(fig, 'timeline')
 
@@ -478,9 +490,9 @@ def xai_layer_mse():
                                   (axes[1], 'relative_mse', 1.0, '(b) Relative MSE (log scale)')):
         for k, name in enumerate(lizard):
             d = _load('xai-layer-wise-mse', name)
-            ax.plot(layers, [l[key] * scale for l in d['layers']], color=AXIS, lw=1.0,
+            ax.plot(layers, [l[key] * scale for l in d['layers']], color=FIRST, lw=1.0,
                     label='7 Lizard runs without RoPE' if k == 0 else None)
-        ax.plot(layers, [l[key] * scale for l in control['layers']], color=JKU_BLUE, lw=1.8, marker='o', ms=3.5,
+        ax.plot(layers, [l[key] * scale for l in control['layers']], color=OTHER, lw=1.8, marker='o', ms=3.5,
                 mec=SURFACE, mew=0.8, label='LoLCATs attention (control)')
         ax.set_title(title)
         ax.set_xlabel('Layer')
@@ -503,14 +515,15 @@ def rope_layer_mse():
     fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 2.45))
     ax = axes[0]
     for vals, name, k in ((m1, 'Lizard Run 1', 0), (mr, 'window_rope', 1), (mc, 'LoLCATs control', 2)):
-        ax.plot(layers, vals, color=SERIES[k], marker=MARKERS[k], ms=3.5, mec=SURFACE, mew=0.8, label=name)
+        ax.plot(layers, vals, color=[FIRST, ROPE, OTHER][k], marker=MARKERS[k], ms=3.5, mec=SURFACE, mew=0.8,
+                label=name)
     ax.set_title('(a) 1000 × MSE for each layer')
     ax.set_xlabel('Layer')
     ax.set_xticks([0, 3, 6, 9, 12, 15])
     ax.legend(loc='upper left')
     ax = axes[1]
     factor = m1 / mr
-    bars = ax.bar(layers, factor, 0.62, color=JKU_GREEN, edgecolor=SURFACE, lw=0.6)
+    bars = ax.bar(layers, factor, 0.62, color=ROPE, edgecolor=SURFACE, lw=0.6)
     for i in (0, 15):
         ax.text(i, factor[i] + 0.1, f'{factor[i]:.1f}×', ha='center', va='bottom', fontsize=7, color=INK2)
     ax.set_title('(b) Run 1 ÷ window_rope')
