@@ -1,5 +1,5 @@
 """
-Table F.2 and the within-subject split of Appendix F: MMLU by prompt length
+Table 5.8 and the within-subject split of Section 5.6.3: MMLU by prompt length
 -> python3 tools/mmlu_length.py <results dir with teacher/mmlu and stage2/mmlu write_out_info files>
 """
 import json, glob, sys, math, statistics as st, collections

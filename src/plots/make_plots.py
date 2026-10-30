@@ -1,7 +1,9 @@
 """Make the new plots of the thesis.
 
-Every number comes from the project notes in docs/ of mahdikhashan/lolcats. The comment above each data block names
-the source document. The per-subject MMLU values come from data/mmlu_per_subject.csv.
+Every number of the LoLCATs pipeline comes from the project notes in docs/ of mahdikhashan/jku-thesis-docs. The numbers
+of the reference pipeline (mahdikhashan/lizard-reproduction) come from the evaluation that the author gave on
+2026-10-25. The comment above each data block names the source. The per-subject MMLU values come from
+data/mmlu_per_subject.csv.
 
 Output: vector PDF files in figures/. Run from the folder src:
     python plots/make_plots.py
@@ -86,7 +88,8 @@ def bar_labels(ax, bars, fmt='{:.1f}', dy=0.8, size=7, err=None):
 
 
 # Number of questions of each task (the benchmark table of chapter 2, tab:benchmarks)
-N_QUESTIONS = {'MMLU': 14042, 'PIQA': 1838, 'ARC-Easy': 2376}
+N_QUESTIONS = {'MMLU': 14042, 'PIQA': 1838, 'ARC-Easy': 2376, 'ARC-Challenge': 1172, 'HellaSwag': 10042,
+               'WinoGrande': 1267}
 ERR_STYLE = dict(ecolor=INK, elinewidth=0.8, capsize=1.8, capthick=0.8)
 
 
@@ -245,21 +248,25 @@ def stage1_to_stage2():
 
 
 # 5. Share of the teacher score (docs/07-results.md section 6, docs/experiments/window-rope.md,
-#    lolcats-control.md). Teacher in this harness: PIQA 74.43, ARC-Easy 65.32.
+#    lolcats-control.md). Teacher of commit b281b09: PIQA 74.43, ARC-Easy 65.32. The reference model is shown
+#    against the teacher of harness version 0.4 (PIQA 74.6, ARC-Easy 65.4): evaluation of 2026-10-25,
+#    run lizard-1b-mse1000 of lizard-reproduction.
 def percent_of_teacher():
-    teacher = {'PIQA': 74.43, 'ARC-Easy': 65.32}
-    models = [('First Lizard model,\nafter stage 2', 67.95, 54.8),
-              ('window_rope,\nafter stage 1', 61.5, 43.3),
-              ('window_rope,\nafter stage 2', 73.1, 63.8),
-              ('LoLCATs attention,\nafter stage 1 only', 73.5, 62.8)]
+    b281b09 = {'PIQA': 74.43, 'ARC-Easy': 65.32}
+    v04 = {'PIQA': 74.6, 'ARC-Easy': 65.4}
+    models = [('First Lizard model,\nafter stage 2', 67.95, 54.8, b281b09),
+              ('window_rope,\nafter stage 1', 61.5, 43.3, b281b09),
+              ('window_rope,\nafter stage 2', 73.1, 63.8, b281b09),
+              ('LoLCATs attention,\nafter stage 1 only', 73.5, 62.8, b281b09),
+              ('Reference model,\nafter stage 2', 74.6, 64.1, v04)]
     y = np.arange(len(models))[::-1]
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.5))
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.9))
     for yi in y:
         ax.axhline(yi, color=GRID, lw=0.6, zorder=0)
     for k, (task, col) in enumerate((('PIQA', 1), ('ARC-Easy', 2))):
-        vals = [100 * m[col] / teacher[task] for m in models]
+        vals = [100 * m[col] / m[3][task] for m in models]
         # The binomial SE of the model score, as a share of the teacher score. It ignores the SE of the teacher.
-        err = binomial_se([m[col] for m in models], N_QUESTIONS[task]) * 100 / teacher[task]
+        err = [binomial_se(m[col], N_QUESTIONS[task]) * 100 / m[3][task] for m in models]
         ax.errorbar(vals, y, xerr=err, fmt='none', ecolor=SERIES[k], elinewidth=0.8, capsize=1.8, capthick=0.8,
                     zorder=2)
         ax.scatter(vals, y, s=34, color=SERIES[k], marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0, zorder=3,
@@ -272,10 +279,49 @@ def percent_of_teacher():
     ax.set_yticks(y, [m[0] for m in models])
     ax.set_ylim(-0.6, len(models) - 0.3)
     ax.set_xlim(60, 104)
-    ax.set_xlabel('Accuracy as a share of the teacher in this harness (%)')
+    ax.set_xlabel('Accuracy as a share of the teacher in the same harness (%)')
     ax.grid(axis='y', visible=False)
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, -0.42), ncol=2)
+    ax.legend(loc='lower center', bbox_to_anchor=(0.5, -0.36), ncol=2)
     save(fig, 'percent_of_teacher')
+
+
+# 5b. The six benchmarks of Table 9 as a share of the teacher in the same harness.
+#     window_rope and its teacher (commit b281b09): docs/experiments/window-rope.md, "Table 9 tasks",
+#     docs/teacher-x0/summary.md. Reference model and its teacher (version 0.4): evaluation of 2026-10-25,
+#     run lizard-1b-mse1000 of lizard-reproduction. Paper: Table 9 of the Lizard paper.
+def table9_percent():
+    tasks = ['PIQA', 'ARC-Easy', 'ARC-Challenge', 'HellaSwag', 'WinoGrande', 'MMLU']
+    labels = ['PIQA', 'ARC-Easy', 'ARC-Chall.', 'HellaSwag', 'WinoGrande', 'MMLU']
+    series = [  # name, model scores, teacher scores, with SE
+        ('window_rope, LoLCATs pipeline', [73.1, 63.8, 36.1, 60.7, 59.6, 27.2],
+         [74.43, 65.32, 36.3, 63.7, 60.1, 31.7], True),
+        ('Reference model', [74.6, 64.1, 36.9, 64.0, 61.0, 29.7],
+         [74.6, 65.4, 36.3, 63.7, 59.8, 31.9], True),
+        ('Lizard, paper', [74.8, 65.6, 36.5, 64.1, 59.7, 29.8],
+         [74.1, 65.4, 36.4, 63.8, 60.0, 31.0], False),
+    ]
+    x = np.arange(len(tasks))
+    width = 0.26
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.7))
+    for k, (name, vals, teacher, has_se) in enumerate(series):
+        share = [100 * v / t for v, t in zip(vals, teacher)]
+        err = [binomial_se(v, N_QUESTIONS[task]) * 100 / t for v, t, task in zip(vals, teacher, tasks)] \
+            if has_se else None
+        xs = x + (k - 1) * width
+        ax.errorbar(xs, share, yerr=err, fmt='none', ecolor=SERIES[k], elinewidth=0.8, capsize=1.8, capthick=0.8,
+                    zorder=2)
+        ax.scatter(xs, share, s=30, color=SERIES[k], marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0,
+                   zorder=3, label=name)
+        for xi, v in zip(xs, share):
+            ax.text(xi, 79.2, f'{v:.0f}', ha='center', va='bottom', fontsize=6.3, color=SERIES[k])
+    ax.axhline(100, color=INK2, lw=0.9)
+    ax.text(len(tasks) - 0.45, 100.4, 'teacher', fontsize=6.8, color=INK2, ha='right', va='bottom')
+    ax.set_xticks(x, labels)
+    ax.set_ylabel('Share of the teacher (%)')
+    ax.set_ylim(78, 106)
+    ax.grid(axis='x', visible=False)
+    ax.legend(loc='lower center', bbox_to_anchor=(0.5, -0.33), ncol=3, columnspacing=1.2, handletextpad=0.3)
+    save(fig, 'table9_percent')
 
 
 # 6. Letters on all MMLU questions (docs/experiments/window-rope/mmlu_full_summary.md)
@@ -530,6 +576,7 @@ if __name__ == '__main__':
     loss_vs_accuracy()
     stage1_to_stage2()
     percent_of_teacher()
+    table9_percent()
     mmlu_letters()
     mmlu_groups()
     mmlu_subjects()

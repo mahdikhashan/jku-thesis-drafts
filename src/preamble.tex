@@ -4,7 +4,8 @@
 % This file adds only the packages and macros that the chapters need.
 
 \usepackage{csquotes}
-\usepackage[backend=biber,citestyle=numeric,sortcites=true,maxcitenames=2,style=ACM-Reference-Format]{biblatex}
+% Numbered references in the plain BibTeX style, sorted by author, as in the reference thesis
+\usepackage[backend=biber,style=trad-plain,sortcites=true]{biblatex}
 \setcounter{biburlnumpenalty}{100}
 \setcounter{biburllcpenalty}{100}
 \setcounter{biburlucpenalty}{100}
@@ -35,11 +36,6 @@
 
 % Code names in the text: \code{window_rope}
 \DeclareRobustCommand{\code}[1]{\texttt{\detokenize{#1}}}
-
-% A box for the main finding of a section, in the gray of the JKU color scheme.
-% The template sets opacityback=0 for all boxes, so this box sets it to 1 again.
-\newtcolorbox{finding}[1][]{enhanced,colback=jkuGrey!10,opacityback=1.0,colframe=jkuDarkGrey,boxrule=0pt,leftrule=2.5pt,arc=0pt,
-  left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small,before skip=8pt,after skip=8pt,#1}
 
 % Title on the title page: Public Sans Black, as on the JKU title pages. The template uses ExtraBold.
 % A family with Black as its upright face, because the title page sets the subtitle font after the
@@ -108,13 +104,6 @@
 \renewcommand{\jkureport@verbfamily}{\ttfamily}
 \makeatother
 
-% Frame around the content of each figure, as in the reference figures of the author: a thin gray
-% border with white space inside. The caption stays below the frame. The color comes from the reference images.
-\definecolor{figureframe}{HTML}{4E4E4E}
-\newtcolorbox{figurebox}{enhanced, colback=white, opacityback=1.0, colframe=figureframe, boxrule=0.5pt,
-  arc=0pt, left=8pt, right=8pt, top=8pt, bottom=8pt, halign=center, width=\linewidth,
-  before skip=0pt, after skip=0pt}
-
 % Code blocks: a box with a background, a thin border and line numbers, as in the reference listings
 % of the author. Keywords in a rust color, comments in gray. The colors come from the reference images.
 \usepackage{listings}
@@ -170,6 +159,11 @@
 \protected\def\Hy@toclinkstart#1\Hy@toclinkend{%
   \leavevmode
   \sbox\z@{#1}%
+  \ifdim\wd\z@>\dimexpr\hsize-7em\relax
+    % An entry with more than one line (the full captions in the lists of figures and tables, as in the
+    % reference thesis): the normal link of hyperref, which gets one box for each line
+    \hyper@linkstart{link}{\Hy@tocdestname}#1\hyper@linkend
+  \else
   \begingroup
     \protected@edef\Hy@testname{\Hy@tocdestname}%
     \Hy@pstringdef\Hy@testname{\expandafter\HyperDestNameFilter\expandafter{\Hy@testname}}%
@@ -183,9 +177,46 @@
     \kern\tocboxpadx
   \endgroup
   \box\z@
-  \kern\tocboxpadx}
+  \kern\tocboxpadx
+  \fi}
 \makeatother
 
 % Table captions below the tables (issue #46). The template puts the space after the caption (tableheading).
 % Below the table, the space must be before the caption.
 \KOMAoption{captions}{tablesignature}
+
+% Layout of the reference thesis (D. Lörinczy, "Direct prediction of retinal layer boundaries in OCT images",
+% JKU 2022): sans-serif body text, but headings, captions, tables, figures and the page head in Latin Modern
+% Roman. Chapter headings without the word "Chapter", indented paragraphs without space between them, a page
+% head with the chapter title and a rule on every page, and captions without a hanging indent.
+\newfontfamily\serifheadfamily{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,
+  ItalicFont=lmroman10-italic.otf, BoldItalicFont=lmroman10-bolditalic.otf]
+\setkomafont{disposition}{\serifheadfamily\bfseries}
+\setkomafont{chapter}{\Large}
+\setkomafont{section}{\large}
+\setkomafont{subsection}{\normalsize}
+\setkomafont{chapterentry}{\bfseries}
+\setkomafont{pageheadfoot}{\serifheadfamily}
+\KOMAoption{chapterprefix}{false}
+% As in the reference thesis, the contents do not list the list of figures and the list of tables
+\KOMAoption{listof}{notoc,nochaptergap}
+% The rule under the page head starts after the title page (thesis.tex), so the title page has no rule
+\renewcommand*{\chapterformat}{\thechapter\autodot\quad}
+\renewcommand*{\sectionformat}{\thesection\autodot\quad}
+\renewcommand*{\subsectionformat}{\thesubsection\autodot\quad}
+\renewcommand*{\chaptermarkformat}{}
+\renewcommand*{\chapterpagestyle}{normal}
+\RedeclareSectionCommand[beforeskip=0.6\baselineskip, afterskip=1.1\baselineskip]{chapter}
+\RedeclareSectionCommand[beforeskip=-1.1\baselineskip, afterskip=0.6\baselineskip]{section}
+\RedeclareSectionCommand[beforeskip=-1\baselineskip, afterskip=0.5\baselineskip]{subsection}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt plus 0.5pt}
+\usepackage{indentfirst}
+\DeclareCaptionFont{serifhead}{\serifheadfamily}
+\captionsetup{format=plain, font=serifhead, labelfont=serifhead}
+\captionsetup[sub]{font=serifhead, labelfont=serifhead}
+\AtBeginEnvironment{table}{\serifheadfamily}
+\AtBeginEnvironment{figure}{\serifheadfamily}
+% Link boxes as in the reference thesis: red for links inside the document, green for citations and
+% cyan for web addresses. The boxes show in PDF viewers only, not in print.
+\hypersetup{pdfborder={0 0 0.5}, linkbordercolor={1 0 0}, citebordercolor={0 1 0}, urlbordercolor={0 1 1}}

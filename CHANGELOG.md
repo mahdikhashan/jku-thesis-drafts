@@ -40,8 +40,8 @@ In the same group, fix the smaller issue first. Write the ranking in a comment, 
 
 1. One issue gives one branch and one pull request. Put several issues in one pull request only when the author asks for it.
 2. Change only what the issue asks for. Do not rewrite other sections. Do not draw other plots again.
-3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/lolcats](https://github.com/mahdikhashan/lolcats). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
-4. Write in B2-level English. Follow ASD-STE100: sentences of at most 25 words, no semicolons, active voice and one word for one meaning.
+3. Use only facts from the issue, from the thesis and from the project notes in `docs/` of [mahdikhashan/jku-thesis-docs](https://github.com/mahdikhashan/jku-thesis-docs). Do not invent names, numbers, results or references. If a fact is missing, ask in the issue.
+4. Write the thesis in the style of the reference thesis "Direct prediction of retinal layer boundaries in OCT images". Its author is D. Lörinczy (JKU 2022). This thesis uses the first person singular and normal academic sentences. Write README.md, CHANGELOG.md and outline.md in B2-level English. Follow ASD-STE100 in these files: sentences of at most 25 words, no semicolons, active voice and one word for one meaning.
 5. For a plot, change `src/plots/make_plots.py` and run `make figures`. Commit only the plot files that changed. The comment above each data block names the source of the numbers.
 6. Do not change the template files: `src/jkureport.sty`, `src/ACM-Reference-Format.*`, `src/fonts/` and `src/logos/`. They are copies of the JKU template without changes (MPL-2.0).
 7. Do not commit `thesis.pdf` or `src/revision.tex`. The release workflow builds the PDF.
@@ -55,7 +55,7 @@ Run these commands in `src/`:
 ```bash
 make            # builds src/thesis.pdf
 make check      # the LaTeX log must have 0 problems
-make lint       # the text must have 0 violations
+make lint       # README.md, CHANGELOG.md and outline.md must have 0 violations
 ```
 
 Then look at the pages that you changed in `src/thesis.pdf`. Check the place of each figure and table.
@@ -97,6 +97,58 @@ Issues: #4
 ```
 
 ## Entries
+
+### 2026-10-25: Add the reference pipeline and its result
+
+Issues: none
+
+- Added: the thesis uses two training pipelines, the LoLCATs code base and the reference pipeline `mahdikhashan/lizard-reproduction`. Section 3.3.1 describes both.
+- Added: section 3.4.2 gives the setup of the reference pipeline. Table 3.4 has a new column with its recipe and a row for RoPE in the window.
+- Added: Table 3.1 has a new column with the teacher in harness version 0.4. Section 3.1 describes both harness versions and their MMLU subsets.
+- Added: section 5.4.2 gives the reference model. Its mean of the five short tasks is 60.1, as in the paper, and MMLU is 29.7.
+- Added: Table 5.3 and Table 5.5 have new columns and rows for the reference model and its teacher. Table 5.5 has an Avg. column.
+- Added: Figure 5.5 shows the six tasks of Table 9 as a share of the teacher. Figure 5.4 has a row for the reference model.
+- Added: section 5.7.2 discusses RoPE in the window together with the recipe of the paper, and the fixed alpha in bf16.
+- Changed: the abstract, chapter 1, chapter 6, the limits in section 5.7.5 and appendix A give the result of the reference pipeline.
+- Changed: section 3.6.4 and section 4.3 give Lizard v2 less space. Section 4.3 has no table of the v2 options now.
+- Changed: the bibliography entry of the reference implementation points to `lizard-reproduction`.
+- Changed: the README and the outline name the reference pipeline and the source of its results.
+- Changed: the repositories have new names. The LoLCATs code is `mahdikhashan/lizard-in-lolcats`, and the reference pipeline is `mahdikhashan/lizard-reproduction`. The links to the notes point to `mahdikhashan/jku-thesis-docs`, and rule 3 of the guideline names this repository.
+
+### 2026-10-20: Add the story summary as appendix A
+
+Issues: none
+
+- Added: appendix A "Story Summary" after the References, with the 9 questions of the IML story summary. The text comes from `main` (`src/appendices/0-story-summary.tex`), where issue #37 added it.
+
+### 2026-10-20: Name one supervisor on the title page
+
+Issues: none
+
+- Changed: the title page names one supervisor, Dipl.-Ing. Dr. Pieter-Jan Hoedt. I remove the thesis supervisor Univ.-Prof. Mag. Dr. Günter Klambauer and the assistant thesis supervisor line.
+
+### 2026-10-20: Point the code repository to lizard-reproduction
+
+Issues: none
+
+- Changed: the abstract, the bibliography entry `lolcatsrepo`, the README, the outline and the comment in `src/plots/make_plots.py` link to `mahdikhashan/lizard-reproduction` and not to `mahdikhashan/lolcats`.
+- Changed: rule 3 of the guideline names the same repository. Old entries keep the name of the time.
+
+### 2026-10-20: Rewrite the thesis in the style of the reference thesis
+
+Issues: none
+
+- Changed: the thesis follows the reference thesis "Direct prediction of retinal layer boundaries in OCT images" (D. Lörinczy, JKU 2022). The author asked for its structure, layout and language.
+- Changed: the 11 chapters are now 6 chapters: Introduction, Background, Reproduction study, Proposed method, Experiments and Closure.
+- Changed: the text uses the first person singular and longer academic sentences. The thesis text does not follow ASD-STE100 now.
+- Changed: the headings, the captions, the tables and the page head use Latin Modern Roman. Paragraphs have an indent, and each page head has the chapter title and a rule.
+- Changed: chapter headings have no word "Chapter". Captions have no hanging indent, and figures have no frame.
+- Changed: the abstract is one paragraph with the main numbers and the link to the code.
+- Changed: the references use the style `trad-plain` with the title "References". Links get red, green and cyan boxes in PDF viewers.
+- Fixed: the title page has no rule under the page head and no link box.
+- Changed: `make lint` checks only README.md, CHANGELOG.md and outline.md. Rule 4 of the guideline describes the new style.
+- Removed: the appendices A to I, the list of abbreviations and the finding boxes. The main text keeps the facts that it needs.
+- Removed: the timeline figure, the pipeline figure and `src/tools/make_mmlu_table.py`.
 
 ### 2026-10-18: Note that score differences use unrounded accuracies
 

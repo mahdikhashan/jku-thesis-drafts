@@ -32,8 +32,9 @@ thesis.pdf: revision.tex $(wildcard *.tex *.sty frontmatter/*.tex chapters/*.tex
 check:
 	python3 tools/check_log.py thesis.log
 
+# The thesis text follows the style of the reference thesis, not ASD-STE100 (author decision of 2026-10-20).
+# Thus the linter checks only the documents of the repository.
 lint:
-	python3 tools/ste_check.py
 	python3 ../.claude/skills/asd-ste100/scripts/ste-lint.py ../README.md ../CHANGELOG.md ../outline.md
 
 clean:
