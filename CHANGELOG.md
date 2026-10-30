@@ -98,6 +98,17 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-31: Use one color scheme in all plots
+
+Issues: none
+
+- Changed: the plots use two hues of the JKU template in two shades each. Green is the LoLCATs pipeline: light for the first Lizard model, dark for window_rope. Blue is the reference pipeline: dark for PyTorch, light for Triton. Greys show the teacher, the paper, the LoLCATs control and other runs.
+- Changed: Figures 3.3, 3.4, 3.5, 4.1, 5.1, 5.4, 5.6 and 5.7 use the new colors. Each model has the same color in all of them.
+- Changed: Figure 5.4 gives the model with the color and the task with the marker shape. Figure 3.4 has a marker shape for each model.
+- Changed: the caption of Figure 4.1 names the new colors.
+- Changed: the plot of the timeline, which the thesis does not show, uses three shades of JKU blue.
+- Figure 5.5 does not change. Figures 2.1, 5.2, 5.3 and 5.8 already use one hue, and they do not change.
+
 ### 2026-10-25: Add the reference pipeline and its result
 
 Issues: none
