@@ -15,7 +15,7 @@ The first method runs the 16 stage 1 validation sequences (32,768 tokens) throug
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{xai_layer_mse}
-\caption{Layer-wise MSE of seven Lizard stage 1 runs (green) and the LoLCATs control (gray) on the 16 stage 1 validation sequences. (a)~$1000 \times$ MSE, the scale of the stage 1 loss. (b)~The MSE divided by the mean square of the teacher output, on a log scale. The control has a lower error in every layer.}
+\caption{Layer-wise MSE after stage 1 of the first Lizard model (Run~1), \code{window_rope}, six other Lizard runs (light gray) and the LoLCATs control (gray) on the 16 stage 1 validation sequences, and of the reference models with PyTorch and with Triton kernels after stage 1 (solid) and stage 2 (dashed) on 16 held-out sequences of 2048 tokens. (a)~$1000 \times$ MSE, the scale of the stage 1 loss. (b)~The MSE divided by the mean square of the teacher output, on a log scale. PyTorch and Triton give almost the same values, so their lines lie on top of each other. The control has a lower error in every layer.}
 \label{fig:layer-mse}
 \end{figure}
 
@@ -28,8 +28,8 @@ The second method computes the full weight matrix of each head for one sample of
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.94\linewidth]{xai-sample-attention-weight/trained_heads0-3_head0}
-\caption{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher, the other rows are three Lizard checkpoints. Each panel shows the last 32 queries against the first 32 keys (left of the dashed line) and the last 32 keys. The teacher has a sharp local pattern in layer 0, which all Lizard checkpoints lose.}
+\includegraphics[width=\linewidth]{attention_weights}
+\caption{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher, and the other rows are the first Lizard model, \code{window_rope} and the reference models with PyTorch and with Triton kernels, each after stage 1 and after stage 2. Each panel shows the last 32 queries against the first 32 keys (left of the dashed line) and the last 32 keys. Each Lizard row is divided by its mean row sum, and the color scale goes from 0 to the largest value of each column. TV is the mean TV distance of the head over the queries from position 128. The teacher has a sharp local pattern in layer 0, which the first Lizard model loses, while the models with RoPE in the window keep it.}
 \label{fig:weights}
 \end{figure}
 

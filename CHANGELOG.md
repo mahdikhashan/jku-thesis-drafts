@@ -98,6 +98,23 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-31: Show the four models in the XAI and MMLU figures
+
+Issues: none
+
+- Added: the reference models with PyTorch and with Triton kernels are in Figures 3.4, 3.5, 4.1, 5.1, 5.2, 5.3, 5.4, 5.6 and 5.7. The figures compare four models: the first Lizard model, `window_rope`, PyTorch and Triton.
+- Added: Figures 3.4, 3.5 and 5.4 show the reference models after stage 1. The values come from a new evaluation of the two stage 1 checkpoints in harness version 0.4.
+- Added: Figures 4.1 and 5.1 show the reference models after stage 1 and after stage 2. The MSE uses 16 held-out sequences of 2048 tokens.
+- Changed: Figure 4.2 is a new vector plot. It shows the teacher and the four models after stage 1 and after stage 2, with the TV distance of each panel. The plot divides each Lizard row by its mean row sum.
+- Changed: Figures 5.2 and 5.3 have four panels: Run 1, `window_rope`, PyTorch and Triton after stage 1.
+- Changed: Figure 5.4 has rows for the first Lizard model after stage 1 and for both reference models after both stages. Open markers show stage 1.
+- Changed: Figure 5.6 has the two panels above each other. Panel (a) shows the four models and the teacher of each harness. Panel (b) has one small plot for each model.
+- Changed: Figure 5.7 shows the four models. The letters of the first Lizard model come from the MMLU subset of 285 questions.
+- Changed: the captions of these figures name the models, the harness versions and the data of each model.
+- Fixed: the caption of Figure 3.5 named blue points. The points are green since the change of the colors.
+- Removed: the PNG file of the old Figure 4.2.
+- Figure 5.5 does not change.
+
 ### 2026-10-31: Use one color scheme in all plots
 
 Issues: none

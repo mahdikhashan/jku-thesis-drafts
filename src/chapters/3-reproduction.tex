@@ -435,7 +435,7 @@ Stage 2 on config 1 uses the stage 2 settings of Table~13 (learning rate $5 \tim
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{stage1_to_stage2}
-\caption{Accuracy (\code{acc}, in \%) on PIQA and ARC-Easy after stage 1 and after stage 2 for three models, with error bars of $\pm 1$ binomial SE. The horizontal line is the teacher in commit \code{b281b09}. The first Lizard model and config 1 end at almost the same values, while the \code{window_rope} model of \cref{ch:experiments} starts higher and ends higher.}
+\caption{Accuracy (\code{acc}, in \%) on PIQA and ARC-Easy after stage 1 and after stage 2 for five models, with error bars of $\pm 1$ binomial SE. The first three models come from the LoLCATs pipeline (commit \code{b281b09}), and the reference models with PyTorch and with Triton kernels from the reference pipeline (version 0.4). The solid line is the teacher in commit \code{b281b09}, and the dashed line the teacher in version 0.4. The first Lizard model and config 1 end at almost the same values, while the \code{window_rope} model of \cref{ch:experiments} starts higher and ends higher. The reference models start lowest on ARC-Easy and end at the teacher.}
 \label{fig:stage1to2}
 \end{figure}
 
@@ -471,7 +471,7 @@ So far we have seen that the stage 1 loss fell from 8.16 to 3.05 over these runs
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{loss_vs_accuracy}
-\caption{Stage 1 validation loss (log scale) against the accuracy (\code{acc}, in \%) after stage 1, where each point is one stage 1 run, with error bars of $\pm 1$ binomial SE. The horizontal line is the teacher in commit \code{b281b09}. The unlabeled blue points are the recipe of the paper in float32, config 1, config 2 and C1. The green points have RoPE in the window (\cref{ch:experiments}).}
+\caption{Stage 1 validation loss (log scale) against the accuracy (\code{acc}, in \%) after stage 1, where each point is one stage 1 run, with error bars of $\pm 1$ binomial SE. The horizontal line is the teacher in commit \code{b281b09}. The unlabeled light green points are the recipe of the paper in float32, config 1, config 2 and C1. The dark green points have RoPE in the window (\cref{ch:experiments}). The blue points are the reference models with PyTorch and with Triton kernels, evaluated in version 0.4, whose teacher is within 0.2 points of the line. Their loss is $1000 \times$ the mean MSE of the layers on 16 held-out sequences of 2048 tokens, as the reference pipeline has no validation split.}
 \label{fig:loss-acc}
 \end{figure}
 
