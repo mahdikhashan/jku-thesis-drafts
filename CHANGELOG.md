@@ -98,6 +98,18 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-31: Rewrite the thesis in the style of the research statement
+
+Issues: none
+
+- Changed: the abstract, chapters 1 to 6 and appendix A use the wording and the style of the author's research statement for TU Wien. The author asked for this change.
+- Changed: the text gives what I did and what I observed in the past tense. It gives facts and the contents of figures and tables in the present tense.
+- Changed: the sentences are shorter. Comparisons use "compared with". The text does not use "i.e.", "e.g.", "thus", "moreover" or "against".
+- Changed: section 1.2 gives the four research questions as a numbered list.
+- Changed: section 5.5.1 states that the kernel benchmark ran on an A10, not on the A100 of the paper. Section 6.1 names the main lesson of the study, as the research statement does.
+- Changed: the captions in chapters 3, 4 and 5 use the new wording. The heading of section 5.7.2 is "Paired tests with the teacher".
+- The numbers, figures, tables, labels and references do not change.
+
 ### 2026-10-31: Add the Triton kernels and give both pipelines the same weight
 
 Issues: none
