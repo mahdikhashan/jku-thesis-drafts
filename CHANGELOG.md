@@ -98,6 +98,23 @@ Issues: #4
 
 ## Entries
 
+### 2026-10-31: Add the Triton kernels and give both pipelines the same weight
+
+Issues: none
+
+- Added: section 3.3.2 explains the Triton kernels of the reference pipeline in simple words. Figure 3.3 shows the chunks of the gated kernel, and Listing 3.1 shows the same computation as a short PyTorch program.
+- Added: Table 3.3 compares the two pipelines. Table 3.6 lists the four training runs of the reference pipeline with their time.
+- Added: section 5.5 compares the speed of the gated kernel with `chunk_gla` and `chunk_simple_gla` of flash-linear-attention (Figure 5.5). It gives the time of the training and the evaluation (Table 5.5), and it shows that the kernels train the same model (Figure 5.6).
+- Added: section 5.3.3 gives the reference models after stage 1 (Table 5.3). Section 5.6 looks inside the four final models (Figure 5.7, Table 5.6 and Figure 5.8).
+- Changed: sections 3.3.1, 3.3.3, 3.4.2 and 5.4.2 describe the reference pipeline in more detail, with the PyTorch model and the Triton model. Table 5.4 and Table 5.7 have a column or a row for the Triton model.
+- Changed: section 3.2.3 says that the Triton kernel uses the log-space idea of the paper in chunks.
+- Changed: chapters 3, 4 and 5 give the LoLCATs pipeline less space. Eight tables of this pipeline are now short paragraphs: the letters, the removed branches, the stage difference and the v2 options. The others are the full MMLU, the MMLU prompt length, the shared denominator and the paired tests. Section 4.5 has one equation.
+- Changed: the abstract, chapter 1, chapter 6, the summary in section 5.8 and appendix A name the kernels and their results. Section 5.8.6 gives the new limits of the measurement.
+- Changed: the caption of Figure 5.9 names the PyTorch model. The figure does not change.
+- Added: three references: Triton, flash-linear-attention and FlashAttention. The preamble names cross-references to listings.
+- Added: `src/plots/make_plots.py` draws four new plots: `kernel_latency`, `training_curves`, `attention_layers` and `gate_memory`. The new data is in `src/data/reference/` and `src/data/attention_layers.json`.
+- Changed: README.md and outline.md name the new sources and sections.
+
 ### 2026-10-31: Show the four models in the XAI and MMLU figures
 
 Issues: none

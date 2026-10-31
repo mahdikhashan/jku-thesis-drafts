@@ -739,6 +739,147 @@ def attention_weights():
     save(fig, 'attention_weights')
 
 
+# 16. Forward time of the gated branch on one A10 (docs/lizard-reproduction-kernels.md, Results). Lizard:
+#     kernels.gla of lizard-reproduction. GLA: chunk_gla, Simple GLA: chunk_simple_gla of flash-linear-attention.
+#     32 heads, head dimension 128, bf16. Paper: the speedup of Lizard over GLA in Table 3 of the Lizard paper (A100).
+def kernel_latency():
+    shapes = ['16 × 2048', '16 × 4096', '16 × 8192', '32 × 8192']
+    kernels = [('GLA (chunk_gla)', [16.93, 34.35, 73.20, None], OTHER),
+               ('Simple GLA (chunk_simple_gla)', [7.88, 16.32, 33.45, 64.35], FAINT),
+               ('Lizard (this work, Triton)', [5.58, 11.08, 23.88, 45.58], TRITON)]
+    paper = [1.32, 1.35, 1.36, 1.36]
+    x = np.arange(len(shapes))
+    width = 0.27
+    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 2.9), gridspec_kw=dict(width_ratios=[1.3, 1]))
+    ax = axes[0]
+    for k, (name, times, color) in enumerate(kernels):
+        xs = x + (k - 1) * width
+        ax.bar(xs, [t or 0 for t in times], width * 0.92, color=color, label=name, edgecolor=SURFACE, lw=0.5)
+        for xi, t in zip(xs, times):
+            ax.text(xi, (t or 0) + 1.2, f'{t:.1f}' if t else 'out of\nmemory', ha='center', va='bottom',
+                    fontsize=5.4, color=INK2, linespacing=0.9)
+    ax.set_xlabel('Batch × length (tokens)')
+    ax.set_ylabel('Forward time (ms)')
+    ax.set_ylim(0, 84)
+    ax.set_title('(a) Time on one A10')
+    ax.grid(axis='x', visible=False)
+    ax = axes[1]
+    gla, simple, lizard = (k[1] for k in kernels)
+    w = 0.36
+    for k, (other, color) in enumerate(((gla, OTHER), (simple, FAINT))):
+        xs = x + (k - 0.5) * w
+        vals = [o / l if o else None for o, l in zip(other, lizard)]
+        ax.bar(xs, [v or 0 for v in vals], w * 0.92, color=color, edgecolor=SURFACE, lw=0.5)
+        for xi, v in zip(xs, vals):
+            ax.text(xi, (v or 0) + 0.06, f'{v:.1f}×' if v else '–', ha='center', va='bottom', fontsize=5.6,
+                    color=INK2)
+    ax.scatter(x - 0.5 * w, paper, s=22, marker='D', color=TEACHER, edgecolor=SURFACE, linewidth=0.8, zorder=3,
+               label='Paper (A100): GLA time / Lizard time')
+    ax.axhline(1, color=INK2, lw=0.8)
+    ax.set_xticks(x, [t.replace(' × ', ' ×\n') for t in shapes], fontsize=7)
+    ax.set_xlabel('Batch × length (tokens)')
+    ax.set_ylabel('Other kernel / Lizard')
+    ax.set_ylim(0, 3.6)
+    ax.set_title('(b) Speedup of the Lizard kernel')
+    ax.grid(axis='x', visible=False)
+    axes[0].set_xticks(x, [t.replace(' × ', ' ×\n') for t in shapes], fontsize=7)
+    handles, labels = axes[0].get_legend_handles_labels()
+    h2, l2 = axes[1].get_legend_handles_labels()
+    fig.legend(handles + h2, labels + l2, ncol=2, loc='lower center', bbox_to_anchor=(0.5, -0.03), fontsize=7,
+               columnspacing=1.2, handletextpad=0.4)
+    fig.subplots_adjust(bottom=0.36, wspace=0.28)
+    save(fig, 'kernel_latency')
+
+
+# 17. Training loss of the reference pipeline with the PyTorch code and with the Triton kernels, from W&B
+#     (data/reference/curves.json, docs/lizard-reproduction-xai.md). Time for each step: docs/lizard-reproduction.md
+#     and docs/lizard-reproduction-kernels.md.
+def training_curves():
+    import json
+    d = json.load(open(REF / 'curves.json'))
+    step_time = {('stage1', 'PyTorch'): '10.25 s', ('stage1', 'Triton'): '2.27 s',
+                 ('stage2', 'PyTorch'): '19.9 s', ('stage2', 'Triton'): '4.95 s'}
+    window = 20
+    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 2.5))
+    for ax, stage, title in ((axes[0], 'stage1', '(a) Stage 1: 1000 × MSE (log scale)'),
+                             (axes[1], 'stage2', '(b) Stage 2: next-token loss')):
+        for label, color, lw in (('PyTorch', PYTORCH, 2.6), ('Triton', TRITON, 1.0)):
+            loss = np.array(d[stage][label]['loss'])
+            mean = np.convolve(loss, np.ones(window) / window, mode='valid')
+            ax.plot(np.arange(window, len(loss) + 1), mean, color=color, lw=lw,
+                    label=f'{label}, {step_time[(stage, label)]} for each step')
+        ax.set_title(title)
+        ax.set_xlabel('Step')
+        ax.set_xlim(0, 1012)
+        ax.set_xticks([0, 250, 500, 750, 1000])
+        ax.legend(loc='upper right', fontsize=6.8, handlelength=1.6)
+    axes[0].set_yscale('log')
+    axes[0].set_yticks([1, 2, 5, 10, 20], ['1', '2', '5', '10', '20'])
+    axes[0].minorticks_off()
+    axes[0].set_ylabel('Loss')
+    fig.subplots_adjust(wspace=0.25)
+    save(fig, 'training_curves')
+
+
+# 18. Attention weights against the teacher for each layer: the mean TV distance and the share of the window branch
+#     over the 32 heads, queries from position 128, on the sample of figure 15 (data/attention_layers.json,
+#     docs/lizard-reproduction-xai.md)
+def attention_layers():
+    import json
+    d = json.load(open(SRC / 'data' / 'attention_layers.json'))['checkpoints']
+    models = [('first', 'First Lizard model', FIRST, 'o', 1.3), ('rope', 'window_rope', ROPE, 'D', 1.3),
+              ('pytorch', 'Reference, PyTorch', PYTORCH, 's', 2.6), ('triton', 'Reference, Triton', TRITON, '^', 1.0)]
+    layers = np.arange(16)
+    fig, axes = plt.subplots(2, 2, figsize=(TEXT_WIDTH, 3.9), sharex=True, sharey='row')
+    for c, stage in enumerate((1, 2)):
+        for r, (key, ylabel) in enumerate((('tv_distance', 'TV distance'), ('window_share', 'Window share'))):
+            ax = axes[r][c]
+            for m, name, color, marker, lw in models:
+                ax.plot(layers, d[f'{m}_stage{stage}'][key], color=color, lw=lw, marker=marker, ms=2.8, mec=SURFACE,
+                        mew=0.5, label=name)
+            if key == 'window_share':
+                ax.axhline(0.5, color=INK2, lw=0.8, ls=(0, (3, 2)))
+                ax.text(15, 0.515, r'limit for $\alpha = 1$', fontsize=6.3, color=INK2, ha='right', va='bottom')
+            if c == 0:
+                ax.set_ylabel(ylabel)
+            if r == 0:
+                ax.set_title(f'After stage {stage}')
+        axes[1][c].set_xlabel('Layer')
+        axes[1][c].set_xticks([0, 3, 6, 9, 12, 15])
+    axes[0][0].set_ylim(0, 0.65)
+    axes[1][0].set_ylim(0, 0.6)
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=4, loc='lower center', bbox_to_anchor=(0.5, -0.02), fontsize=7,
+               columnspacing=1.0, handletextpad=0.4)
+    fig.subplots_adjust(bottom=0.16, hspace=0.18, wspace=0.08)
+    save(fig, 'attention_layers')
+
+
+# 19. Gate memory of the reference models: the median of 1 / (1 - gamma) in tokens for each layer, on 16 held-out
+#     sequences (data/reference/gates.json, docs/lizard-reproduction-xai.md)
+def gate_memory():
+    import json
+    d = json.load(open(REF / 'gates.json'))
+    layers = np.arange(16)
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH * 0.62, 2.4))
+    for key, name, color, ls, lw, marker in (('pytorch_stage1', 'PyTorch, stage 1', PYTORCH, '-', 2.6, 's'),
+                                             ('pytorch_stage2', 'PyTorch, stage 2', PYTORCH, (0, (3, 1.5)), 2.6, 's'),
+                                             ('triton_stage1', 'Triton, stage 1', TRITON, '-', 1.0, '^'),
+                                             ('triton_stage2', 'Triton, stage 2', TRITON, (0, (3, 1.5)), 1.0, '^')):
+        ax.plot(layers, d[key]['gate_memory'], color=color, ls=ls, lw=lw, marker=marker, ms=2.8, mec=SURFACE, mew=0.5,
+                label=name)
+    for y, text in ((128, 'window (128 tokens)'), (2048, 'training length (2048 tokens)')):
+        ax.axhline(y, color=INK2, lw=0.8)
+        ax.text(15.3, y * 1.12, text, fontsize=6.3, color=INK2, ha='right', va='bottom')
+    ax.set_yscale('log')
+    ax.set_ylim(20, 1.5e5)
+    ax.set_xlabel('Layer')
+    ax.set_xticks([0, 3, 6, 9, 12, 15])
+    ax.set_ylabel('Gate memory (tokens)')
+    ax.legend(loc='lower left', ncol=2, fontsize=6.5, columnspacing=1.0, handlelength=1.8)
+    save(fig, 'gate_memory')
+
+
 if __name__ == '__main__':
     attention_patterns()
     scores_first_model()
@@ -756,3 +897,7 @@ if __name__ == '__main__':
     rope_branch_fit()
     rope_position_heatmap()
     attention_weights()
+    kernel_latency()
+    training_curves()
+    attention_layers()
+    gate_memory()
