@@ -64,7 +64,7 @@ As shown in \cref{fig:rope-layer}, the MSE falls in every layer, most of all in 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{rope_layer_mse}
-\caption{Layer-wise MSE of \code{window_rope} against Run~1 and the LoLCATs control on the 16 stage 1 validation sequences. (a)~$1000 \times$ MSE for each layer. (b)~The factor by which the MSE falls from Run~1 to \code{window_rope}.}
+\caption{Layer-wise MSE of \code{window_rope} against Run~1, the reference models with PyTorch and with Triton kernels and the LoLCATs control. The models of the LoLCATs pipeline are after stage 1, on the 16 stage 1 validation sequences. The reference models are after stage 1 (solid) and after stage 2 (dashed), on 16 held-out sequences of 2048 tokens. (a)~$1000 \times$ MSE for each layer. (b)~The MSE divided by the mean square of the teacher output, on a log scale. PyTorch and Triton give almost the same values, so their lines lie on top of each other.}
 \label{fig:rope-layer}
 \end{figure}
 
@@ -73,14 +73,14 @@ The branch decomposition explains why the accuracy rises less than the loss (\cr
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{rope_branch_fit}
-\caption{Branch decomposition at the positions 0--127 for Run~1 (left) and \code{window_rope} (right). Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope}, the window W alone is almost exact, but the trained output (last column) is not.}
+\caption{Branch decomposition at the positions 0--127 after stage 1 for Run~1, \code{window_rope} and the reference models with PyTorch and with Triton kernels. Each cell is the remaining error after the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). In \code{window_rope} and in the reference models, the window W alone is almost exact, but the trained output (last column) is not.}
 \label{fig:rope-branch}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.82\linewidth]{rope_position_heatmap}
-\caption{Relative MSE by layer and position bucket for Run~1 (left) and \code{window_rope} (right), i.e.\ the MSE divided by the mean square of the teacher output, on the 16 stage 1 validation sequences.}
+\includegraphics[width=\linewidth]{rope_position_heatmap}
+\caption{Relative MSE by layer and position bucket after stage 1, i.e.\ the MSE divided by the mean square of the teacher output, for Run~1 and \code{window_rope} on the 16 stage 1 validation sequences, and for the reference models with PyTorch and with Triton kernels on 16 held-out sequences of 2048 tokens. Values above 0.72 have the darkest color.}
 \label{fig:position-heatmap}
 \end{figure}
 
@@ -118,7 +118,7 @@ Stage 2 validation loss & 2.252 & 1.235 & -- & -- & -- \\
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{percent_of_teacher}
-\caption{Accuracy (\code{acc}) on PIQA and ARC-Easy as a share of the teacher in the same harness: 74.4 and 65.3 in commit \code{b281b09} for the models of the LoLCATs pipeline, and 74.6 and 65.4 in version 0.4 for the reference model. The error bars show $\pm 1$ binomial SE of the model score divided by the teacher score, without the SE of the teacher. After stage 2, \code{window_rope} reaches 98.2\% and 97.7\%, a level that the LoLCATs control reaches after stage 1 alone, and the reference model reaches 100.0\% and 98.0\%.}
+\caption{Accuracy (\code{acc}) on PIQA and ARC-Easy as a share of the teacher in the same harness: 74.4 and 65.3 in commit \code{b281b09} for the models of the LoLCATs pipeline, and 74.6 and 65.4 in version 0.4 for the reference models with PyTorch and with Triton kernels. Open markers are after stage 1, and filled markers after stage 2. The error bars show $\pm 1$ binomial SE of the model score divided by the teacher score, without the SE of the teacher. After stage 2, \code{window_rope} reaches 98.2\% and 97.7\%, a level that the LoLCATs control reaches after stage 1 alone, and the reference models reach 100.1\% and 98.0\% (PyTorch) and 100.4\% and 99.9\% (Triton).}
 \label{fig:percent}
 \end{figure}
 
@@ -247,19 +247,21 @@ The student follows the teacher: when the teacher is right, the student is right
 
 \begin{figure}[ht]
 \centering
-\begin{subfigure}[b]{0.52\linewidth}
+\begin{subfigure}[b]{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{mmlu_groups}
 \caption{Accuracy by subject group.}
 \label{fig:mmlu-groups}
-\end{subfigure}\hfill
-\begin{subfigure}[b]{0.44\linewidth}
+\end{subfigure}
+
+\vspace{0.6em}
+\begin{subfigure}[b]{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{mmlu_subjects}
 \caption{Accuracy for each of the 57 subjects.}
 \label{fig:mmlu-subjects}
 \end{subfigure}
-\caption{MMLU accuracy (\code{acc}, 5-shot, in \%) of the teacher and \code{window_rope} after stage 2. (a)~Means over the questions of each subject group, where the numbers in brackets give the questions of each group and \enquote{gap} is the teacher minus the student. (b)~Each point is one subject with 100 to 1,534 questions, and points below the diagonal are subjects where the student loses. The lines at 25\% show chance.}
+\caption{MMLU accuracy (\code{acc}, 5-shot, in \%) of the four models after stage 2 and of their teachers. The first Lizard model, \code{window_rope} and their teacher use commit \code{b281b09}, and the reference models with PyTorch and with Triton kernels and their teacher use version 0.4. (a)~Means over the questions of each subject group with $\pm 1$ binomial SE, where the numbers in brackets give the questions of each group. (b)~Each point is one subject with 100 to 1,534 questions, against the teacher in the same harness, and points below the diagonal are subjects where the model loses. The lines at 25\% show chance.}
 \label{fig:mmlu-both}
 \end{figure}
 
@@ -289,8 +291,8 @@ below 1,575 & 3,507 & 35.6 & 29.7 & 5.9 & 0.44 & 50.4 \\
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.62\linewidth]{mmlu_letters}
-\caption{Selected letters of the teacher and \code{window_rope} after stage 2 on all 14,042 MMLU questions (5-shot), in \% of the questions. The first bar of each letter gives its share among the right answers.}
+\includegraphics[width=\linewidth]{mmlu_letters}
+\caption{Selected letters on MMLU (5-shot) of the teacher and of the four models after stage 2, in \% of the questions. The first bar of each letter gives its share among the right answers on all 14,042 questions. The teacher bar is commit \code{b281b09}, and in version 0.4 the teacher gives the same shares within 0.1 points. The first Lizard model has letter counts only for the MMLU subset of 285 questions, and the other models for all 14,042 questions.}
 \label{fig:mmlu-letters}
 \end{figure}
 

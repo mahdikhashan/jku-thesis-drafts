@@ -55,7 +55,9 @@ The revision in the PDF is the date of the build. To set it, use for example `ma
 - The results of the reference pipeline come from the evaluation that the author gave on 2026-10-25. The run is `lizard-1b-mse1000` with the config `configs/lizard-1b-mse1000.yaml` of `mahdikhashan/lizard-reproduction`. [Document 23](https://github.com/mahdikhashan/jku-thesis-docs/blob/main/docs/lizard-reproduction.md) of the notes records these results.
 - The new plots take their numbers from the notes and from this evaluation. Each data block in `src/plots/make_plots.py` names its source.
 - The four redrawn XAI plots read copies of the JSON files of `docs/experiments/` in `mahdikhashan/jku-thesis-docs`. The copies are in `src/data/experiments/`.
-- The attention-weights figure and the two stage figures are copies of images in `docs/experiments/` and `docs/figures/` of `mahdikhashan/jku-thesis-docs`. The copies are in `src/figures/`.
+- The two stage figures are copies of images in `docs/figures/` of `mahdikhashan/jku-thesis-docs`. The copies are in `src/figures/`.
+- The plots of the reference pipeline read the results of `mahdikhashan/lizard-reproduction`. `src/data/reference/` has the evaluations of the PyTorch and the Triton models and their teacher. `src/data/experiments/*/reference_*.json` has the XAI results of `src/xai.py`.
+- `src/data/attention_weights_head0.json` has the attention weights of head 0 for the teacher and for eight checkpoints. Figure 4.2 reads it. The four LoLCATs checkpoints come from `scripts/attention_weights.py` of `mahdikhashan/lizard-in-lolcats`, and the four reference checkpoints from `src/xai.py` of `mahdikhashan/lizard-reproduction`.
 - `src/data/mmlu_per_subject.csv` has the MMLU accuracy of each subject. The values of the teacher and of `window_rope` come from the answer files of the full MMLU run. The values of the first Lizard model come from [document 7](https://github.com/mahdikhashan/jku-thesis-docs/blob/main/docs/07-results.md).
 - ARC-Challenge (36.1) and HellaSwag (60.7) of `window_rope` (`acc_norm`) come from the evaluation of 2026-10-11. Pull request mahdikhashan/lizard-in-lolcats#93 adds them to the notes.
 
