@@ -98,6 +98,13 @@ Issues: #4
 
 ## Entries
 
+### 2026-11-11: Remove the code repositories from the references and label Table 3.8
+
+Issues: none
+
+- Removed: the two references to the code repositories lizard-in-lolcats and lizard-reproduction. Section 3.3.1 does not cite them now. The abstract keeps the two links.
+- Changed: Table 3.8 labels the runs A to F. A new column gives the change from the row above, and the caption explains the order of the runs.
+
 ### 2026-11-11: Shorten the thesis and rename the reproduction pipeline
 
 Issues: none

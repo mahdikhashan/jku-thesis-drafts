@@ -179,7 +179,7 @@ Section~4 of the paper gives a fast algorithm for the gated branch. In matrix fo
 \subsection{Two pipelines}
 \label{sec:port}
 
-This work trains Lizard in two pipelines. They share the formulas of the attention but differ in everything around it, as \cref{tab:pipelines} summarizes. The work started with a reference implementation in pure PyTorch~\cite{refrepo}. The functions \code{hedgehog}, \code{gla} and \code{awa} implement the formulas directly, and a class \code{LizardAttention} combines them as a drop-in replacement for Llama's attention layer. Slow loop and recurrent versions of every formula serve as the ground truth. The tests compare the two versions in float64 and require a relative error below $10^{-10}$.
+This work trains Lizard in two pipelines. They share the formulas of the attention but differ in everything around it, as \cref{tab:pipelines} summarizes. The work started with a reference implementation in pure PyTorch. The functions \code{hedgehog}, \code{gla} and \code{awa} implement the formulas directly, and a class \code{LizardAttention} combines them as a drop-in replacement for Llama's attention layer. Slow loop and recurrent versions of every formula serve as the ground truth. The tests compare the two versions in float64 and require a relative error below $10^{-10}$.
 
 \begin{table}[ht]
 \centering
@@ -201,9 +201,9 @@ Checkpoints & \code{nanoman1/Llama-3.2-1B-Lizard} & \code{nanoman1/lizard-llama-
 \label{tab:pipelines}
 \end{table}
 
-The first pipeline is the LoLCATs code base~\cite{lolcats,lolcatsrepo}, which already provides the two stages, the data pipeline and the evaluation. The functions of the reference code went into LoLCATs without changes, and a wrapper class connects them with the LoLCATs model and reuses the teacher's projections. In stage 1, the wrapper returns both the student output and the teacher output with RoPE to the trainer. In evaluation and generation, it uses a cache with the state of the gated branch and the keys and values of the last 128 tokens. The task was to keep the existing configs, so the LoLCATs recipe became the first recipe of this work, and all runs in \cref{sec:first-results,sec:gap} use this pipeline.
+The first pipeline is the LoLCATs code base~\cite{lolcats}, which already provides the two stages, the data pipeline and the evaluation. The functions of the reference code went into LoLCATs without changes, and a wrapper class connects them with the LoLCATs model and reuses the teacher's projections. In stage 1, the wrapper returns both the student output and the teacher output with RoPE to the trainer. In evaluation and generation, it uses a cache with the state of the gated branch and the keys and values of the last 128 tokens. The task was to keep the existing configs, so the LoLCATs recipe became the first recipe of this work, and all runs in \cref{sec:first-results,sec:gap} use this pipeline.
 
-The second pipeline, the \emph{reproduction pipeline}~\cite{refrepo}, is my own training code around the reference implementation, kept as small as possible. Each experiment is one YAML config file, which every script takes as its only required argument. The model stays in bf16, while the Lizard computations run in at least float32. After the analysis in \cref{ch:method}, this pipeline received RoPE in the window, the numerically safe forms of the window and the gated branch from the LoLCATs pipeline (\cref{sec:runs}), and the paper's recipe, as \cref{sec:ref-setup} describes. Each run is named after its config and its start time, and each checkpoint is uploaded to the Hugging Face Hub as soon as its stage ends.
+The second pipeline, the \emph{reproduction pipeline}, is my own training code around the reference implementation, kept as small as possible. Each experiment is one YAML config file, which every script takes as its only required argument. The model stays in bf16, while the Lizard computations run in at least float32. After the analysis in \cref{ch:method}, this pipeline received RoPE in the window, the numerically safe forms of the window and the gated branch from the LoLCATs pipeline (\cref{sec:runs}), and the paper's recipe, as \cref{sec:ref-setup} describes. Each run is named after its config and its start time, and each checkpoint is uploaded to the Hugging Face Hub as soon as its stage ends.
 
 \subsection{Triton kernels}
 \label{sec:kernels}
@@ -395,19 +395,19 @@ Each stage 1 run in \cref{tab:recipe-runs} changes one part of the recipe toward
 \begin{table}[ht]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.3cm}Lrrrr@{}}
 \toprule
-\textbf{Stage 1 run} & \textbf{Loss} & \textbf{MMLU subset} & \textbf{PIQA} & \textbf{ARC-Easy} \\
+& \textbf{Run} & \textbf{Change from the row above} & \textbf{Loss} & \textbf{MMLU sub.} & \textbf{PIQA} & \textbf{ARC-E} \\
 \midrule
-Feature dimension 128, LoLCATs recipe, bf16 (Run 1) & 3.2549 & 22.5 & 57.6 & 39.0 \\
-Feature dimension 32, LoLCATs recipe, bf16 & 3.4219 & 23.2 & -- & -- \\
-Recipe of the paper, bf16 & 8.1641 & 25.3 & 55.8 & 34.1 \\
-Recipe of the paper, float32 & 4.9478 & 24.6 & 57.7 & 35.7 \\
-Config 1: also $\beta_2 = 0.99$ and a minimum learning rate & 3.9764 & 26.7 & 57.3 & 36.5 \\
-Config 2: config 1 with gradient clipping at 1.0 & 3.5092 & 23.2 & 57.5 & 35.6 \\
+A & Run~1 & Start: LoLCATs recipe, feature dimension 128, bf16 & 3.2549 & 22.5 & 57.6 & 39.0 \\
+B & Feature dim.\ 32 & Feature dimension 32 & 3.4219 & 23.2 & -- & -- \\
+C & Paper LR, bf16 & The paper's stage 1 learning rate ($10^{-3}$) and cosine schedule with warmup & 8.1641 & 25.3 & 55.8 & 34.1 \\
+D & Paper LR, float32 & Weights in float32 & 4.9478 & 24.6 & 57.7 & 35.7 \\
+E & Config~1 & AdamW $\beta_2 = 0.99$ and a minimum learning rate of $0.1\times$ the peak, as in the paper & 3.9764 & 26.7 & 57.3 & 36.5 \\
+F & Config~2 & Gradient clipping at 1.0, as in the paper & 3.5092 & 23.2 & 57.5 & 35.6 \\
 \bottomrule
 \end{tabularx}
-\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes and the original Lizard attention. Accuracy (\code{acc}, in \%) after stage 1 on PIQA (1,838 questions, SE approximately 1.2 points), ARC-Easy (2,376, SE approximately 1.0 point) and the MMLU subset (285).}
+\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes and the original Lizard attention. Each run keeps all settings of the row above and changes one more part towards the paper's recipe (\cref{tab:recipes}), so run~F has the full stage 1 recipe of the paper except the feature dimension. Accuracy (\code{acc}, in \%) after stage 1 on PIQA (1,838 questions, SE approximately 1.2 points), ARC-Easy (2,376, SE approximately 1.0 point) and the MMLU subset (285).}
 \label{tab:recipe-runs}
 \end{table}
 
