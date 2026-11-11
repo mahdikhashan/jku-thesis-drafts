@@ -111,7 +111,8 @@ Issues: none
 - Removed: the list of the code parts in section 3.3.1, and the listing in section 3.3.2.
 - Removed: the sections "Tests", "Open points of the paper" and "A limit for each head" of chapter 3.
 - Removed: the two sections "Shared denominator" in chapters 4 and 5, and the section "Letters and ties" in chapter 5.
-- Removed: the figures of the loss and the accuracy (3.6), the gate memory (5.8), Table 9 (5.9), the letters (5.11) and the gate decay (5.12). Their text and their plot code are also gone.
+- Removed: Figure 3.6 (loss and accuracy), Figure 5.8 (gate memory) and Figure 5.9 (Table 9). Their text and their plot code are also gone.
+- Removed: Figure 5.11 (letters) and Figure 5.12 (gate decay), with their text and their plot code.
 - Changed: the other sections do not refer to the removed parts.
 
 ### 2026-10-31: Rewrite the thesis in the style of the research statement
