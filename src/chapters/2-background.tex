@@ -72,16 +72,19 @@ The sinks take part of the weight but add no value, so the window weights sum to
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{attention_patterns}
-\caption{Keys that each type of attention uses, in a toy example with 20 positions. Each row is a query and each column is a key, and darker cells have more weight. (a)~Softmax attention can use every earlier key. (b)~The window branch uses only the last $w$ keys, plus the sink logits on the left. (c)~The gated branch uses every earlier key, but the gate reduces the weight with the distance (here a constant gate of 0.82).}
+\caption[Keys that each type of attention uses]{Keys that each type of attention uses, in a toy example with 20 positions. Each row is a query and each column is a key, and darker cells have more weight. (a)~Softmax attention can use every earlier key. (b)~The window branch uses only the last $w$ keys, plus the sink logits on the left. (c)~The gated branch uses every earlier key, but the gate reduces the weight with the distance (here a constant gate of 0.82).}
 \label{fig:patterns}
 \end{figure}
 
-\section{Distillation and low-rank adaptation}
+\section{Knowledge distillation}
 \label{sec:distill}
 
 In knowledge distillation~\cite{hinton2015}, a student model learns from the outputs of a teacher model. Linearization uses a special form of it, because the student and the teacher share all weights except the attention. Each student attention layer can therefore learn directly from the corresponding teacher layer by minimizing the mean squared error (MSE) between their outputs. This is called \emph{attention transfer}. Each student layer receives the input of the teacher layer, not the output of the previous student layer, so an error in one layer does not change the input of the next layer during this training.
 
-Attention transfer trains each layer separately, so the full model can still lose quality. A second stage therefore trains the whole model with the next-token loss, and low-rank adaptation (LoRA)~\cite{lora} makes this stage cheap. LoRA keeps a weight matrix $W$ frozen and adds the product of two small matrices, $W + \frac{\alpha_{\text{LoRA}}}{r} BA$, with the rank $r$. In this work, $r = 8$ and $\alpha_{\text{LoRA}} = 16$. With LoRA on the four attention projections, as in the LoLCATs pipeline, the second stage trains 1,703,936 parameters, approximately 0.14\% of the model. With LoRA on $W_Q$, $W_K$ and $W_V$ only, as in the paper and the reference pipeline, it trains 1,179,648 parameters.
+\section{Low-rank adaptation}
+\label{sec:lora}
+
+Attention transfer trains each layer separately, so the full model can still lose quality. A second stage therefore trains the whole model with the next-token loss, and low-rank adaptation (LoRA)~\cite{lora} makes this stage cheap. LoRA keeps a weight matrix $W$ frozen and adds the product of two small matrices, $W + \frac{\alpha_{\text{LoRA}}}{r} BA$, with the rank $r$. In this work, $r = 8$ and $\alpha_{\text{LoRA}} = 16$. With LoRA on the four attention projections, as in the LoLCATs pipeline, the second stage trains 1,703,936 parameters, approximately 0.14\% of the model. With LoRA on $W_Q$, $W_K$ and $W_V$ only, as in the paper and the reproduction pipeline, it trains 1,179,648 parameters.
 
 \section{Evaluation of language models}
 \label{sec:scoring}
@@ -103,7 +106,7 @@ HellaSwag~\cite{hellaswag} & The most probable end of a short story & 10,042 & 4
 WinoGrande~\cite{winogrande} & Pronoun resolution in a sentence & 1,267 & 2 & \code{acc} \\
 \bottomrule
 \end{tabularx}
-\caption{The six benchmarks of Table~9 of the Lizard paper, which this thesis uses. All tasks are multiple choice. MMLU gives 5 solved examples before each question (5-shot), and the other tasks give no examples (0-shot). The metric is the one that the paper reports.}
+\caption[The six benchmarks]{The six benchmarks of Table~9 of the Lizard paper, which this thesis uses. All tasks are multiple choice. MMLU gives 5 solved examples before each question (5-shot), and the other tasks give no examples (0-shot). The metric is the one that the paper reports.}
 \label{tab:benchmarks}
 \end{table}
 
@@ -145,7 +148,7 @@ Weight of a row & $1 + \alpha\rho_i$ & 1 & $0.5 + 0.5\mu_i$ & -- \\
 Training & Attention transfer, then LoRA & Attention transfer, then LoRA & LoRA only & Pretraining \\
 \bottomrule
 \end{tabularx}
-\caption{Comparison of Lizard, LoLCATs, Liger and GLA, based on the papers and the code of each method. The LoLCATs control in this thesis uses a window of 128 (\cref{sec:control}).}
+\caption[Comparison of Lizard, LoLCATs, Liger and GLA]{Comparison of Lizard, LoLCATs, Liger and GLA, based on the papers and the code of each method. The LoLCATs control in this thesis uses a window of 128 (\cref{sec:control}).}
 \label{tab:methods}
 \end{table}
 
@@ -168,7 +171,7 @@ STILL paper, Table 8 & Teacher & 31.9 & 74.4 & 65.5 \\
  & STILL & 29.8 & 74.9 & 65.3 \\
 \bottomrule
 \end{tabular*}
-\caption{Reported accuracies (\code{acc}, in \%) of linearized Llama-3.2-1B models. Each paper uses its own evaluation harness, and MMLU is 5-shot. The STILL paper copies its LoLCATs and Liger rows from the Liger paper.}
+\caption[Reported accuracies of linearized Llama-3.2-1B models]{Reported accuracies (\code{acc}, in \%) of linearized Llama-3.2-1B models. Each paper uses its own evaluation harness, and MMLU is 5-shot. The STILL paper copies its LoLCATs and Liger rows from the Liger paper.}
 \label{tab:rw-1b}
 \end{table}
 

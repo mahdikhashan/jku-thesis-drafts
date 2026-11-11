@@ -15,11 +15,11 @@ The first method runs the 16 stage 1 validation sequences (32,768 tokens) throug
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{xai_layer_mse}
-\caption{Layer-wise MSE after stage 1 of the first Lizard model (Run~1), \code{window_rope}, six other Lizard runs (light gray) and the LoLCATs control (gray) on the 16 stage 1 validation sequences. The figure also shows the reference models with PyTorch and with Triton kernels after stage 1 (solid) and stage 2 (dashed) on 16 held-out sequences of 2048 tokens. (a)~$1000 \times$ MSE, the scale of the stage 1 loss. (b)~The MSE divided by the mean square of the teacher's output, on a log scale. PyTorch and Triton give almost the same values, so their lines lie on top of each other. The control has a lower error in every layer.}
+\caption[Layer-wise MSE after stage 1]{Layer-wise MSE after stage 1 of the first Lizard model (Run~1), \code{window_rope}, six other Lizard runs (light gray) and the LoLCATs control (gray) on the 16 stage 1 validation sequences. The figure also shows the reproduction models with PyTorch and with Triton kernels after stage 1 (solid) and stage 2 (dashed) on 16 held-out sequences of 2048 tokens. (a)~$1000 \times$ MSE, the scale of the stage 1 loss. (b)~The MSE divided by the mean square of the teacher's output, on a log scale. PyTorch and Triton give almost the same values, so their lines lie on top of each other. The control has a lower error in every layer.}
 \label{fig:layer-mse}
 \end{figure}
 
-The MSE is small in the first layers and grows with the depth, similar to Figure~14 of the LoLCATs paper. Layer 15 alone gives 24--31\% of the stage 1 loss, and two of its heads, 14 and 23, give approximately 20\% of the loss in every Lizard checkpoint without RoPE. Even with the best recipe, the error has 24--56\% of the power of the teacher's output in each layer. The LoLCATs control, on the other hand, has a lower MSE than every Lizard checkpoint in every layer, by a factor of at least 3.0. Heads 14 and 23 give only 1.9\% of its loss, so the problem lies in the Lizard layer and not in these teacher heads. The reference models are trained with the MSE after $W_O$, so this measure before $W_O$ is not their training loss. In this measure, they reach 4.51 after stage 1, between Run~1 (3.25) and the paper's recipe in float32 (4.95). Like the Lizard runs without RoPE, they have their largest relative error in layer 2. After stage 2, their error grows to 6.31--6.33, because LoRA changes the queries, keys and values for the next-token loss, not for a copy of the teacher layer.
+The MSE is small in the first layers and grows with the depth, similar to Figure~14 of the LoLCATs paper. Layer 15 alone gives 24--31\% of the stage 1 loss, and two of its heads, 14 and 23, give approximately 20\% of the loss in every Lizard checkpoint without RoPE. Even with the best recipe, the error has 24--56\% of the power of the teacher's output in each layer. The LoLCATs control, on the other hand, has a lower MSE than every Lizard checkpoint in every layer, by a factor of at least 3.0. Heads 14 and 23 give only 1.9\% of its loss, so the problem lies in the Lizard layer and not in these teacher heads. The reproduction models are trained with the MSE after $W_O$, so this measure before $W_O$ is not their training loss. In this measure, they reach 4.51 after stage 1, between Run~1 (3.25) and the paper's recipe in float32 (4.95). Like the Lizard runs without RoPE, they have their largest relative error in layer 2. After stage 2, their error grows to 6.31--6.33, because LoRA changes the queries, keys and values for the next-token loss, not for a copy of the teacher layer.
 
 \subsection{Attention weights}
 \label{sec:xai-weights}
@@ -29,7 +29,7 @@ The second method computes the full weight matrix of each head for one sample of
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{attention_weights}
-\caption{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher. The other rows are the first Lizard model, \code{window_rope} and the reference models with PyTorch and with Triton kernels, each after stage 1 and after stage 2. Each panel shows the weights of the last 32 queries on the first 32 keys (left of the dashed line) and on the last 32 keys. Each Lizard row is divided by its mean row sum, and the color scale goes from 0 to the largest value of each column. TV is the head's mean TV distance over the queries from position 128. The teacher has a sharp local pattern in layer 0, which the first Lizard model loses, while the models with RoPE in the window keep it.}
+\caption[Attention weights of head 0]{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher. The other rows are the first Lizard model, \code{window_rope} and the reproduction models with PyTorch and with Triton kernels, each after stage 1 and after stage 2. Each panel shows the weights of the last 32 queries on the first 32 keys (left of the dashed line) and on the last 32 keys. Each Lizard row is divided by its mean row sum, and the color scale goes from 0 to the largest value of each column. TV is the head's mean TV distance over the queries from position 128. The teacher has a sharp local pattern in layer 0, which the first Lizard model loses, while the models with RoPE in the window keep it.}
 \label{fig:weights}
 \end{figure}
 
@@ -60,11 +60,11 @@ Heads 14 and 23 of layer 15, WR alone & 0.017 and 0.134--0.136, compared with 0.
 Best weight of G in the G+W fit & Median 0.55--0.81, not 1: the gated branch has too much weight \\
 \bottomrule
 \end{tabularx}
-\caption{Results of the branch decomposition for the eight Lizard stage 1 checkpoints without RoPE. The values are the remaining errors divided by $\|\vy\|^2$.}
+\caption[Results of the branch decomposition]{Results of the branch decomposition for the eight Lizard stage 1 checkpoints without RoPE. The values are the remaining errors divided by $\|\vy\|^2$.}
 \label{tab:branch-fit}
 \end{table}
 
-The two heads with the largest error are window heads, and with RoPE in the window, their error would almost disappear. The gated branch is not the main limit, because it carries the long range outside the window. However, it has too much weight, because its weights always sum to 1 (\cref{sec:proofs}).
+The two heads with the largest error are window heads, and with RoPE in the window, their error would almost disappear. The gated branch is not the main limit, because it carries the long range outside the window. However, it has too much weight, because its weights always sum to 1.
 
 \section{Motivation}
 \label{sec:motivation}
@@ -82,7 +82,7 @@ PIQA & 132 & 355 & 1,106 & 1.1\% \\
 ARC-Easy & 139 & 311 & 802 & 0.3\% \\
 \bottomrule
 \end{tabular*}
-\caption{Prompt lengths of PIQA and ARC-Easy in characters, measured on the longest answer option of each question.}
+\caption[Prompt lengths of PIQA and ARC-Easy]{Prompt lengths of PIQA and ARC-Easy in characters, measured on the longest answer option of each question.}
 \label{tab:prompt-length}
 \end{table}
 
@@ -93,12 +93,12 @@ The four methods agree with each other. The largest errors are in local heads, w
 \section{Overview}
 \label{sec:overview}
 
-The proposed change, which I call \code{window_rope}, applies the teacher's RoPE to the queries and keys of the window branch only, as the Liger code does. The Lizard paper writes the window without RoPE, so the resulting model is an extension of Lizard, not its reproduction. I tested the change in both pipelines, with two different aims. In the LoLCATs pipeline, it is an option of Lizard v2 and the only change compared with Run~1. The run keeps the feature dimension 128, the LoLCATs recipe and bf16, so a difference in the scores can only come from the window. In the reference pipeline, RoPE in the window is part of the attention layer, and the runs use the paper's recipe, once with the PyTorch code and once with the Triton kernels. These runs test whether the change, together with the reported recipe, reaches the reported scores. A second option of Lizard v2, \code{gla_norm: hybrid}, gives both branches and the sinks one shared denominator, as in LoLCATs. It served as a follow-up experiment in the LoLCATs pipeline.
+The proposed change, which I call \code{window_rope}, applies the teacher's RoPE to the queries and keys of the window branch only, as the Liger code does. The Lizard paper writes the window without RoPE, so the resulting model is an extension of Lizard, not its reproduction. I tested the change in both pipelines, with two different aims. In the LoLCATs pipeline, it is an option of the attention code and the only change compared with Run~1. The run keeps the feature dimension 128, the LoLCATs recipe and bf16, so a difference in the scores can only come from the window. In the reproduction pipeline, RoPE in the window is part of the attention layer, and the runs use the paper's recipe, once with the PyTorch code and once with the Triton kernels. These runs test whether the change, together with the reported recipe, reaches the reported scores.
 
 \section{RoPE in the window branch}
 \label{sec:rope-meaning}
 
-In the code, a function rotates the queries and keys of the window, while the feature maps receive them without RoPE. The kernel $\phi_q(\vq_i)^\top\phi_k(\vk_t)$ of the gated branch therefore gets no explicit position information. In the reference pipeline, both backends rotate the queries and keys before the window branch, so the Triton window kernel needs no change. This change has three important consequences. First, the window branch is not a linear attention but a softmax attention over the last 128 keys and the 4 sinks, and linearization applies only to the gated branch. RoPE in the window therefore changes neither the cost nor the memory. Each key is rotated only once, at its own position, when it goes into the cache. A RoPE score depends only on the distance (\cref{eq:rope}), so the rotated keys in the cache stay valid: $(R_i \vq_i)^\top (R_t \vk_t)$ at each new step is the score of the parallel form, provided that the model receives the true positions during generation.
+In the code, a function rotates the queries and keys of the window, while the feature maps receive them without RoPE. The kernel $\phi_q(\vq_i)^\top\phi_k(\vk_t)$ of the gated branch therefore gets no explicit position information. In the reproduction pipeline, both backends rotate the queries and keys before the window branch, so the Triton window kernel needs no change. This change has three important consequences. First, the window branch is not a linear attention but a softmax attention over the last 128 keys and the 4 sinks, and linearization applies only to the gated branch. RoPE in the window therefore changes neither the cost nor the memory. Each key is rotated only once, at its own position, when it goes into the cache. A RoPE score depends only on the distance (\cref{eq:rope}), so the rotated keys in the cache stay valid: $(R_i \vq_i)^\top (R_t \vk_t)$ at each new step is the score of the parallel form, provided that the model receives the true positions during generation.
 
 Second, inside the window the scores are now the teacher's scores. With RoPE, the window score is $(R_i\vq_i)^\top(R_t\vk_t)/\sqrt{d}$, as in the teacher, so for the keys inside the window, the window weights are proportional to the teacher's weights. Only the denominator differs, because it is the sum over the window and the sinks, not over all earlier keys. Without RoPE, the window knows which keys are inside it, but it has no explicit information about their order. Third, the two branches get separate tasks. The window gives the teacher's local attention, so the gated branch only has to approximate the part of the teacher's output that comes from keys outside the window. This moves the error of the linearization to the long range.
 
@@ -117,19 +117,9 @@ Liger & Paper: no RoPE, code: RoPE & No RoPE \\
 \code{window_rope} (both pipelines) & RoPE & No RoPE, position only from the gate \\
 \bottomrule
 \end{tabularx}
-\caption{Where each method applies RoPE.}
+\caption[Where each method applies RoPE]{Where each method applies RoPE.}
 \label{tab:rope-methods}
 \end{table}
-
-\section{Shared denominator}
-\label{sec:hybrid-design}
-
-LoLCATs gives an exact weighted mean of the values, because its linear part covers only the tokens before the window and shares one denominator with the window. Lizard, in contrast, counts the window tokens twice, once in each branch, with a separate denominator for each branch. The option \code{gla_norm: hybrid} of Lizard v2 follows LoLCATs here. With the kernel $\kappa_{it} = \phi_q(\vq_i)^\top\phi_k(\vk_t)$, the gate products $c_{it}$, the gated weights $w_{it} = c_{it}\kappa_{it}$ and the window scores $s_{it}$, it gives both branches and the sinks one denominator:
-\begin{equation}
-\vy_i = \frac{\sum_{t \le i} w_{it}\, \vv_t + |\alpha| \sum_{t \in W_i} e^{s_{it} - m_i}\, \vv_t}{\sum_{t \le i} w_{it} + |\alpha| \left( \sum_{t \in W_i} e^{s_{it} - m_i} + \sum_j e^{b_j - m_i} \right)} ,
-\label{eq:hybrid}
-\end{equation}
-where $m_i$ is the larger of the largest window score and the largest sink logit. With this option, the row is a weighted mean of the values. The gated sum grows with the position, while the window sum has at most 128 terms, so the share of the gated branch can also grow with the position.
 
 \section{Predictions}
 \label{sec:predictions}

@@ -98,6 +98,23 @@ Issues: #4
 
 ## Entries
 
+### 2026-11-11: Shorten the thesis and rename the reproduction pipeline
+
+Issues: none
+
+- Changed: the thesis uses the name "reproduction pipeline" for the old "reference pipeline". The plots use the label "Reproduction".
+- Changed: the abstract does not give the MMLU score of `window_rope`. A new sentence states the two contributions.
+- Changed: the lists of figures and tables show a short title for each entry.
+- Changed: section 2.6 is now two sections: 2.6 "Knowledge distillation" and 2.7 "Low-rank adaptation".
+- Changed: Figure 5.4 is a bar chart.
+- Removed: the paragraph about the standard error in section 3.1, and section 3.2.3 "Properties of the Lizard row".
+- Removed: the list of the code parts in section 3.3.1, and the listing in section 3.3.2.
+- Removed: the sections "Tests", "Open points of the paper" and "A limit for each head" of chapter 3.
+- Removed: the two sections "Shared denominator" in chapters 4 and 5, and the section "Letters and ties" in chapter 5.
+- Removed: Figure 3.6 (loss and accuracy), Figure 5.8 (gate memory) and Figure 5.9 (Table 9). Their text and their plot code are also gone.
+- Removed: Figure 5.11 (letters) and Figure 5.12 (gate decay), with their text and their plot code.
+- Changed: the other sections do not refer to the removed parts.
+
 ### 2026-10-31: Rewrite the thesis in the style of the research statement
 
 Issues: none
