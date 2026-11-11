@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
 
 SRC = pathlib.Path(__file__).resolve().parent.parent
 OUT = SRC / 'figures'
@@ -198,78 +199,13 @@ def scores_first_model():
     save(fig, 'scores_first_model')
 
 
-# 3. Stage 1 loss against PIQA and ARC-Easy after stage 1
-# docs/14-liger-gla.md section 5, docs/experiments/xai-position-mse.md (accuracy table),
-# docs/experiments/window-rope.md, window-rope-hybrid.md, lolcats-control.md
-def loss_vs_accuracy():
-    runs = [  # name, loss, PIQA, ARC-Easy, group
-        ('Run 1 (fd128)', 3.2549, 57.6, 39.0, 0),
-        ('Paper LR, bf16', 8.1641, 55.8, 34.1, 0),
-        ('Paper LR, float32', 4.9478, 57.7, 35.7, 0),
-        ('Config 1', 3.9764, 57.3, 36.5, 0),
-        ('Config 2', 3.5092, 57.5, 35.6, 0),
-        ('C1', 3.8092, 57.5, 34.6, 0),
-        ('R1b', 3.0542, 55.9, 29.9, 0),
-        ('window_rope', 1.2290, 61.5, 43.3, 1),
-        ('window_rope + hybrid', 1.6172, 58.9, 36.0, 1),
-        ('LoLCATs attention', 0.4442, 73.5, 62.8, 2),
-    ]
-    # Reference pipeline: 1000 x the mean layer MSE on 16 held-out sequences (data/experiments/xai-layer-wise-mse,
-    # reference_*_stage1.json) and the stage 1 evaluation in harness version 0.4 (data/reference)
-    for g, model, name in ((3, 'pytorch', 'Reference, PyTorch and Triton'), (4, 'triton', 'Reference, Triton')):
-        loss = _load('xai-layer-wise-mse', f'reference_{model}_stage1')['loss']
-        runs.append((name, loss, ref_score(f'{model}_stage1', 'PIQA'), ref_score(f'{model}_stage1', 'ARC-Easy'), g))
-    groups = ['Lizard, window without RoPE', 'Lizard, RoPE in the window', 'LoLCATs attention',
-              'Reference, PyTorch', 'Reference, Triton']
-    GROUPS = [FIRST, ROPE, OTHER, PYTORCH, TRITON]
-    teacher = (74.43, 65.32)
-    label_at = {  # label positions in data coordinates (x, y) for each panel, with a thin leader line
-        2: {'Run 1 (fd128)': (4.6, 55.2), 'Paper LR, bf16': (5.0, 53.0), 'R1b': (1.25, 53.5), 'window_rope': (1.6, 66.0),
-            'window_rope + hybrid': (0.38, 56.0), 'LoLCATs attention': (0.62, 70.0),
-            'Reference, PyTorch and Triton': (1.9, 63.0)},
-        3: {'Run 1 (fd128)': (4.6, 47.0), 'Paper LR, bf16': (5.2, 28.0), 'R1b': (1.4, 27.5), 'window_rope': (0.38, 50.0),
-            'window_rope + hybrid': (0.38, 32.0), 'LoLCATs attention': (0.62, 57.0),
-            'Reference, PyTorch and Triton': (0.6, 24.2)}}
-    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 2.9), sharex=True)
-    for ax, col, title, t in ((axes[0], 2, 'PIQA after stage 1', teacher[0]),
-                              (axes[1], 3, 'ARC-Easy after stage 1', teacher[1])):
-        for g in range(len(groups)):
-            pts = [r for r in runs if r[4] == g]
-            accs = [r[col] for r in pts]
-            ax.errorbar([r[1] for r in pts], accs, yerr=binomial_se(accs, N_QUESTIONS[title.split()[0]]),
-                        fmt='none', ecolor=GROUPS[g], elinewidth=0.8, capsize=1.5, capthick=0.8, zorder=2)
-            ax.scatter([r[1] for r in pts], accs, s=28, color=GROUPS[g], marker=MARKERS[g],
-                       edgecolor=SURFACE, linewidth=1.0, zorder=3, label=groups[g])
-        for r in runs:
-            if r[0] in label_at[col]:
-                ax.annotate(r[0], (r[1], r[col]), xytext=label_at[col][r[0]], textcoords='data', fontsize=6.3,
-                            color=INK2, ha='left', va='center',
-                            arrowprops=dict(arrowstyle='-', color=MUTED, lw=0.5, shrinkA=1, shrinkB=3))
-        ax.axhline(t, color=INK2, lw=0.9)
-        ax.text(0.42, t + 0.8, 'teacher (b281b09)', fontsize=6.5, color=INK2)
-        ax.set_xscale('log')
-        ax.set_xticks([0.5, 1, 2, 4, 8], ['0.5', '1', '2', '4', '8'])
-        ax.minorticks_off()
-        ax.set_xlim(0.35, 12)
-        ax.set_title(title)
-        ax.set_xlabel('Stage 1 validation loss (log scale)')
-    axes[0].set_ylabel('Accuracy (%)')
-    axes[0].set_ylim(52, 78)
-    axes[1].set_ylim(22, 70)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncol=3, loc='lower center', bbox_to_anchor=(0.5, -0.06), columnspacing=1.2,
-               handletextpad=0.3, fontsize=7.5)
-    fig.subplots_adjust(bottom=0.29, wspace=0.22)
-    save(fig, 'loss_vs_accuracy')
-
-
 # 4. From stage 1 to stage 2 (docs/experiments/stage-difference.md, stage2-config1.md, window-rope.md)
 #    Reference pipeline: harness version 0.4 (data/reference), teacher PIQA 74.6, ARC-Easy 65.4
 def stage1_to_stage2():
     models = [('First Lizard model', FIRST, (57.6, 67.95), (39.0, 54.8)),
               ('Config 1 (paper recipe)', OTHER, (57.3, 67.7), (36.5, 54.9)),
               ('window_rope', ROPE, (61.5, 73.1), (43.3, 63.8))]
-    for name, model, color in (('Reference, PyTorch', 'pytorch', PYTORCH), ('Reference, Triton', 'triton', TRITON)):
+    for name, model, color in (('Reproduction, PyTorch', 'pytorch', PYTORCH), ('Reproduction, Triton', 'triton', TRITON)):
         models.append((name, color, *[tuple(ref_score(f'{model}_stage{s}', task) for s in (1, 2))
                                       for task in ('PIQA', 'ARC-Easy')]))
     teacher = {'PIQA': (74.43, ref_score('teacher', 'PIQA')), 'ARC-Easy': (65.32, ref_score('teacher', 'ARC-Easy'))}
@@ -318,107 +254,32 @@ def percent_of_teacher():
               ('LoLCATs attention,\nafter stage 1 only', 73.5, 62.8, b281b09, OTHER, 1)]
     for name, model, color in (('PyTorch', 'pytorch', PYTORCH), ('Triton', 'triton', TRITON)):
         for s in (1, 2):
-            models.append((f'Reference, {name},\nafter stage {s}', ref_score(f'{model}_stage{s}', 'PIQA'),
+            models.append((f'Reproduction, {name},\nafter stage {s}', ref_score(f'{model}_stage{s}', 'PIQA'),
                            ref_score(f'{model}_stage{s}', 'ARC-Easy'), v04, color, s))
     y = np.arange(len(models))[::-1]
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 4.3))
-    for yi in y:
-        ax.axhline(yi, color=GRID, lw=0.6, zorder=0)
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 4.9))
+    h = 0.38
+    handles = []
     for k, (task, col) in enumerate((('PIQA', 1), ('ARC-Easy', 2))):
         vals = [100 * m[col] / m[3][task] for m in models]
         # The binomial SE of the model score, as a share of the teacher score. It ignores the SE of the teacher.
         err = [binomial_se(m[col], N_QUESTIONS[task]) * 100 / m[3][task] for m in models]
-        for v, yi, e, m in zip(vals, y, err, models):
-            c = m[4]
-            ax.errorbar(v, yi, xerr=e, fmt='none', ecolor=c, elinewidth=0.8, capsize=1.8, capthick=0.8, zorder=2)
-            ax.scatter(v, yi, s=30, color=c if m[5] == 2 else SURFACE, marker=MARKERS[k], edgecolor=c,
-                       linewidth=1.1, zorder=3)
-        ax.scatter([], [], s=30, color=INK2, marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0, label=task)
-        for v, yi in zip(vals, y):
-            ax.annotate(f'{v:.1f}', (v, yi), xytext=(0, 5 if k == 0 else -10), textcoords='offset points',
-                        ha='center', fontsize=6.5, color=INK2)
-    ax.scatter([], [], s=30, color=SURFACE, marker='o', edgecolor=INK2, linewidth=1.1, label='after stage 1 (open)')
-    ax.axvline(100, color=INK2, lw=0.9)
-    ax.text(99.6, len(models) - 0.55, 'teacher = 100%', fontsize=6.8, color=INK2, ha='right')
+        colors = [m[4] if k == 0 else _mix(m[4], '#FFFFFF', 0.5) for m in models]
+        pos = y + (h / 2 if k == 0 else -h / 2)
+        ax.barh(pos, vals, height=h, color=colors, xerr=err, error_kw=ERR_STYLE, zorder=2)
+        for v, yi, e in zip(vals, pos, err):
+            ax.text(v + e + 0.8, yi, f'{v:.1f}', va='center', ha='left', fontsize=6.5, color=INK2, zorder=4,
+                    bbox=dict(facecolor=SURFACE, edgecolor='none', pad=0.6))
+        handles.append(Patch(color=INK2 if k == 0 else _mix(INK2, '#FFFFFF', 0.5), label=task))
+    ax.axvline(100, color=INK2, lw=0.9, zorder=3)
+    ax.text(99.3, len(models) - 0.42, 'teacher = 100%', fontsize=6.8, color=INK2, ha='right')
     ax.set_yticks(y, [m[0] for m in models], fontsize=7.2)
-    ax.set_ylim(-0.6, len(models) - 0.3)
-    ax.set_xlim(44, 104)
+    ax.set_ylim(-0.6, len(models) - 0.2)
+    ax.set_xlim(0, 110)
     ax.set_xlabel('Accuracy as a share of the teacher in the same harness (%)')
     ax.grid(axis='y', visible=False)
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, -0.2), ncol=3)
+    ax.legend(handles=handles, loc='lower center', bbox_to_anchor=(0.5, -0.17), ncol=2)
     save(fig, 'percent_of_teacher')
-
-
-# 5b. The six benchmarks of Table 9 as a share of the teacher in the same harness.
-#     window_rope and its teacher (commit b281b09): docs/experiments/window-rope.md, "Table 9 tasks",
-#     docs/teacher-x0/summary.md. Reference model and its teacher (version 0.4): evaluation of 2026-10-25,
-#     run lizard-1b-mse1000 of lizard-reproduction. Paper: Table 9 of the Lizard paper.
-def table9_percent():
-    tasks = ['PIQA', 'ARC-Easy', 'ARC-Challenge', 'HellaSwag', 'WinoGrande', 'MMLU']
-    labels = ['PIQA', 'ARC-Easy', 'ARC-Chall.', 'HellaSwag', 'WinoGrande', 'MMLU']
-    series = [  # name, model scores, teacher scores, with SE
-        ('window_rope, LoLCATs pipeline', [73.1, 63.8, 36.1, 60.7, 59.6, 27.2],
-         [74.43, 65.32, 36.3, 63.7, 60.1, 31.7], True),
-        ('Reference model', [74.6, 64.1, 36.9, 64.0, 61.0, 29.7],
-         [74.6, 65.4, 36.3, 63.7, 59.8, 31.9], True),
-        ('Lizard, paper', [74.8, 65.6, 36.5, 64.1, 59.7, 29.8],
-         [74.1, 65.4, 36.4, 63.8, 60.0, 31.0], False),
-    ]
-    x = np.arange(len(tasks))
-    width = 0.26
-    SERIES = ['#046E98', '#4CAC4E', '#9C477B']  # the earlier palette: the author keeps this figure as it is
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.7))
-    for k, (name, vals, teacher, has_se) in enumerate(series):
-        share = [100 * v / t for v, t in zip(vals, teacher)]
-        err = [binomial_se(v, N_QUESTIONS[task]) * 100 / t for v, t, task in zip(vals, teacher, tasks)] \
-            if has_se else None
-        xs = x + (k - 1) * width
-        ax.errorbar(xs, share, yerr=err, fmt='none', ecolor=SERIES[k], elinewidth=0.8, capsize=1.8, capthick=0.8,
-                    zorder=2)
-        ax.scatter(xs, share, s=30, color=SERIES[k], marker=MARKERS[k], edgecolor=SURFACE, linewidth=1.0,
-                   zorder=3, label=name)
-        for xi, v in zip(xs, share):
-            ax.text(xi, 79.2, f'{v:.0f}', ha='center', va='bottom', fontsize=6.3, color=SERIES[k])
-    ax.axhline(100, color=INK2, lw=0.9)
-    ax.text(len(tasks) - 0.45, 100.4, 'teacher', fontsize=6.8, color=INK2, ha='right', va='bottom')
-    ax.set_xticks(x, labels)
-    ax.set_ylabel('Share of the teacher (%)')
-    ax.set_ylim(78, 106)
-    ax.grid(axis='x', visible=False)
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, -0.33), ncol=3, columnspacing=1.2, handletextpad=0.3)
-    save(fig, 'table9_percent')
-
-
-# 6. Letters on MMLU (docs/experiments/window-rope/mmlu_full_summary.md). First Lizard model: only the MMLU
-#    subset of 285 questions (docs/experiments/stage-difference.md). Reference models: all questions, harness
-#    version 0.4 (data/reference). The teacher of version 0.4 gives 49.5, 26.1, 21.8 and 2.6, which is the
-#    teacher of commit b281b09 within 0.1 points, so the plot shows one teacher.
-def mmlu_letters():
-    letters = ['A', 'B', 'C', 'D']
-
-    def shares(model):
-        counts = ref_eval(model, 'mmlu')['mmlu_letters']['pred']
-        return [100 * counts[c] / sum(counts.values()) for c in letters]
-
-    series = [('Right answers', [22.9, 24.7, 25.5, 26.9], FAINT),
-              ('Teacher', [49.6, 26.1, 21.8, 2.6], TEACHER),
-              ('First Lizard model (MMLU subset)', [98.6, 1.1, 0.4, 0.0], FIRST),
-              ('window_rope', [42.3, 38.0, 18.2, 1.4], ROPE),
-              ('Reference, PyTorch', shares('pytorch_stage2'), PYTORCH),
-              ('Reference, Triton', shares('triton_stage2'), TRITON)]
-    x = np.arange(4)
-    width = 0.14
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 2.6))
-    for k, (name, vals, color) in enumerate(series):
-        bars = ax.bar(x + (k - 2.5) * width, vals, width * 0.92, color=color, label=name, edgecolor=SURFACE, lw=0.5)
-        bar_labels(ax, bars, fmt='{:.0f}', dy=0.8, size=5.6)
-    ax.set_xticks(x, [f'"{c}"' for c in letters])
-    ax.set_ylabel('Share of the questions (%)')
-    ax.set_ylim(0, 108)
-    ax.set_yticks(range(0, 101, 20))
-    ax.grid(axis='x', visible=False)
-    ax.legend(loc='upper right', ncol=2, fontsize=7.2, columnspacing=1.0, handletextpad=0.4)
-    save(fig, 'mmlu_letters')
 
 
 # The four MMLU subject groups of lm-eval. Applied to the reference teacher, the means over the questions give
@@ -453,7 +314,7 @@ def mmlu_per_subject():
 
 MMLU_MODELS = [('teacher', 'Teacher (b281b09)', TEACHER), ('first_lizard', 'First Lizard model', FIRST),
                ('window_rope_stage2', 'window_rope', ROPE), ('teacher_v04', 'Teacher (0.4)', OTHER),
-               ('pytorch', 'Reference, PyTorch', PYTORCH), ('triton', 'Reference, Triton', TRITON)]
+               ('pytorch', 'Reproduction, PyTorch', PYTORCH), ('triton', 'Reproduction, Triton', TRITON)]
 
 
 # 7. MMLU by subject group: means over the questions of each group (docs/experiments/window-rope.md, finding 18)
@@ -506,26 +367,6 @@ def mmlu_subjects():
     axes[0].set_ylabel('Model accuracy (%)', fontsize=7.5)
     fig.subplots_adjust(wspace=0.12)
     save(fig, 'mmlu_subjects')
-
-
-# 9. Weight that the gate keeps after n tokens: gamma ** n (a calculation)
-def gate_decay():
-    n = np.arange(0, 2049)
-    gammas = [0.9, 0.99, 0.999, 0.9999]
-    colors = [BLUE_RAMP[3], BLUE_RAMP[6], BLUE_RAMP[9], BLUE_RAMP[12]]
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH * 0.62, 2.4))
-    for g, c in zip(gammas, colors):
-        ax.plot(n, g ** n, color=c, label=f'$\\gamma = {g}$')
-    ax.axvline(128, color=INK2, lw=0.9)
-    ax.text(140, 2e-6, 'end of the window\n(128 tokens)', fontsize=6.5, color=INK2)
-    ax.set_yscale('log')
-    ax.set_ylim(1e-6, 2)
-    ax.set_xlim(0, 2048)
-    ax.set_xticks([0, 128, 512, 1024, 1536, 2048])
-    ax.set_xlabel('Distance $n$ from the query (tokens)')
-    ax.set_ylabel('Weight kept, $\\gamma^n$')
-    ax.legend(loc='lower left', bbox_to_anchor=(0.62, 0.02))
-    save(fig, 'gate_decay')
 
 
 # 10. Timeline of the project (PR history of lolcats and jku-thesis, docs/18-gap-timeline.md)
@@ -582,10 +423,10 @@ def _load(folder, name):
 # Reference pipeline: the same metrics on 16 held-out Alpaca sequences of 2048 tokens (32,768 tokens), which the
 # training does not use (lizard-reproduction, src/xai.py, data/experiments/*/reference_*.json)
 # PyTorch and Triton give almost the same values, so the PyTorch lines are wider and lie below the Triton lines.
-REFERENCE_LINES = [('reference_pytorch_stage1', 'Reference, PyTorch, stage 1', PYTORCH, '-', 's', 2.6),
-                   ('reference_pytorch_stage2', 'Reference, PyTorch, stage 2', PYTORCH, (0, (3, 1.5)), 's', 2.6),
-                   ('reference_triton_stage1', 'Reference, Triton, stage 1', TRITON, '-', '^', 1.0),
-                   ('reference_triton_stage2', 'Reference, Triton, stage 2', TRITON, (0, (3, 1.5)), '^', 1.0)]
+REFERENCE_LINES = [('reference_pytorch_stage1', 'Reproduction, PyTorch, stage 1', PYTORCH, '-', 's', 2.6),
+                   ('reference_pytorch_stage2', 'Reproduction, PyTorch, stage 2', PYTORCH, (0, (3, 1.5)), 's', 2.6),
+                   ('reference_triton_stage1', 'Reproduction, Triton, stage 1', TRITON, '-', '^', 1.0),
+                   ('reference_triton_stage2', 'Reproduction, Triton, stage 2', TRITON, (0, (3, 1.5)), '^', 1.0)]
 
 
 def _layer_lines(ax, key, scale, lines):
@@ -661,7 +502,7 @@ def _heatmap(ax, matrix, cols, title, norm, fmt, size=5.2, xsize=6.8):
 
 
 STAGE1_PANELS = [('fd128_lolcats', 'Lizard Run 1'), ('v2_window_rope', 'window_rope'),
-                 ('reference_pytorch_stage1', 'Reference, PyTorch'), ('reference_triton_stage1', 'Reference, Triton')]
+                 ('reference_pytorch_stage1', 'Reproduction, PyTorch'), ('reference_triton_stage1', 'Reproduction, Triton')]
 
 
 # 13. Branch decomposition at positions 0-127 after stage 1 (docs/experiments/xai-branch-fit)
@@ -710,8 +551,8 @@ def attention_weights():
     d = json.load(open(SRC / 'data' / 'attention_weights_head0.json'))
     rows = [('teacher', 'Teacher')] + [(f'{m}_stage{s}', f'{name}, stage {s}')
                                        for m, name in (('first', 'First Lizard model'), ('rope', 'window_rope'),
-                                                       ('pytorch', 'Reference, PyTorch'),
-                                                       ('triton', 'Reference, Triton')) for s in (1, 2)]
+                                                       ('pytorch', 'Reproduction, PyTorch'),
+                                                       ('triton', 'Reproduction, Triton')) for s in (1, 2)]
     q = d['queries']
     crops = {k: [np.array(c) / (d['row_sum'][k][i] if k != 'teacher' else 1.0) for i, c in enumerate(v)]
              for k, v in d['crops'].items()}
@@ -828,7 +669,7 @@ def attention_layers():
     import json
     d = json.load(open(SRC / 'data' / 'attention_layers.json'))['checkpoints']
     models = [('first', 'First Lizard model', FIRST, 'o', 1.3), ('rope', 'window_rope', ROPE, 'D', 1.3),
-              ('pytorch', 'Reference, PyTorch', PYTORCH, 's', 2.6), ('triton', 'Reference, Triton', TRITON, '^', 1.0)]
+              ('pytorch', 'Reproduction, PyTorch', PYTORCH, 's', 2.6), ('triton', 'Reproduction, Triton', TRITON, '^', 1.0)]
     layers = np.arange(16)
     fig, axes = plt.subplots(2, 2, figsize=(TEXT_WIDTH, 3.9), sharex=True, sharey='row')
     for c, stage in enumerate((1, 2)):
@@ -855,42 +696,13 @@ def attention_layers():
     save(fig, 'attention_layers')
 
 
-# 19. Gate memory of the reference models: the median of 1 / (1 - gamma) in tokens for each layer, on 16 held-out
-#     sequences (data/reference/gates.json, docs/lizard-reproduction-xai.md)
-def gate_memory():
-    import json
-    d = json.load(open(REF / 'gates.json'))
-    layers = np.arange(16)
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH * 0.62, 2.4))
-    for key, name, color, ls, lw, marker in (('pytorch_stage1', 'PyTorch, stage 1', PYTORCH, '-', 2.6, 's'),
-                                             ('pytorch_stage2', 'PyTorch, stage 2', PYTORCH, (0, (3, 1.5)), 2.6, 's'),
-                                             ('triton_stage1', 'Triton, stage 1', TRITON, '-', 1.0, '^'),
-                                             ('triton_stage2', 'Triton, stage 2', TRITON, (0, (3, 1.5)), 1.0, '^')):
-        ax.plot(layers, d[key]['gate_memory'], color=color, ls=ls, lw=lw, marker=marker, ms=2.8, mec=SURFACE, mew=0.5,
-                label=name)
-    for y, text in ((128, 'window (128 tokens)'), (2048, 'training length (2048 tokens)')):
-        ax.axhline(y, color=INK2, lw=0.8)
-        ax.text(15.3, y * 1.12, text, fontsize=6.3, color=INK2, ha='right', va='bottom')
-    ax.set_yscale('log')
-    ax.set_ylim(20, 1.5e5)
-    ax.set_xlabel('Layer')
-    ax.set_xticks([0, 3, 6, 9, 12, 15])
-    ax.set_ylabel('Gate memory (tokens)')
-    ax.legend(loc='lower left', ncol=2, fontsize=6.5, columnspacing=1.0, handlelength=1.8)
-    save(fig, 'gate_memory')
-
-
 if __name__ == '__main__':
     attention_patterns()
     scores_first_model()
-    loss_vs_accuracy()
     stage1_to_stage2()
     percent_of_teacher()
-    table9_percent()
-    mmlu_letters()
     mmlu_groups()
     mmlu_subjects()
-    gate_decay()
     timeline()
     xai_layer_mse()
     rope_layer_mse()
@@ -900,4 +712,3 @@ if __name__ == '__main__':
     kernel_latency()
     training_curves()
     attention_layers()
-    gate_memory()
