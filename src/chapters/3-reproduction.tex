@@ -394,15 +394,15 @@ Each stage 1 run in \cref{tab:recipe-runs} changes one part of the recipe toward
 \toprule
 \textbf{Run} & \textbf{Change from the row above} & \textbf{Loss} & \textbf{MMLU sub.} & \textbf{PIQA} & \textbf{ARC-E} \\
 \midrule
-Run~1 & Start: LoLCATs recipe, feature dimension 128, bf16 & 3.2549 & 22.5 & 57.6 & 39.0 \\
-Run~2 & Feature dimension 32 & 3.4219 & 23.2 & -- & -- \\
-Run~3 & The paper's stage 1 learning rate ($10^{-3}$) and cosine schedule with warmup & 8.1641 & 25.3 & 55.8 & 34.1 \\
-Run~4 & Weights in float32 & 4.9478 & 24.6 & 57.7 & 35.7 \\
-Run~5 & AdamW $\beta_2 = 0.99$ and a minimum learning rate of $0.1\times$ the peak, as in the paper & 3.9764 & 26.7 & 57.3 & 36.5 \\
-Run~6 & Gradient clipping at 1.0, as in the paper & 3.5092 & 23.2 & 57.5 & 35.6 \\
+S1 & Start: LoLCATs recipe, feature dimension 128, bf16 & 3.2549 & 22.5 & 57.6 & 39.0 \\
+S2 & Feature dimension 32 & 3.4219 & 23.2 & -- & -- \\
+S3 & The paper's stage 1 learning rate ($10^{-3}$) and cosine schedule with warmup & 8.1641 & 25.3 & 55.8 & 34.1 \\
+S4 & Weights in float32 & 4.9478 & 24.6 & 57.7 & 35.7 \\
+S5 & AdamW $\beta_2 = 0.99$ and a minimum learning rate of $0.1\times$ the peak, as in the paper & 3.9764 & 26.7 & 57.3 & 36.5 \\
+S6 & Gradient clipping at 1.0, as in the paper & 3.5092 & 23.2 & 57.5 & 35.6 \\
 \bottomrule
 \end{tabularx}
-\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes and the original Lizard attention. Each run keeps all settings of the row above and changes one more part towards the paper's recipe (\cref{tab:recipes}), so Run~6 has the full stage 1 recipe of the paper except the feature dimension. The numbers count the runs of this table only. Run~5 is config~1 and Run~6 is config~2 in the text. Accuracy (\code{acc}, in \%) after stage 1 on PIQA (1,838 questions, SE approximately 1.2 points), ARC-Easy (2,376, SE approximately 1.0 point) and the MMLU subset (285).}
+\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes and the original Lizard attention. Each run keeps all settings of the row above and changes one more part towards the paper's recipe (\cref{tab:recipes}), so S6 has the full stage 1 recipe of the paper except the feature dimension. S1 is the stage 1 of Run~1, S5 is config~1 and S6 is config~2 in the text. Accuracy (\code{acc}, in \%) after stage 1 on PIQA (1,838 questions, SE approximately 1.2 points), ARC-Easy (2,376, SE approximately 1.0 point) and the MMLU subset (285).}
 \label{tab:recipe-runs}
 \end{table}
 

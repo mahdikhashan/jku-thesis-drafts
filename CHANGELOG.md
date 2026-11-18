@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-11-18: Name the runs of Table 3.8 S1 to S6
+
+Issues: none
+
+- Changed: Table 3.8 names its stage 1 runs S1 to S6, because the text uses Run 2 for another run. The caption says that S1 is the stage 1 of Run 1, S5 is config 1 and S6 is config 2.
+
 ### 2026-11-18: Remove Figure 3.5
 
 Issues: none
