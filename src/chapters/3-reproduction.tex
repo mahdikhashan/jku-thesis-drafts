@@ -409,14 +409,7 @@ Run~6 & Gradient clipping at 1.0, as in the paper & 3.5092 & 23.2 & 57.5 & 35.6 
 \subsection{Stage 2 with the recipe of the paper}
 \label{sec:stage2-paper}
 
-Stage 2 on config 1 uses the stage 2 settings of Table~13 (learning rate $5 \times 10^{-4}$, LoRA on $q$, $k$ and $v$) in float32. Its validation loss was 1.9158, 14.9\% lower than in Run~2, but its scores were almost the same: 67.7 on PIQA, compared with 68.0, and 54.9 on ARC-Easy, compared with 54.8. As \cref{fig:stage1to2} shows, both stage 2 recipes added approximately 10 points on PIQA and 16--18 points on ARC-Easy, so the differences of stage 1 did not reach the final model.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{stage1_to_stage2}
-\caption[Accuracy after stage 1 and after stage 2]{Accuracy (\code{acc}, in \%) on PIQA and ARC-Easy after stage 1 (light bars) and after stage 2 (dark bars) for five models, with error bars of $\pm 1$ binomial SE. The dark grey bars are the teacher in each harness. The first three models come from the LoLCATs pipeline and use the teacher of commit \code{b281b09}. The reproduction models with PyTorch and with Triton kernels come from the reproduction pipeline and use the teacher of version 0.4. The first Lizard model and config 1 ended at almost the same values, while the \code{window_rope} model of \cref{ch:experiments} started higher and ended higher. The reproduction models started lowest on ARC-Easy and ended at the teacher's level.}
-\label{fig:stage1to2}
-\end{figure}
+Stage 2 on config 1 uses the stage 2 settings of Table~13 (learning rate $5 \times 10^{-4}$, LoRA on $q$, $k$ and $v$) in float32. Its validation loss was 1.9158, 14.9\% lower than in Run~2, but its scores were almost the same: 67.7 on PIQA, compared with 68.0, and 54.9 on ARC-Easy, compared with 54.8. Both stage 2 recipes added approximately 10 points on PIQA and 16--18 points on ARC-Easy, so the differences of stage 1 did not reach the final model.
 
 \subsection{Loss and accuracy}
 \label{sec:loss-vs-acc}
