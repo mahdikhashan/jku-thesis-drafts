@@ -98,6 +98,12 @@ Issues: #4
 
 ## Entries
 
+### 2026-11-18: Remove Figure 3.5
+
+Issues: none
+
+- Removed: Figure 3.5 (accuracy after stage 1 and after stage 2) and its plot code. Sections 3.6.3 and 5.3.2 do not refer to it now.
+
 ### 2026-11-18: Remove four parts and show Figure 3.5 as a bar chart
 
 Issues: none

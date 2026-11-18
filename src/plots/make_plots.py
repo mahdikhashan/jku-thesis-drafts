@@ -199,47 +199,6 @@ def scores_first_model():
     save(fig, 'scores_first_model')
 
 
-# 4. From stage 1 to stage 2 (docs/experiments/stage-difference.md, stage2-config1.md, window-rope.md)
-#    Reference pipeline: harness version 0.4 (data/reference), teacher PIQA 74.6, ARC-Easy 65.4
-def stage1_to_stage2():
-    models = [('First Lizard model', FIRST, (57.6, 67.95), (39.0, 54.8)),
-              ('Config 1 (paper recipe)', OTHER, (57.3, 67.7), (36.5, 54.9)),
-              ('window_rope', ROPE, (61.5, 73.1), (43.3, 63.8))]
-    for name, model, color in (('Reproduction, PyTorch', 'pytorch', PYTORCH), ('Reproduction, Triton', 'triton', TRITON)):
-        models.append((name, color, *[tuple(ref_score(f'{model}_stage{s}', task) for s in (1, 2))
-                                      for task in ('PIQA', 'ARC-Easy')]))
-    teachers = [('Teacher\n(b281b09)', TEACHER, {'PIQA': 74.43, 'ARC-Easy': 65.32}),
-                ('Teacher\n(0.4)', TEACHER, {t: ref_score('teacher', t) for t in ('PIQA', 'ARC-Easy')})]
-    groups = [teachers[0]] + [m for m in models[:3]] + [teachers[1]] + [m for m in models[3:]]
-    fig, axes = plt.subplots(2, 1, figsize=(TEXT_WIDTH, 5.2))
-    w = 0.38
-    for ax, k, title in ((axes[0], 2, 'PIQA'), (axes[1], 3, 'ARC-Easy')):
-        for g, grp in enumerate(groups):
-            if isinstance(grp[2], dict):
-                v = grp[2][title]
-                ax.bar(g, v, width=2 * w, color=grp[1], yerr=binomial_se(v, N_QUESTIONS[title]), error_kw=ERR_STYLE)
-                ax.text(g, v + 2.2, f'{v:.1f}', ha='center', va='bottom', fontsize=6.5, color=INK2)
-                continue
-            name, color, *vals = grp
-            s1, s2 = vals[k - 2]
-            for x, v, c in ((g - w / 2, s1, _mix(color, '#FFFFFF', 0.5)), (g + w / 2, s2, color)):
-                ax.bar(x, v, width=w, color=c, yerr=binomial_se(v, N_QUESTIONS[title]), error_kw=ERR_STYLE)
-                ax.text(x, v + 2.2, f'{v:.1f}', ha='center', va='bottom', fontsize=6.3, color=INK2)
-        ax.set_xticks(range(len(groups)), [grp[0].replace('Reproduction, PyTorch', 'PyTorch\n(reproduction)').replace('Reproduction, Triton', 'Triton\n(reproduction)')
-                                            .replace(' (paper recipe)', '\n(paper recipe)')
-                                            .replace('First Lizard model', 'First Lizard\nmodel') for grp in groups],
-                      fontsize=6.8)
-        ax.set_ylim(0, 88)
-        ax.set_ylabel('Accuracy (%)')
-        ax.set_title(title)
-        ax.grid(axis='x', visible=False)
-    handles = [Patch(color=_mix(INK2, '#FFFFFF', 0.5), label='after stage 1'),
-               Patch(color=INK2, label='after stage 2'), Patch(color=TEACHER, label='teacher')]
-    fig.legend(handles=handles[:2], ncol=2, loc='lower center', bbox_to_anchor=(0.5, -0.03))
-    fig.subplots_adjust(hspace=0.55, bottom=0.12)
-    save(fig, 'stage1_to_stage2')
-
-
 # 5. Share of the teacher score (docs/07-results.md section 6, docs/experiments/window-rope.md,
 #    lolcats-control.md, docs/experiments/stage-difference.md). Teacher of commit b281b09: PIQA 74.43,
 #    ARC-Easy 65.32. The reference models are shown against the teacher of harness version 0.4 (data/reference).
@@ -639,7 +598,6 @@ def training_curves():
 if __name__ == '__main__':
     attention_patterns()
     scores_first_model()
-    stage1_to_stage2()
     percent_of_teacher()
     mmlu_groups()
     timeline()
