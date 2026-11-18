@@ -208,36 +208,35 @@ def stage1_to_stage2():
     for name, model, color in (('Reproduction, PyTorch', 'pytorch', PYTORCH), ('Reproduction, Triton', 'triton', TRITON)):
         models.append((name, color, *[tuple(ref_score(f'{model}_stage{s}', task) for s in (1, 2))
                                       for task in ('PIQA', 'ARC-Easy')]))
-    teacher = {'PIQA': (74.43, ref_score('teacher', 'PIQA')), 'ARC-Easy': (65.32, ref_score('teacher', 'ARC-Easy'))}
-    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 2.9))
-    for ax, k, title, lim in ((axes[0], 2, 'PIQA', (54, 78)), (axes[1], 3, 'ARC-Easy', (28, 69))):
-        dodge = np.linspace(-0.06, 0.06, len(models))
-        for m, (name, color, *vals) in enumerate(models):
-            v = vals[k - 2]
-            ax.errorbar(np.array([0, 1]) + dodge[m], v, yerr=binomial_se(v, N_QUESTIONS[title]), color=color,
-                        marker=MARKERS[m], ms=4.5, mec=SURFACE, mew=1.0, elinewidth=0.8, capsize=1.5, capthick=0.8,
-                        lw=1.2, label=name)
-        gap = 0.052 * (lim[1] - lim[0])
-        for s, x, ha in ((0, -0.12, 'right'), (1, 1.12, 'left')):
-            vals = [mv[k][s] for mv in models]
-            for v, y in zip(vals, spread(vals, gap)):
-                ax.text(x, y, f'{v:.1f}', fontsize=6.5, color=INK2, va='center', ha=ha,
-                        bbox=dict(fc=SURFACE, ec='none', pad=0.2))
-        t_old, t_new = teacher[title]
-        ax.axhline(t_old, color=INK2, lw=0.9)
-        ax.axhline(t_new, color=INK2, lw=0.9, ls=(0, (3, 2)))
-        ax.text(-0.42, max(t_old, t_new) + 0.4, f'teacher {t_old:.1f} (b281b09), {t_new:.1f} (0.4)', fontsize=6.3,
-                color=INK2, ha='left', va='bottom')
-        ax.set_xticks([0, 1], ['after stage 1', 'after stage 2'])
-        ax.set_xlim(-0.45, 1.45)
-        ax.set_ylim(*lim)
+    teachers = [('Teacher\n(b281b09)', TEACHER, {'PIQA': 74.43, 'ARC-Easy': 65.32}),
+                ('Teacher\n(0.4)', TEACHER, {t: ref_score('teacher', t) for t in ('PIQA', 'ARC-Easy')})]
+    groups = [teachers[0]] + [m for m in models[:3]] + [teachers[1]] + [m for m in models[3:]]
+    fig, axes = plt.subplots(2, 1, figsize=(TEXT_WIDTH, 5.2))
+    w = 0.38
+    for ax, k, title in ((axes[0], 2, 'PIQA'), (axes[1], 3, 'ARC-Easy')):
+        for g, grp in enumerate(groups):
+            if isinstance(grp[2], dict):
+                v = grp[2][title]
+                ax.bar(g, v, width=2 * w, color=grp[1], yerr=binomial_se(v, N_QUESTIONS[title]), error_kw=ERR_STYLE)
+                ax.text(g, v + 2.2, f'{v:.1f}', ha='center', va='bottom', fontsize=6.5, color=INK2)
+                continue
+            name, color, *vals = grp
+            s1, s2 = vals[k - 2]
+            for x, v, c in ((g - w / 2, s1, _mix(color, '#FFFFFF', 0.5)), (g + w / 2, s2, color)):
+                ax.bar(x, v, width=w, color=c, yerr=binomial_se(v, N_QUESTIONS[title]), error_kw=ERR_STYLE)
+                ax.text(x, v + 2.2, f'{v:.1f}', ha='center', va='bottom', fontsize=6.3, color=INK2)
+        ax.set_xticks(range(len(groups)), [grp[0].replace('Reproduction, PyTorch', 'PyTorch\n(reproduction)').replace('Reproduction, Triton', 'Triton\n(reproduction)')
+                                            .replace(' (paper recipe)', '\n(paper recipe)')
+                                            .replace('First Lizard model', 'First Lizard\nmodel') for grp in groups],
+                      fontsize=6.8)
+        ax.set_ylim(0, 88)
+        ax.set_ylabel('Accuracy (%)')
         ax.set_title(title)
         ax.grid(axis='x', visible=False)
-    axes[0].set_ylabel('Accuracy (%)')
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncol=3, loc='lower center', bbox_to_anchor=(0.5, -0.06), columnspacing=1.2,
-               handletextpad=0.4)
-    fig.subplots_adjust(bottom=0.25, wspace=0.25)
+    handles = [Patch(color=_mix(INK2, '#FFFFFF', 0.5), label='after stage 1'),
+               Patch(color=INK2, label='after stage 2'), Patch(color=TEACHER, label='teacher')]
+    fig.legend(handles=handles[:2], ncol=2, loc='lower center', bbox_to_anchor=(0.5, -0.03))
+    fig.subplots_adjust(hspace=0.55, bottom=0.12)
     save(fig, 'stage1_to_stage2')
 
 
@@ -342,31 +341,6 @@ def mmlu_groups():
     ax.grid(axis='x', visible=False)
     ax.legend(loc='upper left', ncol=3, fontsize=7.2, columnspacing=1.0, handletextpad=0.4)
     save(fig, 'mmlu_groups')
-
-
-# 8. MMLU for each subject: each model against the teacher in its own harness (data/mmlu_per_subject.csv and
-#    data/reference)
-def mmlu_subjects():
-    subjects = mmlu_per_subject().values()
-    panels = [('first_lizard', 'teacher'), ('window_rope_stage2', 'teacher'), ('pytorch', 'teacher_v04'),
-              ('triton', 'teacher_v04')]
-    colors = {col: (name, color) for col, name, color in MMLU_MODELS}
-    fig, axes = plt.subplots(1, 4, figsize=(TEXT_WIDTH, 1.75), sharey=True)
-    for ax, (col, teacher) in zip(axes, panels):
-        t = np.array([s[teacher] for s in subjects])
-        m = np.array([s[col] for s in subjects])
-        ax.plot([5, 60], [5, 60], color=AXIS, lw=0.9)
-        ax.axhline(25, color=INK2, lw=0.6)
-        ax.axvline(25, color=INK2, lw=0.6)
-        ax.scatter(t, m, s=7, color=colors[col][1], edgecolor=SURFACE, linewidth=0.4, zorder=3)
-        ax.set_xlim(5, 56), ax.set_ylim(5, 56)
-        ax.set_xticks([20, 40]), ax.set_yticks([20, 40])
-        ax.set_aspect('equal')
-        ax.set_title(colors[col][0], fontsize=7.5, pad=3)
-        ax.set_xlabel(colors[teacher][0], fontsize=7)
-    axes[0].set_ylabel('Model accuracy (%)', fontsize=7.5)
-    fig.subplots_adjust(wspace=0.12)
-    save(fig, 'mmlu_subjects')
 
 
 # 10. Timeline of the project (PR history of lolcats and jku-thesis, docs/18-gap-timeline.md)
@@ -662,47 +636,12 @@ def training_curves():
     save(fig, 'training_curves')
 
 
-# 18. Attention weights against the teacher for each layer: the mean TV distance and the share of the window branch
-#     over the 32 heads, queries from position 128, on the sample of figure 15 (data/attention_layers.json,
-#     docs/lizard-reproduction-xai.md)
-def attention_layers():
-    import json
-    d = json.load(open(SRC / 'data' / 'attention_layers.json'))['checkpoints']
-    models = [('first', 'First Lizard model', FIRST, 'o', 1.3), ('rope', 'window_rope', ROPE, 'D', 1.3),
-              ('pytorch', 'Reproduction, PyTorch', PYTORCH, 's', 2.6), ('triton', 'Reproduction, Triton', TRITON, '^', 1.0)]
-    layers = np.arange(16)
-    fig, axes = plt.subplots(2, 2, figsize=(TEXT_WIDTH, 3.9), sharex=True, sharey='row')
-    for c, stage in enumerate((1, 2)):
-        for r, (key, ylabel) in enumerate((('tv_distance', 'TV distance'), ('window_share', 'Window share'))):
-            ax = axes[r][c]
-            for m, name, color, marker, lw in models:
-                ax.plot(layers, d[f'{m}_stage{stage}'][key], color=color, lw=lw, marker=marker, ms=2.8, mec=SURFACE,
-                        mew=0.5, label=name)
-            if key == 'window_share':
-                ax.axhline(0.5, color=INK2, lw=0.8, ls=(0, (3, 2)))
-                ax.text(15, 0.515, r'limit for $\alpha = 1$', fontsize=6.3, color=INK2, ha='right', va='bottom')
-            if c == 0:
-                ax.set_ylabel(ylabel)
-            if r == 0:
-                ax.set_title(f'After stage {stage}')
-        axes[1][c].set_xlabel('Layer')
-        axes[1][c].set_xticks([0, 3, 6, 9, 12, 15])
-    axes[0][0].set_ylim(0, 0.65)
-    axes[1][0].set_ylim(0, 0.6)
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncol=4, loc='lower center', bbox_to_anchor=(0.5, -0.02), fontsize=7,
-               columnspacing=1.0, handletextpad=0.4)
-    fig.subplots_adjust(bottom=0.16, hspace=0.18, wspace=0.08)
-    save(fig, 'attention_layers')
-
-
 if __name__ == '__main__':
     attention_patterns()
     scores_first_model()
     stage1_to_stage2()
     percent_of_teacher()
     mmlu_groups()
-    mmlu_subjects()
     timeline()
     xai_layer_mse()
     rope_layer_mse()
@@ -711,4 +650,3 @@ if __name__ == '__main__':
     attention_weights()
     kernel_latency()
     training_curves()
-    attention_layers()

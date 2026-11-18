@@ -168,11 +168,6 @@ Both pipelines of this work use 1000 times the mean squared error of each layer.
 \label{fig:stages}
 \end{figure}
 
-\subsection{The log-space algorithm}
-\label{sec:logspace}
-
-Section~4 of the paper gives a fast algorithm for the gated branch. In matrix form, the branch needs the cumulative gate products $c_t = \prod_{j \le t} \gamma_j$ and the quotients $c_i / c_t$. These products become too small for bf16, so the paper moves $\log c_t$ into the exponent of the feature maps, which turns the branch into a single matrix product. However, this step only holds for the exponential feature map. With the softmax feature map of Table~13, the term $\log c_t$ is the same for every element of the softmax and cancels, so the gate disappears. In addition, $1/c_t$ overflows after approximately 126 tokens at $\gamma = 0.5$, so only a form that works in chunks can use it. The dense PyTorch code of both pipelines therefore computes the parallel form of \cref{eq:gla} in float32 and materializes the full $L \times L$ matrix. The Triton kernel of the reproduction pipeline (\cref{sec:kernels}) keeps the paper's idea in such a form. It multiplies the features by the gate factors after the feature map and measures $\log c_t$ from the start of each chunk of 64 tokens, so that no factor is larger than 1.
-
 \section{Implementation}
 \label{sec:implementation}
 
@@ -395,19 +390,19 @@ Each stage 1 run in \cref{tab:recipe-runs} changes one part of the recipe toward
 \begin{table}[ht]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.3cm}Lrrrr@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.1cm}Lrrrr@{}}
 \toprule
-& \textbf{Run} & \textbf{Change from the row above} & \textbf{Loss} & \textbf{MMLU sub.} & \textbf{PIQA} & \textbf{ARC-E} \\
+\textbf{Run} & \textbf{Change from the row above} & \textbf{Loss} & \textbf{MMLU sub.} & \textbf{PIQA} & \textbf{ARC-E} \\
 \midrule
-A & Run~1 & Start: LoLCATs recipe, feature dimension 128, bf16 & 3.2549 & 22.5 & 57.6 & 39.0 \\
-B & Feature dim.\ 32 & Feature dimension 32 & 3.4219 & 23.2 & -- & -- \\
-C & Paper LR, bf16 & The paper's stage 1 learning rate ($10^{-3}$) and cosine schedule with warmup & 8.1641 & 25.3 & 55.8 & 34.1 \\
-D & Paper LR, float32 & Weights in float32 & 4.9478 & 24.6 & 57.7 & 35.7 \\
-E & Config~1 & AdamW $\beta_2 = 0.99$ and a minimum learning rate of $0.1\times$ the peak, as in the paper & 3.9764 & 26.7 & 57.3 & 36.5 \\
-F & Config~2 & Gradient clipping at 1.0, as in the paper & 3.5092 & 23.2 & 57.5 & 35.6 \\
+Run~1 & Start: LoLCATs recipe, feature dimension 128, bf16 & 3.2549 & 22.5 & 57.6 & 39.0 \\
+Run~2 & Feature dimension 32 & 3.4219 & 23.2 & -- & -- \\
+Run~3 & The paper's stage 1 learning rate ($10^{-3}$) and cosine schedule with warmup & 8.1641 & 25.3 & 55.8 & 34.1 \\
+Run~4 & Weights in float32 & 4.9478 & 24.6 & 57.7 & 35.7 \\
+Run~5 & AdamW $\beta_2 = 0.99$ and a minimum learning rate of $0.1\times$ the peak, as in the paper & 3.9764 & 26.7 & 57.3 & 36.5 \\
+Run~6 & Gradient clipping at 1.0, as in the paper & 3.5092 & 23.2 & 57.5 & 35.6 \\
 \bottomrule
 \end{tabularx}
-\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes and the original Lizard attention. Each run keeps all settings of the row above and changes one more part towards the paper's recipe (\cref{tab:recipes}), so run~F has the full stage 1 recipe of the paper except the feature dimension. Accuracy (\code{acc}, in \%) after stage 1 on PIQA (1,838 questions, SE approximately 1.2 points), ARC-Easy (2,376, SE approximately 1.0 point) and the MMLU subset (285).}
+\caption[Stage 1 runs with different recipes]{Stage 1 runs with different recipes and the original Lizard attention. Each run keeps all settings of the row above and changes one more part towards the paper's recipe (\cref{tab:recipes}), so Run~6 has the full stage 1 recipe of the paper except the feature dimension. The numbers count the runs of this table only. Run~5 is config~1 and Run~6 is config~2 in the text. Accuracy (\code{acc}, in \%) after stage 1 on PIQA (1,838 questions, SE approximately 1.2 points), ARC-Easy (2,376, SE approximately 1.0 point) and the MMLU subset (285).}
 \label{tab:recipe-runs}
 \end{table}
 
@@ -419,7 +414,7 @@ Stage 2 on config 1 uses the stage 2 settings of Table~13 (learning rate $5 \tim
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{stage1_to_stage2}
-\caption[Accuracy after stage 1 and after stage 2]{Accuracy (\code{acc}, in \%) on PIQA and ARC-Easy after stage 1 and after stage 2 for five models, with error bars of $\pm 1$ binomial SE. The first three models come from the LoLCATs pipeline (commit \code{b281b09}). The reproduction models with PyTorch and with Triton kernels come from the reproduction pipeline (version 0.4). The solid line is the teacher in commit \code{b281b09}, and the dashed line is the teacher in version 0.4. The first Lizard model and config 1 ended at almost the same values, while the \code{window_rope} model of \cref{ch:experiments} started higher and ended higher. The reproduction models started lowest on ARC-Easy and ended at the teacher's level.}
+\caption[Accuracy after stage 1 and after stage 2]{Accuracy (\code{acc}, in \%) on PIQA and ARC-Easy after stage 1 (light bars) and after stage 2 (dark bars) for five models, with error bars of $\pm 1$ binomial SE. The dark grey bars are the teacher in each harness. The first three models come from the LoLCATs pipeline and use the teacher of commit \code{b281b09}. The reproduction models with PyTorch and with Triton kernels come from the reproduction pipeline and use the teacher of version 0.4. The first Lizard model and config 1 ended at almost the same values, while the \code{window_rope} model of \cref{ch:experiments} started higher and ended higher. The reproduction models started lowest on ARC-Easy and ended at the teacher's level.}
 \label{fig:stage1to2}
 \end{figure}
 

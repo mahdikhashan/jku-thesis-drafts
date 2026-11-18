@@ -98,6 +98,18 @@ Issues: #4
 
 ## Entries
 
+### 2026-11-18: Remove four parts and show Figure 3.5 as a bar chart
+
+Issues: none
+
+- Changed: the abstract gives the speed of the kernels as 3.0 and 4.0 times faster.
+- Removed: section 3.2.2 "The log-space algorithm".
+- Changed: Table 3.8 names the runs Run 1 to Run 6. The caption says that Run 5 and Run 6 are config 1 and config 2.
+- Changed: Figure 3.5 is a bar chart with a bar for the teacher of each harness.
+- Removed: Figure 5.7 and its plot code. Section 5.6 describes the comparison without the figure.
+- Removed: section 5.7.2 "Paired tests with the teacher".
+- Removed: panel (b) of Figure 5.8 and its plot code.
+
 ### 2026-11-11: Remove the code repositories from the references and label Table 3.8
 
 Issues: none
