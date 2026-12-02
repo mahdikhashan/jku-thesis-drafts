@@ -414,9 +414,10 @@ def _layer_lines(ax, key, scale, lines):
 # 11. Layer-wise MSE of the Lizard stage 1 runs and the LoLCATs control (docs/experiments/xai-layer-wise-mse)
 def xai_layer_mse():
     others = ['fd32_lolcats', 'fd32_paper_bf16', 'fd32_paper_fp32', 'config1', 'v2_alphahead', 'v2_perhead_hybrid']
+    # Only the models without RoPE in the window and the control: the diagnosis chapter comes before RoPE in the
+    # window. rope_layer_mse shows window_rope and the reproduction models.
     lines = [('fd128_lolcats', 'First Lizard model (Run 1)', FIRST, '-', 'o'),
-             ('v2_window_rope', 'window_rope', ROPE, '-', 'D')] + REFERENCE_LINES + \
-            [('lolcats_attention_fd128', 'LoLCATs attention (control)', OTHER, '-', 'o')]
+             ('lolcats_attention_fd128', 'LoLCATs attention (control)', OTHER, '-', 'o')]
     layers = np.arange(16)
     fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 3.1))
     for ax, key, scale, title in ((axes[0], 'mse', 1000.0, '(a) 1000 × MSE (scale of the stage 1 loss)'),
@@ -433,7 +434,7 @@ def xai_layer_mse():
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, ncol=3, loc='lower center', bbox_to_anchor=(0.5, -0.03), fontsize=7,
                columnspacing=1.0, handletextpad=0.4)
-    fig.subplots_adjust(bottom=0.36, wspace=0.28)
+    fig.subplots_adjust(bottom=0.22, wspace=0.28)
     save(fig, 'xai_layer_mse')
 
 
@@ -520,20 +521,24 @@ def rope_position_heatmap():
 #     last 32 keys. LoLCATs pipeline: lizard-in-lolcats, scripts/attention_weights.py. Reference pipeline:
 #     lizard-reproduction, src/xai.py, on the same sample. data/attention_weights_head0.json has the crops of
 #     the teacher and the eight checkpoints, the mean Lizard row sum and the mean TV distance of each head.
-def attention_weights():
+#     attention_weights shows the teacher and the first Lizard model (diagnosis chapter). attention_weights_all
+#     adds window_rope and the reproduction models (results chapter).
+ALL_WEIGHT_MODELS = (('first', 'First Lizard model'), ('rope', 'window_rope'), ('pytorch', 'Reproduction, PyTorch'),
+                     ('triton', 'Reproduction, Triton'))
+
+
+def attention_weights(models=ALL_WEIGHT_MODELS[:1], name='attention_weights', height=None):
     import json
     d = json.load(open(SRC / 'data' / 'attention_weights_head0.json'))
-    rows = [('teacher', 'Teacher')] + [(f'{m}_stage{s}', f'{name}, stage {s}')
-                                       for m, name in (('first', 'First Lizard model'), ('rope', 'window_rope'),
-                                                       ('pytorch', 'Reproduction, PyTorch'),
-                                                       ('triton', 'Reproduction, Triton')) for s in (1, 2)]
+    rows = [('teacher', 'Teacher')] + [(f'{m}_stage{s}', f'{label}, stage {s}') for m, label in models
+                                       for s in (1, 2)]
     q = d['queries']
     crops = {k: [np.array(c) / (d['row_sum'][k][i] if k != 'teacher' else 1.0) for i, c in enumerate(v)]
              for k, v in d['crops'].items()}
-    fig, axes = plt.subplots(len(rows), len(d['layers']), figsize=(TEXT_WIDTH, 6.6))
+    fig, axes = plt.subplots(len(rows), len(d['layers']), figsize=(TEXT_WIDTH, height or 0.75 * len(rows) + 0.15))
     for c, layer in enumerate(d['layers']):
         vmax = max(crops[k][c].max() for k, _ in rows)
-        for r, (k, name) in enumerate(rows):
+        for r, (k, label) in enumerate(rows):
             ax = axes[r][c]
             ax.imshow(crops[k][c], cmap=SEQ, vmin=0, vmax=vmax, aspect='auto', interpolation='nearest')
             ax.axvline(q - 0.5, color=INK2, ls=(0, (2, 1.5)), lw=0.6)
@@ -547,11 +552,11 @@ def attention_weights():
             if r == 0:
                 ax.set_title(f'Layer {layer}', fontsize=7.5, pad=3)
             if c == 0:
-                ax.set_ylabel(name, fontsize=6.3, rotation=0, ha='right', va='center', labelpad=3)
+                ax.set_ylabel(label, fontsize=6.3, rotation=0, ha='right', va='center', labelpad=3)
         axes[-1][c].set_xticks([q / 2 - 0.5, 1.5 * q - 0.5], ['first 32', 'last 32'], fontsize=5.8)
         axes[-1][c].tick_params(length=0, pad=2)
     fig.subplots_adjust(hspace=0.12, wspace=0.06)
-    save(fig, 'attention_weights')
+    save(fig, name)
 
 
 # 16. Forward time of the gated branch on one A10 (docs/lizard-reproduction-kernels.md, Results). Lizard:
@@ -648,5 +653,6 @@ if __name__ == '__main__':
     rope_branch_fit()
     rope_position_heatmap()
     attention_weights()
+    attention_weights(ALL_WEIGHT_MODELS, 'attention_weights_all', height=6.6)
     kernel_latency()
     training_curves()
