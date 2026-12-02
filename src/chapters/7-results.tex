@@ -2,14 +2,14 @@
 \chapter{Results with RoPE in the window}
 \label{ch:experiments}
 
-This chapter tests the change that \cref{ch:method} proposed: RoPE inside the sliding window. I added it in both pipelines. In the LoLCATs pipeline, \code{window_rope} changes this one option and nothing else, so it isolates the diagnosis. In the reproduction pipeline, two runs combine the same attention with the paper's full recipe, once with the PyTorch code and once with the Triton kernels. The chapter first gives the results after stage 1 and after stage 2, then compares the final models with the paper and with other published work, and then looks inside them. It ends with the Triton kernels: their speed, the time they save, and whether they train the same model as the PyTorch code.
+This chapter tests the change proposed in \cref{ch:method}: RoPE inside the sliding window. I added it to both pipelines. In the LoLCATs pipeline, \code{window_rope} changes this one option and nothing else, so it isolates the diagnosis. In the reproduction pipeline, two runs pair the same attention with the paper's full recipe, one with the PyTorch code and one with the Triton kernels. The chapter reports the results after stage 1 and stage 2, compares the final models with the paper and other published work, and then looks inside them. A closing section covers the Triton kernels: their speed, the time they save, and whether they train the same model as the dense code.
 
 \section{Setup}
 \label{sec:rope-setup}
 
-\code{window_rope} keeps the full setup of Run~1 (\cref{sec:lolcats-setup}) and changes a single option, so that it tests the diagnosis and nothing else. It uses the model config \code{distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope} (feature dimension 128, window 128, four sinks), the stage 1 config with a learning rate of $10^{-2}$, the stage 2 config with LoRA on $q$, $k$, $v$ and $o$, bf16, seed 0 and the same initial values of the Lizard parameters. As in Run~2, stage 2 trains only the LoRA weights and keeps the Lizard parameters frozen. Stage 1 ran on an NVIDIA A100 and stage 2 on an H200. The only differences from the first Lizard model are therefore the model config and the GPU of stage 1.
+\code{window_rope} keeps the full setup of Run~1 (\cref{sec:lolcats-setup}) and changes one option, so it tests the diagnosis alone. It uses the model config \code{distill_llama3_2_1b_lizard_v2_w128_fd128_m4_windowrope} (feature dimension 128, window 128, four sinks), the stage 1 config with a learning rate of $10^{-2}$, and the stage 2 config with LoRA on $q$, $k$, $v$ and $o$, bf16, seed 0 and the same initial values of the Lizard parameters. As in Run~2, stage 2 trains the LoRA weights only and leaves the Lizard parameters frozen. Stage 1 ran on an NVIDIA A100 and stage 2 on an H200. The model config and the stage 1 GPU are therefore the only differences from the first Lizard model.
 
-The two runs in the reproduction pipeline (\cref{sec:ref-setup}) use the same attention with RoPE in the window, but follow the paper's recipe: LoRA on $q$, $k$ and $v$, Lizard parameters that are trained in both stages, and seed 42. One run used the PyTorch code, the other the Triton kernels. These runs differ from \code{window_rope} in several settings at once (\cref{tab:recipes}), so they cannot isolate a cause. Their purpose is different: to test whether the attention with RoPE in the window, trained as the paper describes, reaches the paper's scores.
+Both runs in the reproduction pipeline (\cref{sec:ref-setup}) use the same attention, with RoPE in the window, but follow the paper's recipe: LoRA on $q$, $k$ and $v$, Lizard parameters trained in both stages, seed 42. One run used the PyTorch code, the other the Triton kernels. They differ from \code{window_rope} in several settings at once (\cref{tab:recipes}), so they cannot isolate a cause. Their job is different: to test whether RoPE in the window, trained as the paper describes, reaches the paper's scores.
 
 \section{After stage 1}
 \label{sec:rope-stage1}
@@ -17,7 +17,7 @@ The two runs in the reproduction pipeline (\cref{sec:ref-setup}) use the same at
 \subsection{\texorpdfstring{\code{window_rope}}{window\_rope} in the LoLCATs pipeline}
 \label{sec:rope-stage1-lolcats}
 
-All six predictions of \cref{sec:predictions} held (\cref{tab:predictions}). The stage 1 loss fell to 1.2290, below even 2.43, so the trained gated branch adds something on top of the window with RoPE. At the same time, the loss stayed 2\% above 1.20.
+All six predictions of \cref{sec:predictions} held (\cref{tab:predictions}). The stage 1 loss fell to 1.2290, below even 2.43, so the trained gated branch adds something on top of the window with RoPE. Even so, the loss stayed 2\% above 1.20.
 
 \begin{table}[ht]
 \centering
@@ -38,7 +38,7 @@ All six predictions of \cref{sec:predictions} held (\cref{tab:predictions}). The
 \label{tab:predictions}
 \end{table}
 
-The loss improved much more than the accuracy (\cref{tab:rope-stage1}). It fell by 62\%, which closes 72\% of the gap between Run~1 and the LoLCATs control. PIQA and ARC-Easy also rose clearly, to the highest values of any Lizard checkpoint after stage 1, but they closed only 25\% and 18\% of their gaps to the control. The collapse to \enquote{A} on MMLU is mostly gone: the model now picks \enquote{A} for 40.0\% of the questions, down from 95.4\%.
+The loss improved far more than the accuracy (\cref{tab:rope-stage1}). It fell by 62\%, closing 72\% of the gap between Run~1 and the LoLCATs control. PIQA and ARC-Easy rose clearly too, to the highest values of any Lizard checkpoint after stage 1, but they closed only 25\% and 18\% of their gaps to the control. The collapse to \enquote{A} on MMLU is mostly gone: the model picks \enquote{A} for 40.0\% of the questions, down from 95.4\%.
 
 \begin{table}[ht]
 \centering
@@ -59,7 +59,7 @@ $\alpha$ of layer 0 & 0.042 & 0.660 & -- & -- \\
 \label{tab:rope-stage1}
 \end{table}
 
-The MSE fell in every layer, and most in layers 15 and 0 (\cref{fig:rope-layer}). Heads 14 and 23 of layer 15, which gave 21\% of the loss in Run~1, now give 4.4\%.
+The MSE fell in every layer, most in layers 15 and 0 (\cref{fig:rope-layer}). Heads 14 and 23 of layer 15 gave 21\% of the loss in Run~1 and now give 4.4\%.
 
 \begin{figure}[ht]
 \centering
@@ -68,7 +68,9 @@ The MSE fell in every layer, and most in layers 15 and 0 (\cref{fig:rope-layer})
 \label{fig:rope-layer}
 \end{figure}
 
-The branch decomposition explains why the accuracy rose so much less than the loss: the problem is the mix of the two branches (\cref{fig:rope-branch}). At positions 0--127, the window with RoPE alone now has an error of only 0.048, against 0.403 in Run~1. The trained output, though, has an error of 0.321 there, while the best mix of the same two branches reaches 0.025. Most of the error at short positions thus comes from how the branches are combined, not from the branches themselves. The best weight of the gated branch is 0.08 at positions 0--127, 0.65 at 128--511 and 0.79 at 512--2047, but with \code{gla_norm: row} the gated branch keeps weight 1 at every position. Because 94\% of the positions in the stage 1 loss lie above 127, training tunes the mix for long contexts, and the short prompts of PIQA and ARC-Easy get a mix that does not suit them. The short positions now carry the largest error, most of all in layers 2 and 3 (\cref{fig:position-heatmap}).
+The branch decomposition explains why accuracy rose so much less than the loss: the mix of the two branches is the problem (\cref{fig:rope-branch}). At positions 0--127, the window with RoPE alone has an error of only 0.048, against 0.403 in Run~1. The trained output has 0.321 there, although the best mix of the same two branches reaches 0.025. Most of the error at short positions therefore comes from how the branches are combined, not from the branches themselves.
+
+The best weight for the gated branch varies with position: 0.08 at positions 0--127, 0.65 at 128--511 and 0.79 at 512--2047. With \code{gla_norm: row}, though, the gated branch keeps weight 1 at every position. Training sees mostly long contexts: 94\% of the positions in the stage 1 loss lie above 127, so it tunes the mix for them. The short prompts of PIQA and ARC-Easy get a mix that does not suit them. The short positions now carry the largest error, most of all in layers 2 and 3 (\cref{fig:position-heatmap}).
 
 \begin{figure}[ht]
 \centering
@@ -87,9 +89,9 @@ The branch decomposition explains why the accuracy rose so much less than the lo
 \subsection{The reproduction models}
 \label{sec:ref-stage1}
 
-After stage 1 alone, both reproduction models were weak (\cref{tab:ref-stage1}). Their means over the five short tasks were 41.0 and 41.3, and ARC-Challenge, WinoGrande and MMLU stayed at chance. On MMLU they favored \enquote{B} (52.1\% and 49.2\% of the questions), much as the first Lizard model favored \enquote{A}. Stage 2 then added 19 points to the mean and lifted ARC-Easy in the PyTorch model from 31.7 to 64.1.
+After stage 1 alone, both reproduction models were weak (\cref{tab:ref-stage1}). Their means over the five short tasks were 41.0 and 41.3, and ARC-Challenge, WinoGrande and MMLU stayed at chance. On MMLU they favored \enquote{B}, for 52.1\% and 49.2\% of the questions, much as the first Lizard model favored \enquote{A}. Stage 2 then added 19 points to the mean and lifted ARC-Easy in the PyTorch model from 31.7 to 64.1.
 
-The order of the models reversed between the stages. After stage 1, the reproduction models were below Run~1 on ARC-Easy (39.0) and far below \code{window_rope} (43.3); after stage 2, they were above both (\cref{fig:stage1to2}). The two harnesses give the teacher almost the same score here (65.3 and 65.4), so the harness does not explain the reversal. Across pipelines, the score after stage 1 does not predict the score after stage 2 in this work.
+The order reversed between the stages. After stage 1, the reproduction models sat below Run~1 on ARC-Easy (39.0) and far below \code{window_rope} (43.3); after stage 2, they were above both (\cref{fig:stage1to2}). The two harnesses give the teacher almost the same score here, 65.3 and 65.4, so the harness does not explain the reversal. Across pipelines, the stage 1 score did not predict the stage 2 score.
 
 \begin{table}[ht]
 \centering
@@ -112,12 +114,12 @@ Teacher, version 0.4 & 74.6 & 65.4 & 36.3 & 63.7 & 59.8 & 60.0 & 31.9 \\
 \label{tab:ref-stage1}
 \end{table}
 
-The stage 1 checkpoints of the reproduction models show the same mix problem as \code{window_rope} (\cref{fig:rope-layer,fig:rope-branch,fig:position-heatmap}). At positions 0--127, the window with RoPE alone has an error of only 0.037 and the best mix of the two branches 0.020, yet the trained output has 0.387. The best weight of the gated branch is 0.04 at positions 0--127, 0.52 at 128--511 and 0.58 at 512--2047, while the model applies weight 1 everywhere. Since $\alpha$ stayed at 1, the weight of the window branch is fixed too. In every cell of these figures, the two backends give almost the same values; \cref{sec:kernel-results} returns to this.
+The stage 1 checkpoints of the reproduction models show the same mix problem as \code{window_rope} (\cref{fig:rope-layer,fig:rope-branch,fig:position-heatmap}). At positions 0--127, the window with RoPE alone has an error of only 0.037, and the best mix of the two branches 0.020. The trained output has 0.387. The best weight for the gated branch is again far below 1: 0.04 at positions 0--127, 0.52 at 128--511 and 0.58 at 512--2047. The model applies weight 1 everywhere. Since $\alpha$ stayed at 1, the window branch's weight is fixed too. In every cell of these figures, the two backends give almost the same values; \cref{sec:kernel-results} returns to this.
 
 \section{After stage 2}
 \label{sec:rope-stage2}
 
-Stage 2 reshuffled the ranking that stage 1 produced. \Cref{fig:stage1to2} follows PIQA and ARC-Easy through both stages for five models: the first Lizard model, config~1 with the paper's stage 2 (\cref{sec:stage2-paper}), \code{window_rope} and the two reproduction models. \code{window_rope} kept its lead over the models without RoPE, while the reproduction models moved from last place on ARC-Easy to the teacher's level.
+Stage 2 reshuffled the ranking that stage 1 had produced. \Cref{fig:stage1to2} follows PIQA and ARC-Easy through both stages for five models: the first Lizard model, config~1 with the paper's stage 2 (\cref{sec:stage2-paper}), \code{window_rope} and the two reproduction models. \code{window_rope} kept its lead over the models without RoPE, while the reproduction models moved from last place on ARC-Easy to the teacher's level.
 
 \begin{figure}[ht]
 \centering
@@ -129,7 +131,7 @@ Stage 2 reshuffled the ranking that stage 1 produced. \Cref{fig:stage1to2} follo
 \subsection{\texorpdfstring{\code{window_rope}}{window\_rope} in the LoLCATs pipeline}
 \label{sec:rope-lolcats-stage2}
 
-After stage 2, \code{window_rope} is the best model of the LoLCATs pipeline (\cref{tab:rope-stage2}). As in Run~2, stage 2 trained only the LoRA weights. The validation loss fell from 1.3432 to 1.2352, against 2.252 for Run~2. The model reaches 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy (\cref{fig:percent}), 1.4 and 1.5 points below it. Its lead from stage 1 widened in stage 2, from +3.9 to +5.1 points on PIQA and from +4.3 to +9.0 points on ARC-Easy. MMLU recovered less: on all questions the model scored 27.2, 3.9 points above the first Lizard model but still 4.5 points below the teacher.
+After stage 2, \code{window_rope} is the best model of the LoLCATs pipeline (\cref{tab:rope-stage2}). Stage 2 trained the LoRA weights only, as in Run~2. The validation loss fell from 1.3432 to 1.2352, against 2.252 for Run~2. The model reaches 98.2\% of the teacher on PIQA and 97.7\% on ARC-Easy (\cref{fig:percent}), which is 1.4 and 1.5 points below it. Its stage 1 lead widened, from +3.9 to +5.1 points on PIQA and from +4.3 to +9.0 points on ARC-Easy. MMLU recovered less. On all questions the model scored 27.2, 3.9 points above the first Lizard model but still 4.5 points below the teacher.
 
 \begin{table}[ht]
 \centering
@@ -162,9 +164,11 @@ Stage 2 validation loss & 2.252 & 1.235 & -- & -- & -- & -- \\
 \subsection{The reproduction models}
 \label{sec:ref-results}
 
-The reproduction models, which combine RoPE in the window with the paper's recipe, are the best models of this work, and the PyTorch and Triton versions agree within about one SE. On PIQA, the PyTorch model matches the teacher in its harness exactly (74.6), and the Triton model is 0.3 points above it. On ARC-Easy they are 1.3 and 0.1 points below the teacher, so on both tasks they stay within one SE of it. MMLU is the exception. On all questions they scored 29.7 and 29.8 against 31.9 for the teacher, which is 93.1\% and 93.4\%; with roughly 14,000 questions, gaps of 2.2 and 2.1 points are clear ($z \approx -4$ and $-3.7$ with unpaired SEs). Against \code{window_rope}, the PyTorch model is 1.5 points higher on PIQA, 0.3 on ARC-Easy and 2.5 on MMLU. The two use different harness versions, but their teachers agree within 0.3 points on these tasks. On the MMLU subset, stage 2 raised the score from 24.2 to 31.9 in the PyTorch model and from 24.6 to 33.3 in the Triton model.
+The reproduction models, which pair RoPE in the window with the paper's recipe, are the best models of this work, and the PyTorch and Triton versions agree within about one SE. On PIQA, the PyTorch model matches the teacher in its harness exactly (74.6); the Triton model is 0.3 points above it. On ARC-Easy they are 1.3 and 0.1 points below the teacher. Both stay within one SE of it.
 
-The trained Lizard parameters show the same bf16 effect as in \cref{sec:precision}. Although both stages train the window weight $\alpha$, it is exactly 1.0 in all 16 layers of both final models; the reproduction models thus work with a fixed $\alpha = 1$, not a learned one. The sink logits start at 0, where bf16 resolves much smaller steps, and they did move, to layer means between 0.25 and 0.39. Whatever explains the scores of the reproduction models, a trained $\alpha$ is not part of it. \Cref{sec:sum-recipe} discusses which parts of the recipe could account for their gain over \code{window_rope}.
+MMLU is the exception. On all questions they scored 29.7 and 29.8, against 31.9 for the teacher, which is 93.1\% and 93.4\%. With roughly 14,000 questions, gaps of 2.2 and 2.1 points are clear ($z \approx -4$ and $-3.7$ with unpaired SEs). Against \code{window_rope}, the PyTorch model is 1.5 points higher on PIQA, 0.3 on ARC-Easy and 2.5 on MMLU. The two use different harness versions, but their teachers agree within 0.3 points on these tasks. On the MMLU subset, stage 2 raised the score from 24.2 to 31.9 in the PyTorch model and from 24.6 to 33.3 in the Triton model.
+
+The trained Lizard parameters show the same bf16 effect as in \cref{sec:precision}. Both stages train the window weight $\alpha$, yet it is exactly 1.0 in all 16 layers of both final models; the reproduction models work with a fixed $\alpha = 1$, not a learned one. The sink logits start at 0, where bf16 resolves much smaller steps, and they did move, to layer means between 0.25 and 0.39. A trained $\alpha$ is therefore not part of the explanation for their scores. \Cref{sec:sum-recipe} discusses which parts of the recipe could account for their gain over \code{window_rope}.
 
 \section{Comparison with published results}
 \label{sec:comparison}
@@ -172,11 +176,11 @@ The trained Lizard parameters show the same bf16 effect as in \cref{sec:precisio
 \subsection{Table 9 of the paper}
 \label{sec:table9}
 
-\Cref{tab:table9} puts the final models next to Table~9 of the paper on all six benchmarks. The paper used a different harness, so the real gap of each model is the gap to the teacher in its own harness.
+\Cref{tab:table9} puts the final models next to Table~9 of the paper on all six benchmarks. The paper used a different harness, so the real gap of each model is the one to the teacher in its own harness.
 
-The reproduction models reached the paper's values. Their means over the five short tasks are 60.1 and 60.4, against 60.1 for Lizard in the paper and 60.0 for the teacher in their harness, and on MMLU they scored 29.7 and 29.8, against the paper's 29.8. No task differs from the paper by more than 1.5 points for the PyTorch model (ARC-Easy) or 1.0 point for the Triton model (ARC-Challenge), which is within about one SE. On all five short tasks, both stay within 1.3 points of their teacher, while MMLU remains 2.1--2.2 points below. HellaSwag even slightly exceeds the teacher, with 64.0 and 64.2 against 63.7.
+The reproduction models reached the paper's values. Their means over the five short tasks are 60.1 and 60.4, against 60.1 for Lizard in the paper and 60.0 for their teacher. On MMLU they scored 29.7 and 29.8, against the paper's 29.8. No task differs from the paper by more than 1.5 points for the PyTorch model (ARC-Easy) or 1.0 point for the Triton model (ARC-Challenge), which is within about one SE. Both stay within 1.3 points of their teacher on all five short tasks, while MMLU remains 2.1--2.2 points below. On HellaSwag they even exceed the teacher slightly, 64.0 and 64.2 against 63.7.
 
-\code{window_rope} matches the paper on two of the remaining tasks but not on HellaSwag. On ARC-Challenge it scored 36.1 with \code{acc_norm} (33.2 with \code{acc}), within 0.4 points of the paper's teacher and Lizard, and on WinoGrande 59.6 $\pm$ 1.4, 0.1 points below Lizard in the paper. On HellaSwag it scored 60.7 $\pm$ 0.5 with \code{acc_norm}, 3.0 points below the teacher in its harness, which pulls its mean over the five short tasks down to 58.7, against 60.0. The two largest differences between the pipelines are HellaSwag (+3.3 points for the PyTorch model) and MMLU (+2.5 points), exactly the two tasks that \code{window_rope} did not recover.
+\code{window_rope} matches the paper on two of the remaining tasks but not on HellaSwag. On ARC-Challenge it scored 36.1 with \code{acc_norm} (33.2 with \code{acc}), within 0.4 points of the paper's teacher and Lizard. On WinoGrande it scored 59.6 $\pm$ 1.4, 0.1 points below Lizard in the paper. HellaSwag gave 60.7 $\pm$ 0.5 with \code{acc_norm}, 3.0 points below the teacher in its harness; that task alone pulls its mean over the five short tasks down to 58.7, against 60.0. The two pipelines differ most on HellaSwag (+3.3 points for the PyTorch model) and MMLU (+2.5 points), exactly the two tasks that \code{window_rope} did not recover.
 
 \begin{table}[ht]
 \centering
@@ -205,9 +209,9 @@ Lizard, paper & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 60.1 & 29.8 \\
 \subsection{MMLU on all questions}
 \label{sec:mmlu-full}
 
-With an SE of 2.6 points, the MMLU subset is too coarse to separate the final models, so I also ran all of them on all 14,042 questions. \code{window_rope} scored 27.2, about 5.9 SE above chance, whereas the first Lizard model was 4.8 SE below chance. On the same questions, the teacher scores 4.2 points more (paired SE 0.44, $z \approx 9.5$). Of the teacher's margin above chance, the student therefore keeps only 33\%, $(27.2 - 25)/(31.7 - 25)$. The reproduction models keep much more, 68\% and 70\%, with 29.7 and 29.8 against 31.9 for their teacher.
+With an SE of 2.6 points, the MMLU subset is too coarse to separate the final models, so I also ran all of them on all 14,042 questions. \code{window_rope} scored 27.2, about 5.9 SE above chance; the first Lizard model was 4.8 SE below it. On the same questions the teacher scores 4.2 points more (paired SE 0.44, $z \approx 9.5$). The student therefore keeps only 33\% of the teacher's margin above chance, $(27.2 - 25)/(31.7 - 25)$. The reproduction models keep much more, 68\% and 70\%, with 29.7 and 29.8 against 31.9 for their teacher.
 
-\code{window_rope} loses most where the teacher knows most (\cref{fig:mmlu-both}). In STEM and the humanities, where the teacher is close to chance, its gap is 2.8 and 2.7 points; in the social sciences and the group \enquote{other}, where the teacher knows more, the gap grows to 4.7 and 7.2 points. The reproduction models show no clear version of this pattern, with gaps of 0.9--2.2 points in every group. They also track the teacher most closely subject by subject: over the 57 subjects, their mean absolute difference to the teacher is 3.8--3.9 points, against 5.7 for \code{window_rope} and 8.9 for the first Lizard model.
+\code{window_rope} loses most where the teacher knows most (\cref{fig:mmlu-both}). In STEM and the humanities, where the teacher is close to chance, its gap is 2.8 and 2.7 points; in the social sciences and the group \enquote{other}, where the teacher knows more, the gap grows to 4.7 and 7.2 points. The reproduction models show no clear version of this pattern, with gaps of 0.9--2.2 points in every group. Subject by subject they also track the teacher most closely: over the 57 subjects, their mean absolute difference to the teacher is 3.8--3.9 points, against 5.7 for \code{window_rope} and 8.9 for the first Lizard model.
 
 \begin{figure}[ht]
 \centering
@@ -221,16 +225,18 @@ With an SE of 2.6 points, the MMLU subset is too coarse to separate the final mo
 
 \Cref{tab:rw-1b} lists published values for other linearized Llama-3.2-1B models. Each paper uses its own harness, but the teacher scores of these papers and of my two harnesses agree within 0.9 points, which allows a rough comparison.
 
-On PIQA and ARC-Easy, the first Lizard model (68.0 and 54.8) falls below every linearized model in the table. \code{window_rope} (73.1 and 63.8) comes close: on PIQA it is 1.0 to 1.9 points below them, and on ARC-Easy it beats both values for LoLCATs (63.0 and 63.7) but not Liger and Lizard (65.4 and 65.6). The reproduction models (74.6 and 64.1, 74.9 and 65.3) lie within the published range on both tasks. My LoLCATs control scored 73.5 and 62.8 after stage 1 alone, within 1.1 points of the published values for LoLCATs after both stages.
+On PIQA and ARC-Easy, the first Lizard model (68.0 and 54.8) falls below every linearized model in the table. \code{window_rope} (73.1 and 63.8) comes close. On PIQA it is 1.0 to 1.9 points below them; on ARC-Easy it beats both values for LoLCATs (63.0 and 63.7) but not Liger and Lizard (65.4 and 65.6). The reproduction models (74.6 and 64.1, 74.9 and 65.3) lie within the published range on both tasks. My LoLCATs control scored 73.5 and 62.8 after stage 1 alone, within 1.1 points of the published values for LoLCATs after both stages.
 
-MMLU spreads much wider, with published values from 22.4 to 29.8. The first Lizard model (23.3) sits near the Liger paper's values for LoLCATs and Liger (23.1 and 22.4), which are also below chance. \code{window_rope} (27.2) is 0.1 points below the Lizard paper's value for LoLCATs (27.3). The reproduction models (29.7 and 29.8) reach the top of the range, where Lizard in its own paper and STILL sit with 29.8.
+MMLU spreads much wider, from 22.4 to 29.8 in the published values. The first Lizard model (23.3) sits near the Liger paper's values for LoLCATs and Liger (23.1 and 22.4), which are also below chance. \code{window_rope} (27.2) is 0.1 points below the Lizard paper's value for LoLCATs (27.3). The reproduction models (29.7 and 29.8) reach the top of the range, where Lizard in its own paper and STILL sit with 29.8.
 
-I draw two conclusions from this comparison. First, my pipelines reproduce the published values on the short tasks, so the harness and the data are unlikely to be behind the gap of the first reproduction. Second, the Lizard paper's MMLU value is at the top of the published range but within reach, since the reproduction models match it. The two papers also report values for LoLCATs that differ by 4.2 points. Both report the same teacher values, so the difference probably comes from how each paper trained the baseline. MMLU values of linearized 1B models evidently depend strongly on training details and are hard to compare across papers.
+Two conclusions follow. First, my pipelines reproduce the published values on the short tasks, so the harness and the data are unlikely to lie behind the gap of the first reproduction. Second, the Lizard paper's MMLU value sits at the top of the published range but within reach, since the reproduction models match it. The two papers also report LoLCATs values that differ by 4.2 points. Both report the same teacher values, so the difference probably comes from how each paper trained the baseline. MMLU values of linearized 1B models evidently depend strongly on training details and are hard to compare across papers.
 
 \section{Inside the final models}
 \label{sec:inside}
 
-RoPE in the window brings the attention weights closer to the teacher's in both pipelines. The analysis methods of \cref{sec:analysis} apply to the reproduction models as well, because their pipeline writes its results in the same formats, and the attention weights of all eight checkpoints come from the same 1,024-token sample. I compared the four models layer by layer, averaging over the 32 heads and over the queries from position 128 (\cref{fig:weights-all}). The mean TV distance over the layers falls from 0.32--0.33 for the first Lizard model to 0.22--0.24 for \code{window_rope} and 0.23--0.28 for the reproduction models. For \code{window_rope}, the largest change is in layer 0, from 0.59--0.60 to 0.27. In the reproduction models, layer 0 remains the weakest layer, with a TV distance of 0.50--0.52. Their window share in this layer is 0.499, right at the ceiling $\alpha/(1+\alpha) = 0.5$ that their fixed $\alpha = 1$ allows, whereas \code{window_rope} trained the $\alpha$ of layer 0 up to 0.660. All Lizard models put more weight outside the window than the teacher does, 76--80\% against 58\% on this sample. Stage 2 lowered the reproduction models' mean TV distance from 0.275 to 0.230 and their mean window share from 0.42 to 0.38, so their weights moved closer to the teacher's even though their MSE grew.
+RoPE in the window brings the attention weights closer to the teacher's in both pipelines. The analysis methods of \cref{sec:analysis} apply to the reproduction models too, because their pipeline writes its results in the same formats, and the attention weights of all eight checkpoints come from the same 1,024-token sample. I compared the four models layer by layer, averaging over the 32 heads and over the queries from position 128 (\cref{fig:weights-all}). The mean TV distance over the layers falls from 0.32--0.33 for the first Lizard model to 0.22--0.24 for \code{window_rope} and 0.23--0.28 for the reproduction models.
+
+Layer 0 stands out. For \code{window_rope} it has the largest change of any layer, from 0.59--0.60 to 0.27. In the reproduction models it remains the weakest layer, with a TV distance of 0.50--0.52. Their window share there is 0.499, right at the ceiling $\alpha/(1+\alpha) = 0.5$ that their fixed $\alpha = 1$ allows, whereas \code{window_rope} trained the $\alpha$ of layer 0 up to 0.660. All Lizard models put more weight outside the window than the teacher does, 76--80\% against 58\% on this sample. Stage 2 lowered the reproduction models' mean TV distance from 0.275 to 0.230 and their mean window share from 0.42 to 0.38, so their weights moved closer to the teacher's even though their MSE grew.
 
 \begin{figure}[ht]
 \centering
@@ -239,9 +245,9 @@ RoPE in the window brings the attention weights closer to the teacher's in both 
 \label{fig:weights-all}
 \end{figure}
 
-The layer-wise MSE before $W_O$ (\cref{sec:xai-layer}) tells a similar story for the reproduction models, with one caveat: they are trained on the MSE after $W_O$, so this is not their training loss. In this measure they reach 4.51 after stage 1, between Run~1 (3.25) and the paper's recipe in float32 (4.95) (\cref{fig:rope-layer}). Their largest relative error is in layer 2, as in the Lizard runs without RoPE. After stage 2, the error grows to 6.31--6.33, because LoRA adapts the queries, keys and values to the next-token loss rather than to copying the teacher layer.
+The layer-wise MSE before $W_O$ (\cref{sec:xai-layer}) tells a similar story for the reproduction models, with one caveat: they are trained on the MSE after $W_O$, so this is not their training loss. In this measure they reach 4.51 after stage 1, between Run~1 (3.25) and the paper's recipe in float32 (4.95) (\cref{fig:rope-layer}). Layer 2 holds their largest relative error, as in the Lizard runs without RoPE. After stage 2 the error grows to 6.31--6.33, because LoRA adapts the queries, keys and values to the next-token loss rather than to a copy of the teacher layer.
 
-In the measure they were trained on, the MSE of the layer outputs after $W_O$, the reproduction models' error grows with the position (\cref{tab:ref-position}). After stage 1, they miss 23.5\% of the power of the teacher's output inside the window, at positions 0--127, but 61\% at positions 1024--2047. The window with RoPE thus supplies most of the short-range output, and the gated branch is left with the part that comes from outside the window. Stage 2 raised the error at all positions, most at the long ones, again because LoRA trains for the next token and not for a copy of the teacher layer.
+In the measure they were trained on, the MSE of the layer outputs after $W_O$, the reproduction models' error grows with position (\cref{tab:ref-position}). After stage 1 they miss 23.5\% of the power of the teacher's output inside the window, at positions 0--127, but 61\% at positions 1024--2047. The window with RoPE thus supplies most of the short-range output, and the gated branch is left with the part that comes from outside the window. Stage 2 raised the error at all positions, most at the long ones, again because LoRA trains for the next token and not for a copy of the teacher layer.
 
 \begin{table}[ht]
 \centering
@@ -266,7 +272,7 @@ Triton model, stage 2 & 0.290 & 0.408 & 0.630 & 0.893 & 0.688 \\
 \subsection{Speed of the gated kernel}
 \label{sec:kernel-speed}
 
-Table~3 of the Lizard paper reports that its kernel for the gated branch is 32--36\% faster than the GLA kernel of flash-linear-attention~\cite{fla} on an NVIDIA A100. I repeated this comparison on the A10, with the gated kernel of \cref{sec:kernels} and two kernels from flash-linear-attention. I used the four shapes of Table~3, with 32 heads, head dimension 128 and random bf16 inputs, and measured the median time of the forward pass. The two other kernels differ in their gate. \code{chunk_gla} belongs to GLA~\cite{gla}, the paper's baseline, and has one gate per key dimension, so its gate tensor is as large as the keys. \code{chunk_simple_gla} has one gate per head, the same gate shape as Lizard. All three kernels compute the same numerator; Lizard also computes the row sum and so does slightly more work.
+Table~3 of the Lizard paper reports that its kernel for the gated branch is 32--36\% faster on an NVIDIA A100 than the GLA kernel of flash-linear-attention~\cite{fla}. I repeated the comparison on the A10 with the gated kernel of \cref{sec:kernels} and two kernels from flash-linear-attention. I used the four shapes of Table~3, with 32 heads, head dimension 128 and random bf16 inputs, and measured the median forward time. The two other kernels differ in their gate. \code{chunk_gla} belongs to GLA~\cite{gla}, the paper's baseline, and has one gate per key dimension, so its gate tensor is as large as the keys. \code{chunk_simple_gla} has one gate per head, the same gate shape as Lizard. All three kernels compute the same numerator; Lizard also computes the row sum, so it does slightly more work.
 
 \begin{figure}[ht]
 \centering
@@ -275,14 +281,14 @@ Table~3 of the Lizard paper reports that its kernel for the gated branch is 32--
 \label{fig:kernel-latency}
 \end{figure}
 
-The Lizard kernel was the fastest at all four shapes (\cref{fig:kernel-latency}). It ran 3.03--3.10 times faster than \code{chunk_gla} and 1.40--1.47 times faster than \code{chunk_simple_gla}, and at a batch of 32 sequences of 8,192 tokens \code{chunk_gla} ran out of memory. Simple GLA is the fair comparison, because it has the same gate shape and computes the same numerator, so its gap of 1.40--1.47 comes from the implementation alone. The larger gain over GLA has two sources: the gate shape (\code{chunk_simple_gla} is already 2.1--2.2 times faster than \code{chunk_gla}) and the implementation.
+The Lizard kernel was fastest at all four shapes (\cref{fig:kernel-latency}). It ran 3.03--3.10 times faster than \code{chunk_gla} and 1.40--1.47 times faster than \code{chunk_simple_gla}. At a batch of 32 sequences of 8,192 tokens, \code{chunk_gla} ran out of memory. Simple GLA is the fair comparison: it has the same gate shape and computes the same numerator, so its 1.40--1.47 gap comes from the implementation alone. The larger gain over GLA has two sources, the gate shape (\code{chunk_simple_gla} is already 2.1--2.2 times faster than \code{chunk_gla}) and the implementation.
 
-On the A10, the gain over GLA is far larger than the 1.32--1.36 that the paper reports on the A100. Memory traffic is a likely reason. \code{chunk_gla} reads a float32 gate tensor as large as the queries and keys together, and the A10 has about 3.4 times less memory bandwidth than the A100. But my version of flash-linear-attention also differs from the paper's, and I did not run a profiler, so this remains a hypothesis; these are A10 results, not measurements on the A100 the paper used. At the largest shape, the gate tensor of \code{chunk_gla} alone needs about 4~GiB in float32, against about 12~GiB for the whole Lizard kernel, both estimated from the tensor sizes. The Lizard kernel's time grows linearly with the number of tokens, at 169--182~$\mu$s per 1,000 tokens for all four shapes. Estimating the bytes it reads and writes gives about 580~GB/s, close to the A10's 600~GB/s, while it uses only about 15\% of the GPU's bf16 compute. Memory bandwidth, not the Tensor Cores, is therefore probably what limits this kernel.
+On the A10 the gain over GLA is far larger than the 1.32--1.36 that the paper reports on the A100. Memory traffic is a likely reason. \code{chunk_gla} reads a float32 gate tensor as large as the queries and keys together, and the A10 has about 3.4 times less memory bandwidth than the A100. My version of flash-linear-attention also differs from the paper's, however, and I did not run a profiler, so this stays a hypothesis; these are A10 results, not measurements on the paper's A100. At the largest shape, the gate tensor of \code{chunk_gla} alone needs about 4~GiB in float32, against about 12~GiB for the whole Lizard kernel, both estimated from the tensor sizes. The Lizard kernel's time grows linearly in the number of tokens, at 169--182~$\mu$s per 1,000 tokens for all four shapes. Estimating the bytes it reads and writes gives about 580~GB/s, close to the A10's 600~GB/s, while it uses only about 15\% of the GPU's bf16 compute. Memory bandwidth, not the Tensor Cores, is therefore the likely limit.
 
 \subsection{Training and evaluation time}
 \label{sec:kernel-time}
 
-In training, the kernels replace both branches, in the forward and the backward pass. With the same recipe on the same A10, a stage 1 step took 2.27 seconds instead of 10.25, a speedup of 4.5. Stage 2 took 1 hour 24 minutes instead of 5 hours 35 minutes, 4.0 times faster (\cref{tab:ref-runs}). These W\&B run times include loading the model and saving the checkpoint, so 4.0 is a lower bound for the training steps alone.
+In training, the kernels replace both branches in the forward and backward pass. With the same recipe on the same A10, a stage 1 step took 2.27 seconds instead of 10.25, a speedup of 4.5. Stage 2 took 1 hour 24 minutes instead of 5 hours 35 minutes, 4.0 times faster (\cref{tab:ref-runs}). These W\&B run times include loading the model and saving the checkpoint, so 4.0 is a lower bound for the training steps alone.
 
 The evaluation uses the kernels too. \Cref{tab:eval-time} gives the time for all 14,042 MMLU questions, that is, 56,168 log-likelihood requests at batch size 1. The kernels made the evaluation 2.3--2.6 times faster, yet the teacher, with Llama's softmax attention, was still 1.7 times faster than the final Triton model. At the lengths of these benchmarks, at most 2048 tokens, the kernels do not catch up with the teacher's attention.
 
@@ -307,9 +313,9 @@ Triton model, stage 2 & Triton kernels & 15 min 14 s & 61.4 \\
 \subsection{The kernels train the same model}
 \label{sec:kernel-same}
 
-The kernels change the speed, not the model. In both stages, the training loss curves of the two runs lie on top of each other (\cref{fig:training-curves}). Stage 1 started at a loss of about 20.6 in both runs and ended at 1.3118 and 1.3106. In stage 2, the loss fell from about 2.16 to 1.3838 and 1.3828, and the final gradient norms differ by only 0.0013.
+The kernels change the speed, not the model. In both stages, the training loss curves of the two runs lie on top of each other (\cref{fig:training-curves}). Stage 1 started at a loss of about 20.6 in both runs and ended at 1.3118 and 1.3106. In stage 2 the loss fell from about 2.16 to 1.3838 and 1.3828, and the final gradient norms differ by only 0.0013.
 
-The analysis of the trained models agrees. After stage 1, the relative MSE of the layer outputs after $W_O$, the training target of this pipeline, is 0.4867 with the PyTorch code and 0.4866 with the kernels on 16 held-out sequences. The TV distance is 0.3068 and 0.3067, and no layer differs by more than 0.0017 in relative MSE. After stage 2, the differences grow to at most 0.05 in the relative MSE of a single layer, because small differences in GPU arithmetic accumulate over 1,012 more steps. They are still small next to the differences between the pipelines (\cref{fig:rope-layer}). On the benchmarks of Table~9, the two models differ by at most 1.2 points per task (\cref{tab:ref-stage1}), within about one SE. The kernels thus deliver the quality of the dense code in a quarter of its training time.
+The analysis agrees. After stage 1, the relative MSE of the layer outputs after $W_O$, the training target of this pipeline, is 0.4867 with the PyTorch code and 0.4866 with the kernels on 16 held-out sequences. The TV distance is 0.3068 and 0.3067, and no layer differs by more than 0.0017 in relative MSE. After stage 2 the differences grow to at most 0.05 in the relative MSE of a single layer, because small differences in GPU arithmetic accumulate over 1,012 more steps. They are still small next to the differences between the pipelines (\cref{fig:rope-layer}). On the benchmarks of Table~9, the two models differ by at most 1.2 points per task (\cref{tab:ref-stage1}), within about one SE. The kernels thus deliver the quality of the dense code in a quarter of its training time.
 
 \begin{figure}[ht]
 \centering

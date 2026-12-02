@@ -2,7 +2,7 @@
 \chapter{Reproducing the paper}
 \label{ch:repro}
 
-My first reproduction of Lizard, trained in the LoLCATs pipeline, fell well short of the paper. This chapter reports that model and then the search for the cause of the gap. I tested the likely causes one at a time, and the chapter ends with a control run that swaps the Lizard layer for the original LoLCATs attention.
+My first reproduction of Lizard, trained in the LoLCATs pipeline, fell well short of the paper. What follows is the model, the doubt it raised, and the search that narrowed the fault to the Lizard layer itself. I tested the likely causes one at a time; the chapter ends with a control run that swaps the Lizard layer for the original LoLCATs attention.
 
 \section{The first reproduction}
 \label{sec:first-results}
@@ -10,12 +10,12 @@ My first reproduction of Lizard, trained in the LoLCATs pipeline, fell well shor
 \subsection{The first runs}
 \label{sec:runs}
 
-Before the first full run, a smoke test ran 10 steps in each stage. Run~1 was then the first full run. Its stage 1 finished all 1,178 steps with a best validation loss of 3.2549, but at step 386 of stage 2 the forward pass returned NaN. A code review found two unprotected operations. The window branch computed $\exp(\vq^\top\vk/\sqrt{d})$ directly, which overflows in float32 above about 88.7 once LoRA lets the scores grow. The gated branch divided by a row sum that becomes $0/0$ when all weights of a row underflow. The fix subtracts the largest score and the largest sink logit before the exponential and puts a small lower bound on the row sum; the formulas themselves stay the same. Run~2 repeated stage 2 from the stage 1 checkpoint of Run~1 with this fix and finished with a validation loss of 2.252. From here on, the \emph{first Lizard model} means the stage 1 checkpoint of Run~1 combined with the stage 2 checkpoint of Run~2.
+A smoke test of 10 steps in each stage came first, then Run~1, the first full run. Its stage~1 finished all 1,178 steps with a best validation loss of 3.2549. Stage~2 died at step 386, where the forward pass returned NaN. A code review found two unprotected operations. The window branch computed $\exp(\vq^\top\vk/\sqrt{d})$ directly, which overflows in float32 above about 88.7 once LoRA lets the scores grow. The gated branch divided by a row sum that becomes $0/0$ when all weights of a row underflow. The fix subtracts the largest score and the largest sink logit before the exponential and puts a small lower bound on the row sum; the formulas themselves stay the same. Run~2 repeated stage~2 from the stage~1 checkpoint of Run~1 with this fix and finished with a validation loss of 2.252. From here on, the \emph{first Lizard model} means the stage~1 checkpoint of Run~1 combined with the stage~2 checkpoint of Run~2.
 
 \subsection{Scores}
 \label{sec:first-scores}
 
-With the training procedure of \cref{ch:lizard}, I could not reach the reported results. \Cref{tab:first-scores} and \cref{fig:first-scores} set the first Lizard model against the teacher and the paper. The model is clearly below the paper on all three tasks: by about 6.3 SE on PIQA and 10.6 SE on ARC-Easy. On MMLU it is even 4.8 SE \emph{below} chance. Most PIQA and ARC-Easy prompts are shorter than the 128-token window, so the damage is broad and not confined to MMLU or to long texts.
+The training procedure of \cref{ch:lizard} did not reproduce the reported results. \Cref{tab:first-scores} and \cref{fig:first-scores} set the first Lizard model against the teacher and the paper. It falls clearly below the paper on all three tasks: by about 6.3 SE on PIQA and 10.6 SE on ARC-Easy. On MMLU it is 4.8 SE \emph{below} chance. Most PIQA and ARC-Easy prompts are shorter than the 128-token window, so the damage is broad, not confined to MMLU or long texts.
 
 \begin{table}[ht]
 \centering
@@ -44,14 +44,16 @@ ARC-Easy & \textbf{54.8} $\pm$ 1.0 & 65.3 $\pm$ 1.0 & 65.6 & 63.0 & 65.4 \\
 \subsection{A first look inside the model}
 \label{sec:a-collapse}
 
-Three quick checks narrowed the gap down. First, a score below chance on four-option questions suggests that the model ignores the question and prefers one letter. That is what happened: on the MMLU subset, the model answered \enquote{A} for 98.6\% of the questions, and over all MMLU questions its per-subject accuracy has a correlation of +0.98 with the share of \enquote{A} among the correct answers. The question and its options usually sit in the last 100 or so tokens, inside the window, so this collapse is not just a failure on long contexts. Second, both branches matter. When I removed one branch at inference and scaled the other by $(1 + \alpha)$, PIQA fell from 68.0 to 57.2 without the window branch and to 52.3, almost chance, without the gated branch. Third, the gap already exists after stage 1. The stage 1 model alone scored 57.6 on PIQA, 39.0 on ARC-Easy and 22.5 on the MMLU subset, where it answered \enquote{A} for 95.4\% of the questions. Stage 2 added about 10 points on PIQA but left MMLU close to chance. Every checkpoint loaded without missing keys, which rules out a loading error.
+A score below chance on four-option questions has an obvious suspect: the model ignores the question and prefers one letter. That is what happened. On the MMLU subset it answered \enquote{A} for 98.6\% of the questions, and over all MMLU questions its per-subject accuracy has a correlation of +0.98 with the share of \enquote{A} among the correct answers. The question and its options usually sit in the last 100 or so tokens, inside the window, so this collapse is not just a failure on long contexts.
 
-The gate values offer a first explanation. On one MMLU prompt of 2048 tokens, the gate is above 0.999 for every token in layers 1--15. In layer 0, $\alpha$ fell from 1 to 0.042, so the window of this layer carries almost no weight. And after \enquote{Answer:}, the four letters together receive only 1.8\% of the next-token probability: the stage 1 model does not even follow the answer format.
+Both branches also matter. Removing one at inference and scaling the other by $(1 + \alpha)$ dropped PIQA from 68.0 to 57.2 without the window branch and to 52.3, almost chance, without the gated branch. The gap was already there after stage~1. The stage~1 model alone scored 57.6 on PIQA, 39.0 on ARC-Easy and 22.5 on the MMLU subset, where it answered \enquote{A} for 95.4\% of the questions. Stage~2 added about 10 points on PIQA but left MMLU near chance. Every checkpoint loaded without missing keys, which rules out a loading error.
+
+The gate values offered the first explanation. On one MMLU prompt of 2048 tokens, the gate is above 0.999 for every token in layers 1--15. In layer~0, $\alpha$ fell from 1 to 0.042, leaving the window of this layer almost no weight. After \enquote{Answer:}, the four letters together receive only 1.8\% of the next-token probability: the stage~1 model does not even follow the answer format.
 
 \section{Searching for the cause}
 \label{sec:gap}
 
-Tests that compare the code against slow loop versions of every formula rule out a bug in the formulas. I ranked the remaining candidates and tested them one at a time (\cref{tab:causes}). The recipe differed most from the paper, so I started there.
+A bug in the formulas was easy to exclude: tests compare the code against slow loop versions of every formula. I ranked the remaining candidates and tested them one at a time (\cref{tab:causes}). The recipe differed most from the paper, so I began there, with the precision of its arithmetic.
 
 \begin{table}[ht]
 \centering
@@ -78,12 +80,12 @@ Tests that compare the code against slow loop versions of every formula rule out
 \subsection{Numerical precision}
 \label{sec:precision}
 
-In bf16, a large part of the training signal is quietly lost. The first runs stored the model and the trainable weights in bf16, a format with only about 3 significant digits. Rounding then discards any AdamW step smaller than half the gap between two neighboring bf16 numbers. At the LoLCATs stage 2 learning rate ($10^{-4}$), this throws away 43--65\% of the LoRA updates. At the paper's stage 1 learning rate ($10^{-3}$), it throws away every update of $\alpha$, which starts at 1.0. A stage 1 run in bf16 with the paper's learning rate and schedule kept $\alpha$ at exactly 1.000 in all 16 layers and ended at a validation loss of 8.1641. The same recipe in float32 moved $\alpha$ to 0.60--0.79 and brought the loss down to 4.9478. For this reason, the later runs of the LoLCATs pipeline with the paper's recipe use float32. The reproduction pipeline keeps its weights in bf16, and there too $\alpha$ stayed at exactly 1.0 in all layers (\cref{sec:ref-results}).
+bf16 quietly loses a large part of the training signal. The first runs stored the model and the trainable weights in bf16, a format with only about 3 significant digits, so rounding discards any AdamW step smaller than half the gap between two neighboring bf16 numbers. At the LoLCATs stage~2 learning rate ($10^{-4}$), this throws away 43--65\% of the LoRA updates. At the paper's stage~1 learning rate ($10^{-3}$), it throws away every update of $\alpha$, which starts at 1.0. A stage~1 run in bf16 with the paper's learning rate and schedule kept $\alpha$ at exactly 1.000 in all 16 layers and ended at a validation loss of 8.1641. The same recipe in float32 moved $\alpha$ to 0.60--0.79 and brought the loss down to 4.9478. The later LoLCATs runs with the paper's recipe therefore use float32. The reproduction pipeline keeps its weights in bf16, and there too $\alpha$ stayed at exactly 1.0 in all layers (\cref{sec:ref-results}).
 
 \subsection{The training recipe}
 \label{sec:recipe-exp}
 
-Each stage 1 run in \cref{tab:recipe-runs} moves one more part of the recipe towards the paper. The runs use feature dimension 32, which is the LoLCATs rule for a head dimension of 64; this choice alone gives a loss of 3.4219, against 3.2549 for dimension 128. Every step lowered the loss, yet the accuracies stayed within narrow ranges, 55.8--57.7 on PIQA and 34.1--36.5 on ARC-Easy, and none of these differences is clear. One effect is clear, though. With the LoLCATs recipe, the gate stays above 0.999 for every token in 14 or 15 of layers 1--15, while with the paper's recipe no layer saturates fully. So the high LoLCATs learning rate is what saturates the gate, but a gate that decays does not give a better model either.
+\Cref{tab:recipe-runs} walks the stage~1 recipe toward the paper one part at a time. The runs use feature dimension 32, the LoLCATs rule for a head dimension of 64; that choice alone gives a loss of 3.4219, against 3.2549 for dimension 128. Every step lowered the loss, yet the accuracies stayed in narrow ranges, 55.8--57.7 on PIQA and 34.1--36.5 on ARC-Easy, and none of the differences is clear. The gate shows one effect plainly. With the LoLCATs recipe it stays above 0.999 for every token in 14 or 15 of layers 1--15; with the paper's recipe no layer saturates fully. The high LoLCATs learning rate thus saturates the gate, but a gate that decays does not give a better model.
 
 \begin{table}[ht]
 \centering
@@ -107,19 +109,19 @@ Run~6 & Gradient clipping at 1.0, as in the paper & 3.5092 & 23.2 & 57.5 & 35.6 
 \subsection{Stage 2 with the paper's recipe}
 \label{sec:stage2-paper}
 
-Stage 2 did not change the picture. I ran it on config~1 with the stage 2 settings of Table~13 (learning rate $5 \times 10^{-4}$, LoRA on $q$, $k$ and $v$) in float32. The validation loss reached 1.9158, 14.9\% lower than in the stage 2 run of the first Lizard model (Run~2 of \cref{sec:runs}), but the scores barely moved: 67.7 on PIQA against 68.0, and 54.9 on ARC-Easy against 54.8. Both stage 2 recipes added about 10 points on PIQA and 16--18 points on ARC-Easy, so the stage 1 differences did not carry over to the final model. \Cref{fig:stage1to2} in \cref{ch:experiments} shows these two models next to the later ones.
+Stage~2 did not change the picture. I ran it on config~1 with the stage~2 settings of Table~13 (learning rate $5 \times 10^{-4}$, LoRA on $q$, $k$ and $v$) in float32. The validation loss reached 1.9158, 14.9\% lower than in the stage~2 run of the first Lizard model (Run~2 of \cref{sec:runs}), but the scores barely moved: 67.7 on PIQA against 68.0, and 54.9 on ARC-Easy against 54.8. Both stage~2 recipes added about 10 points on PIQA and 16--18 points on ARC-Easy, so the stage~1 differences did not carry over to the final model. \Cref{fig:stage1to2} in \cref{ch:experiments} shows these two models next to the later ones.
 
 \subsection{A lower loss, but not a higher accuracy}
 \label{sec:loss-vs-acc}
 
-Across these runs, the stage 1 loss fell from 8.16 to 3.05 while PIQA and ARC-Easy did not rise. Over the six runs with feature dimension 32, the Spearman correlation between loss and accuracy is +0.31 on ARC-Easy and $-0.06$ on PIQA, where a positive value means that a lower loss goes with a lower accuracy. Neither value is significant at the 5\% level.
+Across these runs the stage~1 loss fell from 8.16 to 3.05, and PIQA and ARC-Easy did not rise. Over the six runs with feature dimension 32, the Spearman correlation between loss and accuracy is +0.31 on ARC-Easy and $-0.06$ on PIQA, where a positive value means that a lower loss goes with lower accuracy. Neither value is significant at the 5\% level.
 
-Three properties of the loss can explain this. It measures each layer separately on the teacher's input, so it cannot see an error that builds up from layer to layer. It weights all 2048 positions equally, so positions 0--127 make up only 6.25\% of the loss, even though almost all PIQA and ARC-Easy prompts are shorter than 128 tokens. And since each run has one seed, the noise in both the loss and the scores is unknown.
+Three properties of the loss explain this. It measures each layer separately on the teacher's input, so it cannot see an error that builds up from layer to layer. It weights all 2048 positions equally, so positions 0--127 make up only 6.25\% of the loss, even though almost all PIQA and ARC-Easy prompts are shorter than 128 tokens. Each run also has one seed, so the noise in both the loss and the scores is unknown.
 
 \subsection{The LoLCATs attention as a control}
 \label{sec:control}
 
-To separate the attention layer from the rest of the pipeline, I ran the original LoLCATs attention in the same pipeline, with the same data, recipe and harness. Any clear difference must then come from the attention layer. The LoLCATs code splits the sequence into chunks of 128 tokens, and each query sees its own chunk and the one before it, so its window covers 128--255 tokens. \Cref{tab:control} shows the result.
+To separate the attention layer from the rest of the pipeline, I ran the original LoLCATs attention in the same pipeline, with the same data, recipe and harness. Any clear difference then has to come from the attention layer. The LoLCATs code splits the sequence into chunks of 128 tokens; each query sees its own chunk and the one before it, so its window covers 128--255 tokens. \Cref{tab:control} gives the result.
 
 \begin{table}[ht]
 \centering
@@ -140,6 +142,6 @@ Probability mass of the four letters & 0.018 & 0.962 & -- \\
 \label{tab:control}
 \end{table}
 
-The control was the turning point of the search. After stage 1 alone, it already beat the final first Lizard model on PIQA (+5.5 points) and ARC-Easy (+8.0 points). The pipeline can clearly train a much better model, so the gap comes from the Lizard layer. On short prompts, the control computes almost exactly the teacher's attention, because its window has RoPE and its linear part only covers tokens farther back. Its layer-wise MSE is 3.7 to 36.9 times lower than Lizard's in every layer.
+The control was the turning point. After stage~1 alone it already beat the final first Lizard model on PIQA (+5.5 points) and ARC-Easy (+8.0 points). The pipeline can train a much better model, so the gap comes from the Lizard layer. On short prompts the control computes almost exactly the teacher's attention: its window has RoPE, and its linear part only covers tokens farther back. Its layer-wise MSE is 3.7 to 36.9 times lower than Lizard's in every layer.
 
-The recipe and the precision matter, then, but they do not explain the gap. In bf16, small updates are lost and $\alpha$ freezes at the paper's learning rate, and a lower stage 1 loss does not bring a higher accuracy. The control points at the Lizard attention itself. The most likely mechanism has three parts: all heads of a layer share the Lizard parameters, the gated branch always has weight 1, and the window has no RoPE. The next chapter looks for this mechanism inside the trained models.
+Recipe and precision matter, then, but they do not explain the gap. bf16 loses small updates and freezes $\alpha$ at the paper's learning rate, and a lower stage~1 loss does not bring higher accuracy. The control points at the Lizard attention itself. The most likely mechanism has three parts: all heads of a layer share the Lizard parameters, the gated branch always has weight 1, and the window has no RoPE. The next chapter looks for it inside the trained models.
