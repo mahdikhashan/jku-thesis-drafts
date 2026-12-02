@@ -98,6 +98,15 @@ Issues: #4
 
 ## Entries
 
+### 2026-12-03: Second pass on the prose of the thesis
+
+Issues: none
+
+- Changed: every chapter, the abstract and appendix A have shorter sentences and less filler. The facts, the numbers, the tables and the equations do not change.
+- Changed: chapter 2 gives one sentence for each idea that matters for Lizard. Chapter 3 groups the methods instead of listing them.
+- Changed: chapter 5 reads as the search for the gap: the result, the checks, the ranked causes and the control. Chapter 6 chains the four methods.
+- Changed: chapter 8 separates the limits of the seeds from the limits of the comparison.
+
 ### 2026-12-03: Restructure the thesis into nine chapters and rewrite the prose
 
 Issues: none
