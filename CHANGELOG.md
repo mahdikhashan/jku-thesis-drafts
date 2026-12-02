@@ -98,6 +98,17 @@ Issues: #4
 
 ## Entries
 
+### 2026-12-03: Restructure the thesis into nine chapters and rewrite the prose
+
+Issues: none
+
+- Changed: the thesis has nine chapters. Related work is chapter 3. Chapter 4 describes Lizard, the two pipelines, the kernels, the training setup and the evaluation protocol. Chapter 5 is the first reproduction and the search for the cause of the gap. Chapter 6 is the diagnosis and RoPE in the window. Chapter 7 gives the results with RoPE in the window. Chapter 8 is the discussion. Chapter 9 is the conclusion and the outlook.
+- Changed: all chapters, the abstract and appendix A use natural academic English. The facts and the numbers stay the same. Some numbers that only repeated a table are now references to the table.
+- Added: section 1.4 "Contributions", section 8.5 "Lessons for reproduction work" and a short opening for each new chapter.
+- Changed: Figure 6.1 shows only the Lizard runs without RoPE and the LoLCATs control. Figure 6.2 shows only the teacher and the first Lizard model.
+- Added: Figure 7.7 shows the attention weights of all eight checkpoints in section 7.5.
+- Changed: Figure 7.4 (stage 1 and stage 2 accuracy) moved from chapter 3 to chapter 7.
+
 ### 2026-11-18: Remove four parts and show Figure 3.5 as a bar chart
 
 Issues: none
