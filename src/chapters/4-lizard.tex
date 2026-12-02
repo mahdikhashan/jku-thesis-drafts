@@ -2,10 +2,12 @@
 \chapter{Lizard and its implementation}
 \label{ch:lizard}
 
-\section{Lizard}
+This chapter describes the method I set out to reproduce and the code I used to train it. It starts with the Lizard layer as the paper describes it and with the two stages in which Lizard is trained. I then present the two pipelines in which I trained it, together with the Triton kernels that speed up the second one. The chapter ends with the training setup of each pipeline and with the protocol by which every model in this thesis is evaluated.
+
+\section{The Lizard layer}
 \label{sec:lizard-attn}
 
-Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with two branches, as \cref{fig:lizard-layer} shows. The teacher's projections $W_Q$, $W_K$, $W_V$ and $W_O$ stay as they are, and Lizard adds a few small parameters to each layer. The gated branch is a gated linear attention (\cref{eq:gla}) with the Hedgehog feature maps $\phi_q$ and $\phi_k$ (\cref{eq:hedgehog}) and one scalar gate per token, $\gamma_i = \sigma(W_\gamma \vx_i)$. All 32 heads of a layer share the feature maps and the gate. The code repeats the teacher's 8 key-value heads to 32 heads before the feature maps, so each of the 32 heads keeps its own state. The branch divides by its own row sum, so its weights sum to 1. The window branch is a softmax attention over the last $w = 128$ keys with $m = 4$ sink logits in the denominator (\cref{eq:window}). The paper calls it \emph{anchor window attention}, and it has no RoPE. The two branches add up to the output $\hat\vy_i = \hat\vy^{\text{gate}}_i + \alpha\, \hat\vy^{\text{win}}_i$, with one learnable $\alpha$ per layer.
+Lizard~\cite{lizard} replaces each softmax attention layer of the teacher with two branches whose outputs are added (\cref{fig:lizard-layer}). The teacher's projections $W_Q$, $W_K$, $W_V$ and $W_O$ stay unchanged; Lizard only adds a few small parameters per layer. The first branch is a gated linear attention (\cref{eq:gla}) that uses the Hedgehog feature maps $\phi_q$ and $\phi_k$ (\cref{eq:hedgehog}) and a single scalar gate per token, $\gamma_i = \sigma(W_\gamma \vx_i)$. All 32 heads of a layer share the feature maps and the gate. Before the feature maps are applied, the code repeats the teacher's 8 key-value heads to 32, so every head still keeps its own state. Because the gated branch divides by its own row sum, its weights sum to 1. The second branch, which the paper calls \emph{anchor window attention}, is a softmax attention over the last $w = 128$ keys with $m = 4$ sink logits added to the denominator (\cref{eq:window}). It uses no RoPE. A learnable scalar $\alpha$ per layer scales the window branch, and the layer output is $\hat\vy_i = \hat\vy^{\text{gate}}_i + \alpha\, \hat\vy^{\text{win}}_i$.
 
 \begin{figure}[t]
 \centering
@@ -51,11 +53,11 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 \node[right=1mm of l2, font=\footnotesize, align=left] {teacher weights,\\LoRA in stage 2};
 \end{tikzpicture}%
 }
-\caption[Architecture of one Lizard attention layer]{The architecture of one Lizard attention layer. The teacher's projections give the queries $\vq$, the keys $\vk$ and the values $\vv$. Blue parts are the Lizard parameters, and gray parts are the teacher's weights. The dashed purple box is the change that \cref{ch:method} proposes. The original Lizard has no RoPE in either branch.}
+\caption[One Lizard attention layer]{One Lizard attention layer. The teacher's projections produce the queries $\vq$, keys $\vk$ and values $\vv$. Blue marks the Lizard parameters and gray the teacher's weights. The dashed purple box is the change proposed in \cref{ch:method}; the original Lizard uses RoPE in neither branch.}
 \label{fig:lizard-layer}
 \end{figure}
 
-\Cref{tab:lizard-params} lists the parameters of one layer. Lizard adds 18,437 parameters to each layer and 294,992 to the 16 layers, only 0.024\% of the model.
+\Cref{tab:lizard-params} lists what Lizard adds to one layer: 18,437 parameters, or 294,992 across all 16 layers. That is only 0.024\% of the model.
 
 \begin{table}[ht]
 \centering
@@ -72,19 +74,19 @@ Lizard~\cite{lizard} replaces every softmax attention layer of the teacher with 
 Total & & 18,437 & \\
 \bottomrule
 \end{tabularx}
-\caption[Lizard parameters of one layer]{The Lizard parameters of one layer with feature dimension 128.}
+\caption[Lizard parameters per layer]{Lizard parameters of one layer, for feature dimension 128.}
 \label{tab:lizard-params}
 \end{table}
 
-\subsection{Training stages}
+\subsection{Two training stages}
 \label{sec:stages}
 
-Lizard is trained in two stages, which \cref{fig:stages} shows as the paper describes them. In the first stage, called attention transfer, only the Lizard parameters are trained. Each Lizard layer receives the input of the teacher layer, while the teacher computes its own output with RoPE, and the loss compares the two outputs of each layer:
+Lizard is trained in two stages, shown in \cref{fig:stages} as the paper describes them. The first stage, attention transfer, trains only the Lizard parameters. Each Lizard layer receives the same input as the matching teacher layer, the teacher computes its own output with RoPE, and the loss compares the two outputs layer by layer:
 \begin{equation}
 \mathcal{L}_{\text{MSE}} = \frac{1}{N} \sum_{l=1}^{N} \left\| \mathbf{Y}^{l}_{\text{softmax}} - \hat{\mathbf{Y}}^{l}_{\text{Lizard}} \right\|_F^2 .
 \label{eq:stage1}
 \end{equation}
-Both pipelines of this work use 1000 times the mean squared error of each layer. This differs from \cref{eq:stage1} only by a constant factor, which does not change the behaviour of the Adam optimizer. In the second stage, LoRA weights on the attention projections are trained with the next-token loss. The paper does not say whether the Lizard parameters are also trained in this stage. In the LoLCATs pipeline they stay frozen, while the reproduction pipeline trains them together with the LoRA weights.
+Both of my pipelines use 1000 times the mean squared error of each layer. This differs from \cref{eq:stage1} only by a constant factor, which does not change how the Adam optimizer behaves. The second stage trains LoRA weights on the attention projections with the next-token loss. Whether the Lizard parameters are trained in this stage as well, the paper does not say, and my two pipelines answer the question differently: the LoLCATs pipeline keeps them frozen, whereas the reproduction pipeline trains them together with the LoRA weights.
 
 \begin{figure}[t]
 \centering
@@ -109,7 +111,7 @@ Both pipelines of this work use 1000 times the mean squared error of each layer.
 \draw[arr] (obj.south) -- ++(0,-0.3) -| (l.north);
 \end{tikzpicture}%
 }
-\caption{Stage 1: attention transfer with the MSE loss.}
+\caption{Stage 1: attention transfer, trained with the MSE loss.}
 \end{subfigure}\\[10pt]
 \begin{subfigure}{\linewidth}
 \resizebox{\linewidth}{!}{%
@@ -132,19 +134,21 @@ Both pipelines of this work use 1000 times the mean squared error of each layer.
 \draw[arr] (obj.south) -- ++(0,-0.3) -| (l.north);
 \end{tikzpicture}%
 }
-\caption{Stage 2: LoRA with the next-token loss.}
+\caption{Stage 2: LoRA fine-tuning with the next-token loss.}
 \end{subfigure}
-\caption[The two training stages of Lizard]{The two training stages of Lizard as the paper describes them. Gray boxes are the fixed inputs, blue boxes are the trained parts, and white boxes are the results. The paper uses 8B teachers in this description, while this thesis uses Llama-3.2-1B.}
+\caption[The two training stages of Lizard]{The two training stages of Lizard as the paper describes them. Gray boxes are fixed inputs, blue boxes are trained, and white boxes are results. The paper describes the stages with 8B teachers; this thesis uses Llama-3.2-1B.}
 \label{fig:stages}
 \end{figure}
 
-\section{Implementation}
+\section{Two pipelines and the Triton kernels}
 \label{sec:implementation}
 
-\subsection{Two pipelines}
+I trained Lizard with two separate code bases. The second of them can run the attention either as dense PyTorch code or as custom Triton kernels.
+
+\subsection{Two training pipelines}
 \label{sec:port}
 
-This work trains Lizard in two pipelines. They share the formulas of the attention but differ in everything around it, as \cref{tab:pipelines} summarizes. The work started with a reference implementation in pure PyTorch. The functions \code{hedgehog}, \code{gla} and \code{awa} implement the formulas directly, and a class \code{LizardAttention} combines them as a drop-in replacement for Llama's attention layer. Slow loop and recurrent versions of every formula serve as the ground truth. The tests compare the two versions in float64 and require a relative error below $10^{-10}$.
+The two pipelines compute the same attention formulas but differ in almost everything around them (\cref{tab:pipelines}). Both build on a reference implementation in pure PyTorch, which was where the work started. In it, the functions \code{hedgehog}, \code{gla} and \code{awa} implement the formulas directly, and the class \code{LizardAttention} combines them into a drop-in replacement for Llama's attention layer. Every formula also has a slow loop or recurrent version that serves as ground truth: the tests compare both versions in float64 and require a relative error below $10^{-10}$.
 
 \begin{table}[ht]
 \centering
@@ -162,20 +166,20 @@ Training hardware & H200 or A100, rented & One A10 at the university \\
 Checkpoints & \code{nanoman1/Llama-3.2-1B-Lizard} & \code{nanoman1/lizard-llama-3.2-1b} \\
 \bottomrule
 \end{tabularx}
-\caption[The two training pipelines]{The two training pipelines of this work. \Cref{tab:recipes} compares their recipes.}
+\caption[The two training pipelines]{The two training pipelines. \Cref{tab:recipes} compares their recipes.}
 \label{tab:pipelines}
 \end{table}
 
-The first pipeline is the LoLCATs code base~\cite{lolcats}, which already provides the two stages, the data pipeline and the evaluation. The functions of the reference code went into LoLCATs without changes, and a wrapper class connects them with the LoLCATs model and reuses the teacher's projections. In stage 1, the wrapper returns both the student output and the teacher output with RoPE to the trainer. In evaluation and generation, it uses a cache with the state of the gated branch and the keys and values of the last 128 tokens. The task was to keep the existing configs, so the LoLCATs recipe became the first recipe of this work, and all runs in \cref{sec:first-results,sec:gap} use this pipeline.
+The first pipeline is built on the LoLCATs code base~\cite{lolcats}, which already provides both stages, the data pipeline and the evaluation. I moved the functions of the reference code into LoLCATs unchanged and wrote a wrapper class that connects them to the LoLCATs model and reuses the teacher's projections. During stage 1, the wrapper hands the trainer both the student output and the teacher output with RoPE. For evaluation and generation, it keeps a cache with the state of the gated branch and the keys and values of the last 128 tokens. My task was to keep the existing configs, so the LoLCATs recipe became the first recipe I used; all runs in \cref{sec:first-results,sec:gap} use this pipeline.
 
-The second pipeline, the \emph{reproduction pipeline}, is my own training code around the reference implementation, kept as small as possible. Each experiment is one YAML config file, which every script takes as its only required argument. The model stays in bf16, while the Lizard computations run in at least float32. After the analysis in \cref{ch:method}, this pipeline received RoPE in the window, the numerically safe forms of the window and the gated branch from the LoLCATs pipeline (\cref{sec:runs}), and the paper's recipe, as \cref{sec:ref-setup} describes. Each run is named after its config and its start time, and each checkpoint is uploaded to the Hugging Face Hub as soon as its stage ends.
+The second pipeline, which I call the \emph{reproduction pipeline}, wraps the reference implementation in my own training code, kept as small as possible. Each experiment is a single YAML config file, and every script takes that file as its only required argument. The model stays in bf16, while the Lizard computations run in float32 or higher precision. After the analysis in \cref{ch:method}, the pipeline gained RoPE in the window, the numerically safe forms of the window and gated branches taken over from the LoLCATs pipeline (\cref{sec:runs}), and the paper's recipe (\cref{sec:ref-setup}). Runs are named after their config and start time, and every checkpoint goes to the Hugging Face Hub as soon as its stage ends.
 
-\subsection{Triton kernels}
+\subsection{Chunked Triton kernels}
 \label{sec:kernels}
 
-The dense code builds the full $L \times L$ weight matrix of every head. This is simple and easy to test, but its time and memory grow with the square of the length, and on the A10 one gradient step of stage 1 takes approximately 10 seconds. The reproduction pipeline therefore has a second backend with GPU kernels written in Triton~\cite{triton}, a language for GPU programs in Python. A kernel works on small tiles, for example 64 tokens at a time, and the matrix products of the tiles run on the GPU's Tensor Cores in bf16, with sums in float32. The setting \code{backend: triton} in the config selects the kernels, and nothing else changes. Each branch has its own kernels for the forward and the backward pass.
+The dense code is simple and easy to test, but slow. It builds the full $L \times L$ weight matrix for every head, so its time and memory grow with the square of the sequence length; on the A10, one stage 1 gradient step takes about 10 seconds. For this reason the reproduction pipeline has a second backend made of GPU kernels written in Triton~\cite{triton}, a Python-based language for GPU programs. A kernel processes small tiles, for example 64 tokens at a time, and runs the tile matrix products on the GPU's Tensor Cores in bf16 while accumulating sums in float32. Setting \code{backend: triton} in the config selects the kernels and changes nothing else. Each branch has its own forward and backward kernels.
 
-The gated kernel never builds the $L \times L$ matrix. Instead, it cuts the sequence into chunks of 64 tokens, as \cref{fig:chunks} shows. A query sees two kinds of keys. Keys in its own chunk get their exact weights from a small $64 \times 64$ matrix, as in the dense code. Keys in earlier chunks reach the query only through the state $\vS$ of the recurrent form (\cref{eq:linear-recurrent}), which the kernel updates once at the end of each chunk. All chunks have the same size, so the work and the memory grow only linearly with the length.
+The gated kernel avoids the $L \times L$ matrix entirely by splitting the sequence into chunks of 64 tokens (\cref{fig:chunks}). From the point of view of a query, there are two kinds of keys. Keys in the query's own chunk get their exact weights from a small $64 \times 64$ matrix, just as in the dense code. Keys in earlier chunks reach the query only through the state $\vS$ of the recurrent form (\cref{eq:linear-recurrent}), which the kernel updates once at the end of each chunk. Since every chunk has the same size, work and memory grow only linearly with the length.
 
 \begin{figure}[t]
 \centering
@@ -205,25 +209,27 @@ The gated kernel never builds the $L \times L$ matrix. Instead, it cuts the sequ
 \draw[inksecondary, line width=0.4pt] (5.2,-3.0) rectangle (5.8,-3.6);
 \node[anchor=west, font=\footnotesize] at (6.0,-3.3) {later keys: no weight};
 \end{tikzpicture}
-\caption[Chunks of the gated Triton kernel]{How the gated Triton kernel splits the attention of one head into chunks of 64 tokens, shown for a sequence of four chunks. Each cell is a block of $64 \times 64$ query-key pairs.}
+\caption[Chunks in the gated Triton kernel]{Chunking in the gated Triton kernel: the attention of one head is split into chunks of 64 tokens, shown here for a sequence of four chunks. Each cell is a block of $64 \times 64$ query-key pairs.}
 \label{fig:chunks}
 \end{figure}
 
-The gated kernel works in two steps. The first kernel, \code{_gla_fwd_h}, runs the loop over the chunks and only stores the state at the start of each chunk. The second kernel, \code{_gla_fwd_o}, then computes the outputs of all chunks in parallel, because each chunk needs only its own state. Both kernels work in bf16, on blocks of the features, and on all heads and sequences of a batch at the same time. The backward pass has two more kernels. One runs the loop backwards over the chunks, and the other gives the gradients of the features and values for each chunk. PyTorch adds the gradient of the gate.
+The forward pass of the gated branch runs in two kernels. The first, \code{_gla_fwd_h}, loops over the chunks and stores only the state at the start of each chunk. The second, \code{_gla_fwd_o}, then computes the outputs of all chunks in parallel, since each chunk needs nothing but its own state. Both kernels work in bf16 on blocks of the features and process all heads and sequences of a batch at once. Two more kernels handle the backward pass: one loops backwards over the chunks, and the other computes the gradients of the features and values chunk by chunk. The gradient of the gate is added in PyTorch.
 
-The window kernel is simpler. For each block of 64 queries, it reads the window's keys block by block and keeps a running maximum and a running sum of the exponentials, as FlashAttention~\cite{flashattention} does. It therefore never needs a whole row of the softmax at once. The running sum starts with the four sink logits, so the sinks enter the denominator but add no value. Two backward kernels give the gradients of the queries, keys and values, and PyTorch adds the gradients of the sinks.
+The window kernel is simpler. For each block of 64 queries, it reads the window's keys block by block and keeps a running maximum and a running sum of exponentials, as FlashAttention~\cite{flashattention} does, so it never needs a full softmax row at once. The running sum starts from the four sink logits, which puts the sinks into the denominator without adding any value. Two backward kernels compute the gradients of the queries, keys and values, and PyTorch adds the gradients of the sinks.
 
-A few details keep the kernels close to the dense code. The gated kernel uses the same rounded weights for the numerator and the row sum, so a single token gives exactly its own value, $\vy = \vv$, with zero gradients for the features and the gate. Its backward pass uses a float32 copy of the output, which lowers the gradient error under strong decay from 8--11\% to 0.4--0.6\%. Each kernel also tunes its number of warps and pipeline stages at its first call on a GPU. A first version of the gated kernel used tiles as in FlashAttention and still did $O(L^2)$ work, while the chunked version needs $O(L)$ work and memory. \Cref{sec:kernel-results} compares its speed with the GLA kernels of flash-linear-attention~\cite{fla} and compares the training with both backends.
+A few details keep the kernels close to the dense code. The gated kernel uses the same rounded weights in the numerator and in the row sum, so a single token returns exactly its own value, $\vy = \vv$, with zero gradients for the features and the gate. Its backward pass uses a float32 copy of the output; under strong decay, this lowers the gradient error from 8--11\% to 0.4--0.6\%. Each kernel also tunes its number of warps and pipeline stages the first time it is called on a GPU. My first version of the gated kernel used FlashAttention-style tiles and still did $O(L^2)$ work. The chunked version needs only $O(L)$ work and memory. \Cref{sec:kernel-results} compares its speed with the GLA kernels of flash-linear-attention~\cite{fla} and compares training with the two backends.
 
 \section{Training setup}
 \label{sec:setup}
 
-\subsection{LoLCATs pipeline}
+In both pipelines, the teacher is \code{meta-llama/Llama-3.2-1B} in bf16, and both stages train on the cleaned Alpaca data set~\cite{alpaca} (\code{yahma/alpaca-cleaned}), as in the paper. The pipelines differ in how they prepare the data and in their recipes, which \cref{tab:recipes} sets side by side.
+
+\subsection{The LoLCATs pipeline}
 \label{sec:lolcats-setup}
 
-The teacher is \code{meta-llama/Llama-3.2-1B} in bf16. In both pipelines, both stages use the cleaned Alpaca data set~\cite{alpaca} (\code{yahma/alpaca-cleaned}), as in the paper. The LoLCATs pipeline joins the 51,560 training examples and cuts the text into sequences of 2048 tokens. This gives 4,714 sequences (approximately 9.7 million tokens) per epoch, with 200 examples for validation. Each stage runs for two epochs with 8 sequences per gradient step (a micro batch of 1 with 8 accumulation steps), which gives 1,178 gradient steps. The validation loss is computed every 100 steps.
+The LoLCATs pipeline concatenates the 51,560 training examples and cuts the text into sequences of 2048 tokens. That gives 4,714 sequences (about 9.7 million tokens) per epoch, with 200 examples for validation. Each stage runs for two epochs at 8 sequences per gradient step (a micro batch of 1 with 8 accumulation steps), or 1,178 gradient steps in total. The validation loss is computed every 100 steps.
 
-The first runs used the existing LoLCATs configs. Their recipe differs from the paper's in several points, as \cref{tab:recipes} shows, most of all in the stage 1 learning rate, the schedule and the gradient clipping. The reduce-on-plateau schedule of LoLCATs uses the factor 0.1, a patience of 10 and a minimum of $10^{-5}$, and the runs used the seed 0.
+The first runs used the existing LoLCATs configs, whose recipe departs from the paper's in several places. The largest differences lie in the stage 1 learning rate, the schedule and the gradient clipping. The reduce-on-plateau schedule of LoLCATs uses a factor of 0.1, a patience of 10 and a minimum of $10^{-5}$, and the runs used seed 0.
 
 \begin{table}[ht]
 \centering
@@ -246,18 +252,18 @@ Checkpoint & Not given & Best validation loss & Last step \\
 RoPE in the window & No & No (\code{window_rope}: yes) & Yes \\
 \bottomrule
 \end{tabularx}
-\caption[Training recipes]{The paper's recipe (Section 5 and Table 13 of the paper), compared with the LoLCATs recipe of the first runs and the recipe of the reproduction pipeline. Bold rows mark the largest differences between the paper and the first runs.}
+\caption[Training recipes]{Training recipes: the paper's (Section 5 and Table 13 of the paper), the LoLCATs recipe of the first runs, and the recipe of the reproduction pipeline. Bold rows mark the largest differences between the paper and the first runs.}
 \label{tab:recipes}
 \end{table}
 
-Each training run of this pipeline used a single rented GPU on Hugging Face Jobs. A GitHub workflow builds a Docker image with the training code, the job runs the image and pushes the checkpoints to the Hugging Face Hub, and W\&B logs the training curves. Most runs used an NVIDIA H200, where a full run of both stages takes approximately 3 hours 50 minutes and costs 19 US dollars. A university machine with a single NVIDIA A10 (24~GB) ran the evaluations and the analysis scripts. All checkpoints of this pipeline are public in the Hugging Face repository \code{nanoman1/Llama-3.2-1B-Lizard}.
+Every training run of this pipeline used a single rented GPU on Hugging Face Jobs. A GitHub workflow builds a Docker image with the training code; the job runs that image and pushes the checkpoints to the Hugging Face Hub, while W\&B logs the training curves. Most runs used an NVIDIA H200, on which a full run of both stages takes about 3 hours 50 minutes and costs 19 US dollars. Evaluations and analysis scripts ran on a university machine with a single NVIDIA A10 (24~GB). All checkpoints of this pipeline are public in the Hugging Face repository \code{nanoman1/Llama-3.2-1B-Lizard}.
 
-\subsection{Reproduction pipeline}
+\subsection{The reproduction pipeline}
 \label{sec:ref-setup}
 
-The reproduction pipeline follows the paper's recipe in every setting that the paper gives, as the last column of \cref{tab:recipes} shows. It takes 50,000 of the training examples after a shuffle with seed 42, writes each one in the Alpaca prompt format with an end-of-text token, and packs them into 4,049 sequences of 2048 tokens (approximately 8.3 million tokens) per epoch. With 8 sequences per gradient step, each stage runs 506 steps per epoch and 1,012 steps in two epochs. The pipeline has no validation split and keeps the weights of the last step. The config \code{lizard-1b-mse1000} uses the window of 128 tokens, four sinks, the feature dimension 128, RoPE in the window and the seed 42. Its stage 2 trains the 1,179,648 LoRA weights together with the 294,992 Lizard parameters.
+The reproduction pipeline follows the paper's recipe wherever the paper specifies a setting (last column of \cref{tab:recipes}). It shuffles the training examples with seed 42, takes 50,000 of them, writes each in the Alpaca prompt format followed by an end-of-text token, and packs them into 4,049 sequences of 2048 tokens (about 8.3 million tokens) per epoch. At 8 sequences per gradient step, each stage runs 506 steps per epoch and 1,012 steps over two epochs. There is no validation split, and the pipeline keeps the weights from the last step. The config \code{lizard-1b-mse1000} uses a 128-token window, four sinks, feature dimension 128, RoPE in the window and seed 42. Its stage 2 trains the 1,179,648 LoRA weights together with the 294,992 Lizard parameters.
 
-I ran the same recipe twice on the university machine with the A10, once with the PyTorch code and once with the Triton kernels, as \cref{tab:ref-runs} lists. The config of the second run, \code{lizard-1b-mse1000-triton}, differs from the first only in \code{backend: triton}, which a test checks, so the data, the seed and the recipe are the same. In the following, I call the results of the two runs the \emph{PyTorch model} and the \emph{Triton model}, and both together the \emph{reproduction models}. The first try of the Triton stage 2 finished its training but lost its checkpoint, because the 20~GB home share was full when the file was written. The pipeline now uploads a checkpoint from memory when the write to the disk fails. The evaluation uses a batch size of 1, because with 8 long MMLU prompts in a batch, the dense $L \times L$ matrices of the gated branch do not fit into the A10's 24~GB. The checkpoints and the config of each run are in the Hugging Face repository \code{nanoman1/lizard-llama-3.2-1b}.
+I ran this recipe twice on the A10 machine, once with the PyTorch code and once with the Triton kernels (\cref{tab:ref-runs}). The second config, \code{lizard-1b-mse1000-triton}, differs from the first only in \code{backend: triton}, which a test checks, so data, seed and recipe are identical. From here on, I call the two resulting models the \emph{PyTorch model} and the \emph{Triton model}, and the pair the \emph{reproduction models}. The first attempt at the Triton stage 2 finished training but lost its checkpoint: the 20~GB home share was full when the file was written. Since then, the pipeline uploads the checkpoint straight from memory if writing it to disk fails. Evaluation runs with batch size 1, because for a batch of 8 long MMLU prompts the dense $L \times L$ matrices of the gated branch do not fit into the A10's 24~GB. The checkpoints and the config of each run are in the Hugging Face repository \code{nanoman1/lizard-llama-3.2-1b}.
 
 \begin{table}[ht]
 \centering
@@ -272,14 +278,18 @@ Triton, stage 1 & \code{lizard-1b-mse1000-triton-20261025-201733} & 2.27 s & 38 
 Triton, stage 2 & \code{lizard-1b-mse1000-triton-20261025-223935} & 4.95 s & 1 h 24 min \\
 \bottomrule
 \end{tabular*}
-\caption[Training runs of the reproduction pipeline]{The four training runs of the reproduction pipeline on one NVIDIA A10, each with 1,012 steps. The stage 1 times come from the progress bar. The stage 2 times are the W\&B run times, which also include loading the model and saving and uploading the checkpoint.}
+\caption[Training runs of the reproduction pipeline]{The four training runs of the reproduction pipeline on one NVIDIA A10, each 1,012 steps long. Stage 1 times are read from the progress bar. Stage 2 times are W\&B run times, so they also include loading the model and saving and uploading the checkpoint.}
 \label{tab:ref-runs}
 \end{table}
 
-\section{Metrics}
+\section{Evaluation protocol}
 \label{sec:metrics}
 
-All evaluations use the LM Evaluation Harness~\cite{lmeval} with the accuracy metrics of \cref{sec:scoring}, in two versions. The LoLCATs pipeline uses commit \code{b281b09}, as the LoLCATs repository specifies. The reproduction pipeline uses version 0.4, a current version of the harness, because the paper also used a newer version than \code{b281b09}. Both versions follow the same rules. The MMLU score is the unweighted mean over the 57 subjects, which differs slightly from the mean over all questions. Each MMLU question gives four log-likelihood requests, one per letter. The batch size is 1, and no beginning-of-text token is added for Llama, so the teacher and the Lizard models get the same input. A full MMLU run is slow, so many checks use the \emph{MMLU subset}, with 5 questions per subject and 285 questions in total. In commit \code{b281b09}, these are the first 5 questions of each subject after a shuffle with seed 42. In version 0.4, they are the first 5 questions without a shuffle. The two subsets therefore differ, but within one version all models get the same questions. The subset has a binomial standard error (SE) of approximately 2.6 points. This makes it useful for fast checks but not for small differences, so all final MMLU values use all 14,042 questions. No prompt in any benchmark has more than 2048 tokens.
+With the training settled, what remains is how the models are scored. Every evaluation in this thesis uses the LM Evaluation Harness~\cite{lmeval} with the accuracy metrics of \cref{sec:scoring}, but the two pipelines run different versions of it. The LoLCATs pipeline uses commit \code{b281b09}, the version that the LoLCATs repository specifies. The reproduction pipeline uses version 0.4, a current release, because the paper also used a version newer than \code{b281b09}.
+
+Both versions apply the same rules. The MMLU score is the unweighted mean over the 57 subjects, which differs slightly from the mean over all questions, and each MMLU question produces four log-likelihood requests, one per answer letter. The batch size is 1. No beginning-of-text token is added for Llama, so the teacher and the Lizard models see exactly the same input. No prompt in any benchmark is longer than 2048 tokens.
+
+A full MMLU run is slow, so many quick checks use an \emph{MMLU subset} of 5 questions per subject, 285 questions in total. In commit \code{b281b09}, these are the first 5 questions of each subject after a shuffle with seed 42; in version 0.4, they are the first 5 without a shuffle. The two subsets differ, but within one version every model gets the same questions. With a binomial standard error (SE) of about 2.6 points, the subset is fine for fast checks but too coarse for small differences, so every final MMLU value uses all 14,042 questions.
 
 \begin{table}[ht]
 \centering
@@ -298,8 +308,8 @@ MMLU, all questions & 31.7 $\pm$ 0.4 & 31.9 $\pm$ 0.4 & 31.0 \\
 MMLU subset (285 questions) & 33.7 & 33.7 & -- \\
 \bottomrule
 \end{tabular*}
-\caption[Teacher accuracy in the two harness versions]{Accuracy (in \%) of the teacher in the two harness versions and in the Lizard paper, with the binomial SE. All three agree within 0.9 points. The two subsets contain different questions, so their equal values are a coincidence.}
+\caption[Teacher accuracy in the two harness versions]{Teacher accuracy (in \%) in the two harness versions and in the Lizard paper, with the binomial SE. All three agree within 0.9 points. The two subsets contain different questions, so their identical scores are a coincidence.}
 \label{tab:teacher}
 \end{table}
 
-The paper used another harness version, so the real target of the reproduction is the teacher in each pipeline's harness. \Cref{tab:teacher} shows that both versions give almost the same teacher scores as the paper on all five short tasks, with the same mean. On MMLU, they differ from the paper by 0.7 and 0.9 points.
+Since the paper used yet another harness version, the real target of the reproduction is the teacher as scored by each pipeline's own harness. In practice the targets barely move. \Cref{tab:teacher} shows that both versions give almost the same teacher scores as the paper on all five short tasks, with the same mean, and differ from it on MMLU by only 0.7 and 0.9 points.
