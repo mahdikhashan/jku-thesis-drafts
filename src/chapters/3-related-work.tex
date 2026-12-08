@@ -1,0 +1,51 @@
+% Chapter 3
+\chapter{Related work}
+\label{ch:related}
+
+This chapter places Lizard among the methods that make attention cheaper. It first describes architectures that are trained from scratch with a cheaper attention, then methods that convert a pretrained transformer, and finally methods that combine a cheap mechanism with a small amount of exact attention.
+
+\section{Efficient alternatives to softmax attention}
+\label{sec:rw-architectures}
+
+Katharopoulos et al.~\cite{katharopoulos2020} showed that attention with a feature map can be written as a recurrent network with a matrix-valued state, which is the starting point of linear attention. Many variants change the feature map. Performer~\cite{performer} approximates the exponential of the softmax with positive random features, so that the linear form approximates softmax attention in expectation. cosFormer~\cite{cosformer} uses a ReLU feature map and a cosine re-weighting that gives nearby tokens a larger weight.
+
+Other variants change how the state forgets. RetNet~\cite{retnet} and RWKV~\cite{rwkv} multiply the state by a fixed exponential decay at every step. GLA~\cite{gla} computes the decay from the input, with one gate value for each key feature, and provides the chunkwise algorithm that \cref{sec:gpu} describes. Mamba~\cite{mamba} makes the parameters of a state space model depend on the input, and Mamba-2~\cite{mamba2} shows that this model is a form of gated linear attention with one scalar gate per position. DeltaNet~\cite{deltanet} and Gated DeltaNet~\cite{gateddeltanet} replace the additive update of the state with the delta rule, which overwrites old associations and improves the recall of facts from the context. The matrix memory of xLSTM~\cite{xlstm}, the mLSTM, has a forget gate, an exponential input gate and a normalizer state, which makes it a gated linear attention with a normalized output, close to the gated branch of Lizard.
+
+All these architectures are trained from scratch. To compete with pretrained transformers, they need a full pretraining run on a large corpus. This is the cost that linearization avoids.
+
+\section{Linearization of pretrained transformers}
+\label{sec:rw-linearization}
+
+Linearization methods reuse the weights of a pretrained transformer. T2R~\cite{t2r} replaces the softmax with a learned feature map and fine-tunes the whole model. SUPRA~\cite{supra} converts pretrained models into recurrent networks with a fraction of the cost of pretraining, but reports that the converted models are weaker at in-context learning and on long inputs. MOHAWK~\cite{mohawk} distills a transformer into a Mamba-2 variant in three steps, which first align the mixing matrices, then the hidden states and finally the full model. Mamba in the Llama~\cite{mambainllama} keeps a part of the teacher's attention layers and replaces the others with Mamba layers whose projections are initialized from the attention weights. Both MOHAWK and Mamba in the Llama train with the output distribution of the teacher. RADLADS~\cite{radlads} also uses the divergence to the teacher's output distribution in its final stage instead of the next-token loss on new data.
+
+Three methods are closest to Lizard, and \cref{tab:methods} compares them. LoLCATs~\cite{lolcats} trains Hedgehog feature maps with attention transfer and then LoRA weights with the next-token loss. Its attention has a sliding window with RoPE, and its linear part covers only the tokens before the window, with one denominator for both parts. The weights of a row therefore sum to one. Liger~\cite{liger} has no attention transfer and adds no parameters. It reuses the teacher's projections in a gated linear form with a fixed feature map, mixes it with a sliding window with equal factors of 0.5, and trains only LoRA weights. The equation of the window in the Liger paper has no RoPE, but the Liger code applies RoPE to the queries and keys of the window. Lizard~\cite{lizard} keeps the attention transfer of LoLCATs, but it computes the gated branch over all earlier tokens, adds a learned scalar gate and sink logits, and combines the two branches with a learned weight. \Cref{ch:lizard} describes it in detail.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lLLL@{}}
+\toprule
+\textbf{Part} & \textbf{Lizard~\cite{lizard}} & \textbf{LoLCATs~\cite{lolcats}} & \textbf{Liger~\cite{liger}} \\
+\midrule
+Feature map & Hedgehog, learned, one map for all heads of a layer & Hedgehog, learned, one map for each head & Softmax over the head dimension, no parameters \\
+Gate & One learned scalar per position & None & Computed from the key, no parameters \\
+Window & 128 keys, 4 sink logits, no RoPE & 64 keys, RoPE & 64 keys, RoPE in the code \\
+Linear part covers & All earlier tokens & Only tokens before the window & All earlier tokens \\
+Normalization & Each branch by its own sum & One sum for both parts & None in the linear part \\
+Training & Attention transfer, then LoRA & Attention transfer, then LoRA & LoRA only \\
+\bottomrule
+\end{tabularx}
+\caption[Comparison of Lizard, LoLCATs and Liger]{Comparison of the three linearization methods that are closest to this thesis, based on their papers and, where stated, their code.}
+\label{tab:methods}
+\end{table}
+
+Hauzenberger et al.~\cite{hauzenberger2026} distill transformer language models into students based on xLSTM. They observe that distilled students often fall short of their teachers on downstream tasks, define the goal of lossless distillation with win-and-tie rates between student and teacher, and add a stage that merges separately linearized experts into a single model. Applied to Llama, Qwen and Olmo models, their students recover most of the teacher's performance in many settings. This work shares the aim of Lizard and of this thesis, a student that matches its teacher, with a different recurrent architecture.
+
+\section{Hybrid and local attention}
+\label{sec:rw-hybrid}
+
+Several methods keep a small part of exact softmax attention next to a cheaper mechanism, because a fixed-size state cannot recall every token exactly. Based~\cite{based} combines linear attention with a small sliding window, the same idea that Lizard uses. DuoAttention~\cite{duoattention} keeps the full cache only for a few retrieval heads and gives the other heads a short window. A method guided by the Kullback--Leibler divergence~\cite{klselect} selects which layers keep softmax attention in a linearized model, and LoLA~\cite{lola} adds a small cache for the tokens that the linear state cannot recall.
+
+The question of which heads need exact attention has also been studied directly. Bick et al.~\cite{bick2025} describe \emph{gather-and-aggregate} heads: a few heads gather the information of a multiple-choice question and pass it to the position of the answer. In a pruned Llama-3.1-8B, disabling a single such head drops the MMLU accuracy from 66\% to 25\%, and recurrent models produce smoother attention patterns than the sharp patterns that these heads need. This finding is relevant for the MMLU results of this thesis, because MMLU is the benchmark on which linearized models lose the most.
+
+Jolicoeur-Martineau et al.~\cite{swabeatslinear} question whether the linear part is needed at all. They compare retrofitted linear attention with the simplest way to bound the cache: sliding-window attention with sinks, without any training. In their experiments, sliding-window attention with sinks performs as well as or better than most retrofitted linear attention models, with the largest differences on long-context and generative tasks. They conclude that with a limited training budget, a sliding window reduces the memory of inference more effectively than retrofitting linear attention. For Lizard, whose window branch is such a sliding window with sinks, this raises the question of how much the gated branch contributes. \Cref{ch:discussion} returns to this question.
