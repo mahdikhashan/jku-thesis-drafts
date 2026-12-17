@@ -106,7 +106,7 @@ Issues: none
 - Changed: the thesis has 9 chapters and approximately 41 pages of main text. Discussion and conclusion are one chapter now.
 - Changed: chapter 4 is the methodology. It gives the teacher, the student, the two stages and both training configurations in one table. It also explains the memory needs on the A10, the verification and the evaluation.
 - Changed: chapter 6 ends with the correction. Chapter 7 evaluates the correction in both settings. Chapter 8 starts with a short explanation of GPU kernels.
-- Removed: the duplicate table of the corrected model after stage 2. Table 7.2 now has a row for the first model.
+- Removed: the duplicate table of the RoPE model after stage 2. Table 7.2 now has a row for the first model.
 - Removed: the predictions, the shared-denominator variant and the paired tests. The second rewrite had them, and the author removed them earlier.
 
 ### 2026-12-08: Rewrite the thesis from zero after the feedback of the supervisor
