@@ -1,136 +1,219 @@
 % Chapter 4
-\chapter{Proposed method}
+\chapter{Reproduction methodology}
 \label{ch:method}
 
-\section{Analysis of the trained models}
-\label{sec:analysis}
+This chapter specifies what was reproduced before any result is interpreted. It defines the teacher and the student, the two training stages, the data and optimization settings of the two implementations, the checks that validate them, and the evaluation protocol. The Triton implementation is treated separately in \cref{ch:speed}, after the accuracy experiments have identified the model that it accelerates.
 
-The scores in the previous chapter show that the trained models are weak, but they do not show why. I therefore analyzed the trained checkpoints with four methods that look inside the model. All of them work on saved checkpoints, so they need no new training and run on the A10 machine.
+\section{Teacher and student architectures}
+\label{sec:teacher}
 
-\subsection{Layer-wise MSE}
-\label{sec:xai-layer}
+The teacher is Llama-3.2-1B~\cite{llama3}, a decoder-only transformer with 16 layers and a model width of $D = 2048$. Each attention block has 32 query heads with a head dimension of $d = 64$ and uses grouped-query attention with 8 key-value heads, each shared by a group of four query heads. The teacher applies RoPE with the base $500{,}000$ to its queries and keys and stores its weights in bf16. Its key-value cache needs $16 \cdot 2 \cdot 8 \cdot 64 \cdot 2$ bytes $= 32$~KiB per token.
 
-The first method runs the 16 stage 1 validation sequences (32,768 tokens) through the teacher. Each Lizard layer receives the input of the teacher layer, as in stage 1, and the method computes $1000 \times$ MSE for each layer and each head. The sum over the layers reproduces the stored stage 1 loss, exactly for the float32 checkpoints and within 0.1--0.2\% for the bf16 checkpoints. The teacher's output grows with the depth, so the method also reports the \emph{relative} MSE: the MSE divided by the mean square of the teacher's output. \Cref{fig:layer-mse} shows the results.
+The Lizard student keeps the teacher's projections $W_Q$, $W_K$, $W_V$ and $W_O$, its feed-forward blocks, normalizations, embeddings and output layer, and replaces only the attention computation (\cref{fig:lizard-layer}). For query position $i$, it computes a \emph{gated branch} with \cref{eq:gla} and a \emph{window branch} with \cref{eq:window}, and combines them as
+\begin{equation}
+\hat\vy_i = \hat\vy^{\text{gate}}_i + \alpha\, \hat\vy^{\text{win}}_i ,
+\label{eq:lizard}
+\end{equation}
+with one learned \emph{window weight} $\alpha$ per layer, before the output projection $W_O$. The window branch uses the last $w = 128$ keys and $m = 4$ sink logits. The gated branch uses Hedgehog maps $\phi_q$ and $\phi_k$ with a projection width of 128, so \cref{eq:hedgehog} gives 256 features per query or key, and a scalar gate $\gamma_i = \sigma(W_\gamma^\top \vx_i)$ per position. The feature maps and the gate are shared by all heads of a layer, while the values and the states remain specific to each head. The implementation repeats the 8 key-value heads to match the 32 query heads, as the teacher's own attention code does. Each query head therefore has its own state, although the four states of a group are identical, because a state depends only on the keys and values.
 
-\begin{figure}[ht]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{xai_layer_mse}
-\caption[Layer-wise MSE after stage 1]{Layer-wise MSE after stage 1 of the first Lizard model (Run~1), \code{window_rope}, six other Lizard runs (light gray) and the LoLCATs control (gray) on the 16 stage 1 validation sequences. The figure also shows the reproduction models with PyTorch and with Triton kernels after stage 1 (solid) and stage 2 (dashed) on 16 held-out sequences of 2048 tokens. (a)~$1000 \times$ MSE, the scale of the stage 1 loss. (b)~The MSE divided by the mean square of the teacher's output, on a log scale. PyTorch and Triton give almost the same values, so their lines lie on top of each other. The control has a lower error in every layer.}
-\label{fig:layer-mse}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.2mm]}, node distance=6mm,
+  box/.style={draw=#1, fill=#1!10, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt},
+  teacher/.style={box=teachercolor, text width=3.4cm},
+  lizard/.style={box=lizardcolor, text width=3.9cm},
+  small/.style={box=lizardcolor, text width=1.6cm},
+  opt/.style={draw=changecolor, fill=changecolor!8, dashed, rounded corners=1.5pt, align=center, inner sep=4pt, text width=3.9cm, line width=0.6pt},
+  arr/.style={->, draw=inksecondary, line width=0.6pt}]
+\node[box=teachercolor, text width=1.6cm] (x) at (0,0) {input $\vx_i$};
+\node[teacher] (proj) at (0,-1.35) {$W_Q,\ W_K,\ W_V$\\ \footnotesize teacher weights};
+\node[small, text width=1.7cm] (gate) at (-6.8,-3.0) {gate $W_\gamma$\\[1pt] \footnotesize $\gamma_i = \sigma(W_\gamma^\top \vx_i)$};
+\node[lizard] (phi) at (-3.6,-3.0) {feature maps $\phi_q,\ \phi_k$\\ \footnotesize Hedgehog, shared by the 32 heads};
+\node[opt] (rope) at (3.6,-3.0) {RoPE on $\vq,\ \vk$\\ \footnotesize not in the paper, see \cref{sec:rope-window}};
+\node[lizard] (gla) at (-3.6,-4.85) {\textbf{Gated branch}\\ \footnotesize all keys $t \le i$, weight decays with $\prod_{l=t+1}^{i}\gamma_l$, normalized};
+\node[lizard] (win) at (3.6,-4.85) {\textbf{Window branch}\\ \footnotesize softmax over the last 128 keys};
+\node[small] (sink) at (7.3,-4.85) {sink logits\\ $b_1, \dots, b_4$};
+\node[circle, draw=lizardcolor, fill=lizardcolor!10, inner sep=1.5pt, line width=0.6pt] (alpha) at (3.6,-6.35) {$\times\,\alpha$};
+\node[circle, draw=inksecondary, inner sep=1pt, line width=0.6pt] (plus) at (0,-7.05) {$+$};
+\node[teacher] (oproj) at (0,-8.1) {$W_O$\\ \footnotesize teacher weight};
+\node[box=teachercolor, text width=1.6cm] (y) at (0,-9.25) {output};
+\draw[arr] (x) -- (proj);
+\draw[arr] (x.west) -| (gate.north);
+\draw[arr] (proj.south) -- ++(0,-0.4) -| (phi.north);
+\draw[arr] (proj.south) -- ++(0,-0.4) -| (rope.north);
+\draw[arr] (phi) -- (gla);
+\draw[arr] (rope) -- (win);
+\draw[arr] (gate.south) |- node[pos=0.75, above, font=\footnotesize, text=inksecondary] {$\gamma_i$} (gla.west);
+\draw[arr] (sink.west) -- (win.east);
+\draw[arr] (proj.south) -- node[right, font=\footnotesize, text=inksecondary, pos=0.6] {$\vv$} (0,-4.85) -- (gla.east);
+\draw[arr] (0,-4.85) -- (win.west);
+\draw[arr] (win) -- (alpha);
+\draw[arr] (alpha) |- (plus);
+\draw[arr] (gla) |- (plus);
+\draw[arr] (plus) -- (oproj);
+\draw[arr] (oproj) -- (y);
+\node[box=lizardcolor, minimum width=4mm, minimum height=3mm, inner sep=0pt] (l1) at (-6.4,-8.65) {};
+\node[right=1mm of l1, font=\footnotesize, align=left] {Lizard parameters};
+\node[box=teachercolor, minimum width=4mm, minimum height=3mm, inner sep=0pt] (l2) at (-6.4,-9.45) {};
+\node[right=1mm of l2, font=\footnotesize, align=left] {teacher weights};
+\end{tikzpicture}%
+}
+\caption[Architecture of one Lizard attention layer]{One Lizard attention layer. The teacher's projections compute the queries $\vq$, keys $\vk$ and values $\vv$. The gated branch weights all earlier keys with the Hedgehog features and the product of the gates, the window branch applies softmax attention with sink logits to the last 128 keys, and the window output is scaled by the window weight $\alpha$. Blue parts are the Lizard parameters, and gray parts are the teacher's weights. The paper's layer has no RoPE. The dashed box marks the correction of \cref{sec:rope-window}.}
+\label{fig:lizard-layer}
 \end{figure}
 
-The MSE is small in the first layers and grows with the depth, similar to Figure~14 of the LoLCATs paper. Layer 15 alone gives 24--31\% of the stage 1 loss, and two of its heads, 14 and 23, give approximately 20\% of the loss in every Lizard checkpoint without RoPE. Even with the best recipe, the error has 24--56\% of the power of the teacher's output in each layer. The LoLCATs control, on the other hand, has a lower MSE than every Lizard checkpoint in every layer, by a factor of at least 3.0. Heads 14 and 23 give only 1.9\% of its loss, so the problem lies in the Lizard layer and not in these teacher heads. The reproduction models are trained with the MSE after $W_O$, so this measure before $W_O$ is not their training loss. In this measure, they reach 4.51 after stage 1, between Run~1 (3.25) and the paper's recipe in float32 (4.95). Like the Lizard runs without RoPE, they have their largest relative error in layer 2. After stage 2, their error grows to 6.31--6.33, because LoRA changes the queries, keys and values for the next-token loss, not for a copy of the teacher layer.
-
-\subsection{Attention weights}
-\label{sec:xai-weights}
-
-The second method computes the full weight matrix of each head for one sample of 1,024 tokens. For Lizard, this matrix is the gated weights plus $\alpha$ times the window weights. As a check, the weights times the values reproduce the layer's output. Each Lizard row is divided by its sum and compared with the teacher's row by the total variation (TV) distance. The method also measures the weight outside the window and on the first key. Similar to Figures 18--21 of the LoLCATs paper, \cref{fig:weights} shows the weights of the last 32 queries on the first 32 and the last 32 keys.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{attention_weights}
-\caption[Attention weights of head 0]{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher. The other rows are the first Lizard model, \code{window_rope} and the reproduction models with PyTorch and with Triton kernels, each after stage 1 and after stage 2. Each panel shows the weights of the last 32 queries on the first 32 keys (left of the dashed line) and on the last 32 keys. Each Lizard row is divided by its mean row sum, and the color scale goes from 0 to the largest value of each column. TV is the head's mean TV distance over the queries from position 128. The teacher has a sharp local pattern in layer 0, which the first Lizard model loses, while the models with RoPE in the window keep it.}
-\label{fig:weights}
-\end{figure}
-
-The trained checkpoints without RoPE reproduce a large part of the teacher's weights, with a mean TV distance of 0.31--0.33, compared with 0.71 for the start weights. However, the more local a teacher head is, the worse Lizard matches it. The correlation between the TV distance and the teacher's weight outside the window is between $-0.75$ and $-0.78$. Layer 15, head 14, is a local head in the teacher, which puts only 8.7\% of its weight outside the window, while Lizard puts 50--53\% there. Layer 0 is the worst layer, with a TV distance of 0.49--0.60. In the teacher, its heads 0 and 2 are sharp diagonals, and head 2 attends to the previous token. In the first Lizard model, these heads are almost empty. The output of layer 0 is small, so the MSE hardly shows this error. The models with RoPE in the window, in contrast, keep the diagonal of head 0 in \cref{fig:weights}, and \cref{sec:inside} compares the four models in all layers.
-
-\subsection{MSE by token position}
-\label{sec:xai-position}
-
-The third method splits the query positions into three buckets, 0--127, 128--511 and 512--2047, and computes the relative MSE for each layer and bucket. In the first bucket, all keys are inside the window, as in almost every PIQA and ARC-Easy prompt. There, the LoLCATs control computes the teacher's attention with a relative MSE of $8.4 \times 10^{-6}$ to $4.4 \times 10^{-5}$, the size of bf16 rounding. Lizard, in contrast, misses 35--63\% of the teacher's output (relative MSE 0.351--0.629 over 8 checkpoints), most of all in the layers 2 and 3. However, this error does not predict PIQA or ARC-Easy over the Lizard checkpoints, because the rank correlations are not significant. On its own, it cannot rank the stage 1 runs.
-
-\subsection{Branch decomposition}
-\label{sec:xai-branch}
-
-The fourth method asks which branch limits the fit. For each head and each bucket, it fits the teacher's output $\vy$ with a weighted sum of candidate outputs by least squares and reports the remaining error divided by $\|\vy\|^2$. The candidates are the trained gated branch (G), the trained window branch without RoPE and with the sinks (W), and an oracle window (WR). The oracle uses the teacher's scores with RoPE over the same 128 keys, without sinks and without trained parameters. The method fits every combination, for example G+W or G+WR, and also reports the error of the trained output. At the positions 0--127, WR equals the teacher's attention, and its error is indeed only $1.3 \times 10^{-5}$ in bf16, the size of rounding. \Cref{tab:branch-fit} summarizes the results.
+The gated branch normalizes its weights, so they sum to one in each row. The window weights sum to $\rho_i < 1$, because part of the normalization goes to the sinks. A row of the Lizard layer therefore has the total weight $1 + \alpha\rho_i$, which is larger than one for $\alpha > 0$, and the share of the window branch in a row is at most $\alpha/(1+\alpha)$. Every key inside the window receives weight from both branches. \Cref{tab:lizard-params} lists the new parameters. All of them are trained in stage 1, and they amount to approximately 0.024\% of the teacher's parameters. The written method has no RoPE in either branch. Without the authors' code, this statement describes the published equations and not what an unreleased implementation may do.
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}LL@{}}
+\begin{tabularx}{\linewidth}{@{}llrL@{}}
 \toprule
-\textbf{Comparison} & \textbf{Result} \\
+\textbf{Parameter} & \textbf{Shape} & \textbf{Count} & \textbf{Role and start value} \\
 \midrule
-W alone, positions 0--127, best weight for each head & 0.394--0.458: the window without RoPE explains only approximately 60\% of the teacher output \\
-G+W compared with W, positions 0--127 & 0.78--0.81$\times$: the gated branch helps only a little inside the window \\
-G+WR compared with WR alone, positions 512--2047 & 0.40--0.58$\times$: outside the window the gated branch gives a large part of the output \\
-G+WR compared with G+W, all positions & 1.9--2.1 times less error: a window with RoPE would halve the error \\
-Heads 14 and 23 of layer 15, WR alone & 0.017 and 0.134--0.136, compared with 0.57--0.62 and 0.90--0.94 for the trained output \\
-Best weight of G in the G+W fit & Median 0.55--0.81, not 1: the gated branch has too much weight \\
+$\phi_q$, $\phi_k$ & $64 \times 128$ each & 16,384 & Feature maps of the queries and keys, 256 features each \\
+$W_\gamma$ & $2048$ & 2,048 & Scalar gate; start value 0, so $\gamma_i = 0.5$ \\
+$b_1, \dots, b_4$ & 4 & 4 & Sink logits of the window branch; start value 0 \\
+$\alpha$ & 1 & 1 & Window weight; start value 1 \\
+\midrule
+Per layer & & 18,437 & \\
+All 16 layers & & 294,992 & The 16 per-layer sets together, not an additional set \\
 \bottomrule
 \end{tabularx}
-\caption[Results of the branch decomposition]{Results of the branch decomposition for the eight Lizard stage 1 checkpoints without RoPE. The values are the remaining errors divided by $\|\vy\|^2$.}
-\label{tab:branch-fit}
+\caption[Lizard parameters]{The trainable Lizard parameters. The start values are choices of this thesis, because the paper does not state them.}
+\label{tab:lizard-params}
 \end{table}
 
-The two heads with the largest error are window heads, and with RoPE in the window, their error would almost disappear. The gated branch is not the main limit, because it carries the long range outside the window. However, it has too much weight, because its weights always sum to 1.
+\section{Two-stage training}
+\label{sec:stages}
 
-\section{Motivation}
-\label{sec:motivation}
+Stage 1 is layer-wise attention transfer (\cref{fig:stages}). The teacher runs on the training text, and forward hooks record the input, the RoPE angles and the output of every attention block. The corresponding Lizard layer receives the same input, and only the Lizard parameters are trained. With $Y^l$ and $\hat{Y}^l$ the outputs of the teacher and the student in layer $l$, the paper writes the objective as
+\begin{equation}
+\mathcal{L}_{\text{stage 1}} = \frac{1}{N} \sum_{l=1}^{N} \left\| Y^{l} - \hat{Y}^{l} \right\|_F^2 .
+\label{eq:stage1}
+\end{equation}
+Both implementations of this thesis report 1000 times the mean squared error, the convention of the LoLCATs code. The constant factor does not change the updates of the Adam optimizer, apart from its small constant $\epsilon$. The two implementations differ in where they compare the outputs: the LoLCATs-based implementation compares the head outputs before $W_O$, and the paper-following implementation compares the output of the whole block after $W_O$, as \cref{eq:stage1} does. Their loss values are therefore not directly comparable.
 
-The prompts of the short tasks explain why the window is so important. The harness's write-out files contain the prompt of each answer option, and \cref{tab:prompt-length} gives the length of the longest option of each question. With approximately 4 characters per token, the 95th percentile is approximately 88 tokens for PIQA and 77 tokens for ARC-Easy. For almost every question, all keys are therefore inside the window of 128 tokens.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.2mm]},
+  box/.style={draw=#1, fill=#1!10, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=3.3cm, minimum height=1.1cm},
+  teacher/.style={box=teachercolor},
+  lizard/.style={box=lizardcolor},
+  loss/.style={draw=inksecondary, fill=white, rounded corners=1.5pt, align=center, inner sep=4pt, line width=0.6pt, text width=2.8cm, minimum height=1.1cm},
+  arr/.style={->, draw=inksecondary, line width=0.6pt}]
+\node[anchor=west, font=\bfseries] at (-1.9,1.75) {(a) Stage 1: attention transfer, for each layer $l$};
+\node[teacher, text width=2.4cm] (in) at (-0.4,0) {input $X^l$ of the teacher's attention block $l$};
+\node[teacher] (tatt) at (3.6,0.8) {teacher attention $l$\\ \footnotesize softmax with RoPE, frozen};
+\node[lizard] (latt) at (3.6,-0.8) {Lizard layer $l$\\ \footnotesize Lizard parameters trained};
+\node[loss] (mse) at (7.9,0) {MSE of the two outputs, averaged over the layers};
+\draw[arr] (in.east) -- ++(0.35,0) |- (tatt.west);
+\draw[arr] (in.east) -- ++(0.35,0) |- (latt.west);
+\draw[arr] (tatt.east) -| (mse.north);
+\draw[arr] (latt.east) -| (mse.south);
+\node[anchor=west, font=\bfseries] at (-1.9,-2.35) {(b) Stage 2: fine-tuning of the linearized model};
+\node[teacher, text width=2.4cm] (data) at (-0.4,-3.5) {training text};
+\node[lizard, text width=4.6cm] (model) at (3.6,-3.5) {linearized model: the teacher with all attention blocks replaced by Lizard layers, LoRA on $W_Q$, $W_K$, $W_V$};
+\node[loss] (nt) at (7.9,-3.5) {next-token loss};
+\draw[arr] (data) -- (model);
+\draw[arr] (model) -- (nt);
+\end{tikzpicture}
+\caption[The two training stages of Lizard]{The two training stages of Lizard. (a)~In stage 1, every Lizard layer receives the same input as the teacher's attention block that it replaces and learns to reproduce the teacher's output. The layers are trained independently. (b)~In stage 2, the Lizard layers replace the teacher's attention blocks, and the linearized model is fine-tuned end to end with LoRA. Gray boxes are frozen or fixed, blue boxes contain trained parameters.}
+\label{fig:stages}
+\end{figure}
+
+Stage 2 assembles the student and trains it with the next-token loss. LoRA with rank $r = 8$ and $\alpha_{\text{LoRA}} = 16$ on $W_Q$, $W_K$ and $W_V$ adds 1,179,648 trainable parameters, and adding $W_O$ increases this to 1,703,936. The LoLCATs-based implementation adapts all four projections and freezes the Lizard parameters, following the LoLCATs code. The paper-following implementation adapts three projections and keeps training the Lizard parameters. The paper does not state which of these choices it used. After training, the LoRA corrections are merged into the projections. Because stage 1 is where the student first deviates from the teacher, I evaluate stage 1 checkpoints as well, and compare them only with other stage 1 checkpoints.
+
+Besides this choice, the paper leaves a few details open, and \cref{tab:open-points} lists the choices of this thesis. The most consequential detail is the position information. The paper motivates its gate as a data-dependent alternative to fixed position encodings that learns relative position through its decay, and it describes its attention as a RoPE-free mechanism that is trained to reproduce the output of the teacher's attention with RoPE. The equation of the window uses the plain queries and keys, while the teacher's equation writes the rotation explicitly. The first experiments therefore follow the literal reading: no RoPE in either branch.
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}LL@{}}
 \toprule
-\textbf{Task} & \textbf{Median} & \textbf{95th percentile} & \textbf{Maximum} & \textbf{Longer than 512 characters} \\
+\textbf{Point} & \textbf{What the paper says} & \textbf{Choice of this thesis} \\
 \midrule
-PIQA & 132 & 355 & 1,106 & 1.1\% \\
-ARC-Easy & 139 & 311 & 802 & 0.3\% \\
+Sink term & The equation adds $\sum_j b_j$ to the denominator, but the text calls $b_j$ a logit & $\sum_j \exp(b_j)$, always positive \\
+Feature map & Exponential in Section 4, softmax in the hyperparameter table & Softmax \\
+Normalization & The parallel form is normalized, the recurrent form is not & Normalized \\
+Start values & Not given & As in \cref{tab:lizard-params} \\
+Lizard parameters in stage 2 & Not stated & Stated per experiment \\
+Position information & RoPE-free mechanism; no rotation in the window equation & No RoPE, until \cref{sec:rope-window} \\
+\bottomrule
+\end{tabularx}
+\caption[Points that the paper leaves open]{Points that the Lizard paper leaves open and the choices of this thesis.}
+\label{tab:open-points}
+\end{table}
+
+\section{Data, optimization and implementation variants}
+\label{sec:setup}
+
+Both implementations use the cleaned Alpaca data set~\cite{alpaca}, as the paper does. The training examples are concatenated and cut into sequences of exactly 2048 tokens, so every position holds a real token and no padding is needed. Each optimizer step uses 8 sequences, and each stage runs for two epochs. \Cref{tab:recipes} compares the two recipes with the paper. The \emph{LoLCATs-based implementation} places the Lizard layer into the open LoLCATs code base~\cite{lolcats}, which provides the two stages, the data pipeline and the evaluation, and the first runs used the recipe of its existing configurations. The \emph{paper-following implementation} is a small, self-contained training code that follows the paper in every setting that the paper states. I wrote it after the diagnosis of \cref{ch:diagnosis}, so it includes RoPE in the window from the start.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}LLL@{}}
+\toprule
+\textbf{Setting} & \textbf{Paper} & \textbf{LoLCATs-based} & \textbf{Paper-following} \\
+\midrule
+Examples, packing & 50,000 & 51,560; 4,714 sequences & 50,000; 4,049 sequences \\
+Tokens per epoch & approx.\ 10 million & 9.7 million & 8.3 million \\
+Steps per stage & not given & 1,178 & 1,012 \\
+Learning rates & $10^{-3}$, $5 \times 10^{-4}$ & $\mathbf{10^{-2}}$, $\mathbf{10^{-4}}$ & $10^{-3}$, $5 \times 10^{-4}$ \\
+Schedule & Cosine, 10\% warmup, min.\ $0.1\times$ & \textbf{Reduce on plateau} & As the paper \\
+Gradient clipping & 1.0 & \textbf{none} & 1.0 \\
+AdamW $\beta$ & (0.9, 0.99) & (0.9, 0.999) & (0.9, 0.99) \\
+LoRA targets & $W_Q$, $W_K$, $W_V$ & $W_Q$, $W_K$, $W_V$, $W_O$ & $W_Q$, $W_K$, $W_V$ \\
+Lizard parameters in stage 2 & not stated & frozen & trained \\
+Checkpoint & not stated & best validation loss & last step \\
+Seed & not stated & 0 & 42 \\
+RoPE in the window & no & no, except \cref{sec:rope-window} & yes \\
+\bottomrule
+\end{tabularx}
+\caption[Training configurations]{The training configurations of this thesis and the recipe of the paper (Section 5 and Table 13 of the paper). Bold entries mark the largest differences between the first runs and the paper. All use 8 sequences of 2048 tokens per step and two epochs per stage.}
+\label{tab:recipes}
+\end{table}
+
+The precision needs a precise statement. In both implementations, the model weights, including the trainable Lizard parameters, are stored in bf16, while the Lizard computations run in float32. Neither keeps float32 copies of the trainable weights, which is common practice in mixed-precision training and probably what the paper's FSDP-2 setup does. The optimizer therefore applies its updates directly to bf16 values. Selected experiments of \cref{ch:accuracy} store the whole model in float32 to test the effect of this rounding.
+
+The two implementations also differ in their hardware needs. The LoLCATs-based implementation builds the full $L \times L$ weight matrices of both branches in float32 and keeps the activations of all layers for the backward pass of stage 2. A measurement before the first run estimated 22 to 25~GB of GPU memory for stage 1 and 41 to 46~GB for stage 2, so its runs used a rented NVIDIA H200, where both stages take approximately 3 hours 50 minutes. The paper-following implementation runs on a single NVIDIA A10 with 24~GB, a GPU that the university provides. In stage 1, it runs the teacher once without gradients and then computes and backpropagates the loss of one Lizard layer at a time, so memory holds the computation graph of a single layer. In stage 2, it uses gradient checkpointing, which recomputes activations during the backward pass instead of storing them.
+
+\section{Implementation verification}
+\label{sec:verification}
+
+Verification began before the first training run, with mathematical references rather than training. I implemented every formula twice: once in the vectorized parallel form that the training uses, and once as a slow reference that follows the definition literally, with loops over the positions and the recurrent form of the gated branch. Tests compare the two in float64 and require a relative error below $10^{-10}$. They check that the two halves of each Hedgehog feature vector are positive and sum to one, that the gated branch agrees with its loop and recurrent forms, that the window with sinks agrees with its loop form, that future tokens receive no gradient, and that the gradients agree with finite differences.
+
+Integration tests then check that the new layer connects correctly to Llama. A tiny Llama with random float64 weights tests the conversion of the model, the head expansion, the use of the teacher's inputs in stage 1 and the cache for generation: the output computed token by token equals the parallel output up to rounding. In the limit of a pure softmax window, with the gated branch off, no sinks and an unlimited window, one Lizard layer with RoPE in the window reproduces Llama's attention to a relative error below $10^{-6}$. Every evaluation checks the loaded checkpoint for missing and unexpected weights.
+
+Numerical stabilization is part of the implementation as well. The window branch subtracts the largest score of each row, including the sink logits, before the exponential, and the denominator of the gated branch has a small lower bound. Both leave the formulas unchanged and prevent overflow and division by zero. These checks reduce the space of explanations for a reproduction failure, but they validate only the implemented equations, not every possible reading of the paper, and they cannot show whether training finds good parameters.
+
+\section{Evaluation and statistical analysis}
+\label{sec:evaluation}
+
+All evaluations use the LM Evaluation Harness~\cite{lmeval}, with the metrics of \cref{tab:benchmarks}, a batch size of 1 and no beginning-of-text token, so that teacher and student receive identical inputs. The LoLCATs-based runs use commit \code{b281b09}, which the LoLCATs repository specifies, and the paper-following runs use version 0.4. MMLU is the unweighted mean over its 57 subjects. No prompt is longer than 2048 tokens. For quick checks, an \emph{MMLU subset} of 5 questions per subject (285 questions) has a standard error of approximately 2.6 points. The two harness versions select different questions for it, so subset scores are compared only within one version, and all MMLU conclusions use all 14,042 questions.
+
+\Cref{tab:teacher} shows that the teacher reaches almost the same scores in both harness versions as in the paper. Each student is therefore compared primarily with the teacher in its own harness. Differences between two models are tested with the unpaired statistic $z$ of \cref{eq:z}, and a difference counts as clear if $|z| \ge 2$. Every training run uses one seed, so no standard error in this thesis includes the variation between training runs.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Task} & \textbf{Commit b281b09} & \textbf{Version 0.4} & \textbf{Paper} \\
+\midrule
+PIQA & 74.4 $\pm$ 1.0 & 74.6 $\pm$ 1.0 & 74.1 \\
+ARC-Easy & 65.3 $\pm$ 1.0 & 65.4 $\pm$ 1.0 & 65.4 \\
+ARC-Challenge & 36.3 $\pm$ 1.4 & 36.3 $\pm$ 1.4 & 36.4 \\
+HellaSwag & 63.7 $\pm$ 0.5 & 63.7 $\pm$ 0.5 & 63.8 \\
+WinoGrande & 60.1 $\pm$ 1.4 & 59.8 $\pm$ 1.4 & 60.0 \\
+Mean of the five zero-shot tasks & 60.0 & 60.0 & 59.9 \\
+MMLU, all questions & 31.7 $\pm$ 0.4 & 31.9 $\pm$ 0.4 & 31.0 \\
 \bottomrule
 \end{tabular*}
-\caption[Prompt lengths of PIQA and ARC-Easy]{Prompt lengths of PIQA and ARC-Easy in characters, measured on the longest answer option of each question.}
-\label{tab:prompt-length}
+\caption[Teacher accuracy in each harness]{Teacher accuracy in percent in the two harness versions and in the Lizard paper. The values after $\pm$ are the binomial standard errors that the harness reports. ARC-Challenge and HellaSwag use \code{acc_norm}.}
+\label{tab:teacher}
 \end{table}
-
-On such a prompt, the teacher computes softmax attention with RoPE over all tokens, and the LoLCATs control computes the same up to rounding. Lizard computes the gated branch over all tokens plus $\alpha$ times the window without RoPE over the same tokens. Lizard's window therefore has to do the teacher's work, but without RoPE it has no explicit position information to give the same weights. At the same time, the gated branch adds weight to tokens that the window already counts.
-
-The four methods agree with each other. The largest errors are in local heads, which need exact attention to nearby positions, while the window without RoPE has no explicit position information. The shared gate and $\alpha$ cannot compensate for a single head. The gated branch carries the long range, but it has too much weight at short positions. For PIQA and ARC-Easy, this ranks the window without RoPE as the most probable cause of the gap, the gated branch as the second and the Hedgehog maps as the third. However, the error at short positions does not predict the accuracy over the Lizard checkpoints. The analysis therefore shows the mechanism, but it does not replace the evaluation of each model. The direct test of the diagnosis is a window with RoPE.
-
-\section{Overview}
-\label{sec:overview}
-
-The proposed change, which I call \code{window_rope}, applies the teacher's RoPE to the queries and keys of the window branch only, as the Liger code does. The Lizard paper writes the window without RoPE, so the resulting model is an extension of Lizard, not its reproduction. I tested the change in both pipelines, with two different aims. In the LoLCATs pipeline, it is an option of the attention code and the only change compared with Run~1. The run keeps the feature dimension 128, the LoLCATs recipe and bf16, so a difference in the scores can only come from the window. In the reproduction pipeline, RoPE in the window is part of the attention layer, and the runs use the paper's recipe, once with the PyTorch code and once with the Triton kernels. These runs test whether the change, together with the reported recipe, reaches the reported scores.
-
-\section{RoPE in the window branch}
-\label{sec:rope-meaning}
-
-In the code, a function rotates the queries and keys of the window, while the feature maps receive them without RoPE. The kernel $\phi_q(\vq_i)^\top\phi_k(\vk_t)$ of the gated branch therefore gets no explicit position information. In the reproduction pipeline, both backends rotate the queries and keys before the window branch, so the Triton window kernel needs no change. This change has three important consequences. First, the window branch is not a linear attention but a softmax attention over the last 128 keys and the 4 sinks, and linearization applies only to the gated branch. RoPE in the window therefore changes neither the cost nor the memory. Each key is rotated only once, at its own position, when it goes into the cache. A RoPE score depends only on the distance (\cref{eq:rope}), so the rotated keys in the cache stay valid: $(R_i \vq_i)^\top (R_t \vk_t)$ at each new step is the score of the parallel form, provided that the model receives the true positions during generation.
-
-Second, inside the window the scores are now the teacher's scores. With RoPE, the window score is $(R_i\vq_i)^\top(R_t\vk_t)/\sqrt{d}$, as in the teacher, so for the keys inside the window, the window weights are proportional to the teacher's weights. Only the denominator differs, because it is the sum over the window and the sinks, not over all earlier keys. Without RoPE, the window knows which keys are inside it, but it has no explicit information about their order. Third, the two branches get separate tasks. The window gives the teacher's local attention, so the gated branch only has to approximate the part of the teacher's output that comes from keys outside the window. This moves the error of the linearization to the long range.
-
-\Cref{tab:rope-methods} compares where the different methods apply RoPE. The gated branch could also get RoPE, as in LoLCATs, with the kernel $\phi(R_i\vq_i)^\top\phi(R_t\vk_t)$, and the form would stay linear and recurrent. However, the Hedgehog map is not linear, so this kernel is not a function of the distance alone, and the code does not offer this option yet.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}lLL@{}}
-\toprule
-\textbf{Method} & \textbf{Window branch} & \textbf{Linear or gated branch} \\
-\midrule
-LoLCATs & RoPE & RoPE: the feature maps get the queries and keys after RoPE \\
-Lizard paper & No RoPE & No RoPE, position only from the gate \\
-Liger & Paper: no RoPE, code: RoPE & No RoPE \\
-\code{window_rope} (both pipelines) & RoPE & No RoPE, position only from the gate \\
-\bottomrule
-\end{tabularx}
-\caption[Where each method applies RoPE]{Where each method applies RoPE.}
-\label{tab:rope-methods}
-\end{table}
-
-\section{Predictions}
-\label{sec:predictions}
-
-The branch decomposition gives reference values for Run~1, which I converted into stage 1 losses before the run. The trained output of Run~1 converts to 3.25, and the best mix of the two trained branches (G+W) gives 2.96. A window with RoPE alone (WR) gives 2.43, and the trained gated branch together with such a window (G+WR) gives 1.20. Based on these values, I made six predictions for \code{window_rope} in the LoLCATs pipeline, which has the same setup as Run~1:
-\begin{enumerate}
-\item the stage 1 loss falls clearly below 3.25, probably below 2.96,
-\item the loss does not reach 1.20, because the gated branch keeps the weight 1,
-\item the relative MSE at the positions 0--127 falls clearly from 0.463, but stays above 0,
-\item the layers 0 and 15, and the heads 14 and 23 of layer 15, improve the most,
-\item the $\alpha$ of layer 0 rises above 0.042,
-\item PIQA and ARC-Easy increase, PIQA by at least 3.2 points.
-\end{enumerate}
-\Cref{ch:experiments} tests these predictions.

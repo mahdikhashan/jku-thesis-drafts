@@ -1,0 +1,144 @@
+% Chapter 8
+\chapter{Reproducing the speed}
+\label{ch:speed}
+
+The Lizard paper does not only claim accuracy. It also claims that its hardware-aware implementation of the gated branch is faster than the kernel of gated linear attention. This chapter answers the third research question. It first describes the claim and the algorithm of the paper, then the two Triton kernels that I wrote for the paper-following implementation, their verification and finally their speed.
+
+\section{The speed claim and the algorithm of the paper}
+\label{sec:kernel-claim}
+
+The speed of an attention implementation on a GPU depends as much on memory traffic as on arithmetic. A GPU has a large but slow main memory and a small, fast on-chip memory, and its Tensor Cores compute matrix products in 16-bit formats very quickly. An operation that reads and writes much data per arithmetic operation is therefore limited by the memory bandwidth. Efficient attention implementations split the computation into tiles that fit into the on-chip memory and avoid writing large intermediate results. FlashAttention~\cite{flashattention} does this for softmax attention with an \emph{online softmax}, which processes the keys of a row in blocks and keeps a running maximum and sum. For linear attention, the parallel form needs $O(L^2)$ work and the recurrent form processes one token after the other, which uses a GPU poorly. The \emph{chunkwise} form of GLA~\cite{gla} combines the two: it computes exact weights inside chunks of $C$ tokens and passes information between chunks through the recurrent state. The library flash-linear-attention~\cite{fla} implements this form in Triton~\cite{triton}, a Python-embedded language in which a GPU program describes the computation on one tile.
+
+The paper makes three claims about efficiency. First, in its Table~3, it compares the forward pass of its kernel for the gated branch with the GLA kernel of flash-linear-attention~\cite{fla} on an NVIDIA A100 GPU, for four input shapes with 32 heads and a head dimension of 128. Its kernel is 32 to 36\% faster at every shape. Second, it states that this improves the training throughput by up to 32\%. Third, it shows that the linearized model keeps a constant memory and a stable throughput for inputs of up to 32,000 tokens, while the teacher with FlashAttention-2 runs out of memory at long inputs. This thesis tests the first claim directly and the second with the training time of the paper-following implementation. The third requires inputs far beyond 2048 tokens and is not tested.
+
+The algorithm of the paper rests on one observation. In the parallel form of \cref{eq:gla}, the weight of key $t$ for query $i$ contains the product of the gates $\prod_{l=t+1}^{i} \gamma_l = c_i / c_t$, with the cumulative products $c_t = \prod_{l \le t} \gamma_l$. With an exponential feature map, $\phi(\vx) = \exp(W^\top\vx) \oplus \exp(-W^\top\vx)$, the factors $c_i$ and $1/c_t$ can be moved into the features as $\log c_i$ and $-\log c_t$ in the exponents. The queries and keys become $\tilde{Q}$ and $\tilde{K}$ with the gate absorbed, and the numerator of the gated branch is a single masked matrix product, $((\tilde{Q}\tilde{K}^\top) \odot M) V$, which runs on the Tensor Cores in bf16. The paper names the instability of the cumulative products in bf16 as its motivation: $c_t$ becomes very small after many tokens.
+
+Two points of this description matter for an implementation. First, the absorption works for the exponential feature map but not inside a softmax feature map. Adding $\log c_t$ to every element of a vector before a softmax does not change the softmax, so the gate would disappear. With the softmax form of \cref{eq:hedgehog}, which the hyperparameter table of the paper gives and my implementations use, the gate factors must instead multiply the features after the feature map, $\tilde{\phi}(\vq_i) = c_i\, \phi(\vq_i)$ and $\tilde{\phi}(\vk_t) = \phi(\vk_t) / c_t$, which is the same idea. Second, the absorbed factors cannot be used over a whole sequence. The factor $1/c_t$ grows exponentially with $t$: with a gate of 0.5 at every position, $-\log c_t = t \ln 2$ exceeds 88 after approximately 127 tokens, and $\exp(88)$ is the largest value that float32 and bf16 can represent. After 2048 tokens, $-\log c_t$ is approximately 1400. The verbatim description of the algorithm in Section~4 of the paper does not say how it avoids this overflow. A form that works in chunks, measuring the gates from the start of each chunk, solves the problem, and the next section describes it.
+
+\section{The gated kernel}
+\label{sec:kernels}
+
+The gated kernel computes the normalized gated branch of \cref{eq:gla} with the chunkwise form of GLA~\cite{gla}. For one head, let $\phi_q(\vq_i)$ and $\phi_k(\vk_t)$ be the features of size $F$ and $\vv_t$ the values of size $D$, and let $G_t = \sum_{l \le t} \log \gamma_l = \log c_t$ be the cumulative log gate. The weight of key $t$ for query $i \ge t$ is $A_{it} = \phi_q(\vq_i)^\top\phi_k(\vk_t)\, \exp(G_i - G_t)$, and the output is $\vy_i = \sum_t A_{it}\vv_t / D_i$ with the normalizer $D_i = \sum_t A_{it}$. The kernel divides the sequence into chunks of $C = 64$ tokens, as \cref{fig:chunks} shows. For chunk $n$, let \emph{start} be the value of $G$ at the last token before the chunk (0 for the first chunk) and \emph{end} the value at the last token of the chunk. Because the gates lie in $(0, 1)$, $G$ decreases along the sequence, and measured from these two points, the absorbed factors are at most one:
+\begin{equation}
+\tilde{\phi}_q(\vq_i) = \phi_q(\vq_i)\, e^{G_i - \text{start}}, \qquad \tilde{\phi}_k(\vk_t) = \phi_k(\vk_t)\, e^{\text{end} - G_t} .
+\label{eq:chunk-absorb}
+\end{equation}
+For a query in chunk $n$ and a key in an earlier chunk $m$, the decay factorizes as $e^{G_i - G_t} = e^{G_i - \text{start}_n} \cdot e^{\text{start}_n - \text{end}_m} \cdot e^{\text{end}_m - G_t}$, and all three factors are at most one. The first and the last factor are absorbed into the features, and the middle factor is the decay of the state between the chunks.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=7mm, y=7mm]
+\foreach \row in {0,...,3} {
+  \foreach \col in {0,...,3} {
+    \ifnum\col<\row
+      \fill[lizardcolor!22] (\col,-\row) rectangle ({\col+1},{-\row-1});
+    \fi
+  }
+  \fill[lizardcolor!75] (\row,-\row) -- (\row,{-\row-1}) -- ({\row+1},{-\row-1}) -- cycle;
+}
+\draw[inksecondary, line width=0.6pt] (0,0) rectangle (4,-4);
+\foreach \i in {1,...,4} {
+  \node[font=\footnotesize, text=inksecondary] at ({\i-0.5},0.35) {\i};
+  \node[font=\footnotesize, text=inksecondary] at (-0.35,{-\i+0.5}) {\i};
+}
+\node[font=\footnotesize, text=inksecondary] at (2,0.9) {chunk of the keys};
+\node[font=\footnotesize, text=inksecondary, rotate=90] at (-0.95,-2) {chunk of the queries};
+\fill[lizardcolor!75] (5.2,-0.6) -- (5.2,-1.2) -- (5.8,-1.2) -- cycle;
+\draw[inksecondary, line width=0.4pt] (5.2,-0.6) rectangle (5.8,-1.2);
+\node[anchor=west, font=\footnotesize] at (6.0,-0.9) {own chunk: exact $64 \times 64$ weights};
+\fill[lizardcolor!22] (5.2,-1.8) rectangle (5.8,-2.4);
+\draw[inksecondary, line width=0.4pt] (5.2,-1.8) rectangle (5.8,-2.4);
+\node[anchor=west, font=\footnotesize] at (6.0,-2.1) {earlier chunks: only through the state $\vS$};
+\draw[inksecondary, line width=0.4pt] (5.2,-3.0) rectangle (5.8,-3.6);
+\node[anchor=west, font=\footnotesize] at (6.0,-3.3) {later keys: no weight};
+\end{tikzpicture}
+\caption[Chunks of the gated kernel]{How the gated kernel divides the weights of one head into chunks of 64 tokens, shown for a sequence of four chunks. Each square stands for a block of $64 \times 64$ query-key pairs. The diagonal blocks are computed exactly, and earlier blocks reach a query only through the state.}
+\label{fig:chunks}
+\end{figure}
+
+The forward pass uses two Triton kernels. The first runs over the chunks in order and stores the state at the start of every chunk,
+\begin{equation}
+\vS_{n+1} = e^{\text{end}_n - \text{start}_n}\, \vS_n + \tilde{\Phi}_{k,n}^\top V_n, \qquad \vz_{n+1} = e^{\text{end}_n - \text{start}_n}\, \vz_n + \tilde{\Phi}_{k,n}^\top \mathbf{1},
+\label{eq:chunk-state}
+\end{equation}
+where $\tilde{\Phi}_{k,n}$ and $V_n$ hold the absorbed key features and the values of chunk $n$ as rows. The states $\vS_n \in \R^{F \times D}$ are stored in bf16, and the normalizer states $\vz_n$ in float32. The second kernel computes the outputs of all chunks in parallel, because each chunk needs only its own state. For the queries of chunk $n$, it adds the contribution of the earlier chunks, $\tilde{\Phi}_{q,n} \vS_n$, and the contribution of the chunk itself, $A_n V_n$, where $A_n = (\Phi_{q,n}\Phi_{k,n}^\top) \odot e^{G_i - G_t} \odot M$ is the $64 \times 64$ matrix of weights inside the chunk with the causal mask $M$. Inside a chunk, no single reference point keeps both absorbed factors below one, so the kernel multiplies the decay into the scores after the matrix product. The normalizer is computed in the same way from $\vz_n$ and the row sums of $A_n$, and the output is the ratio of the two. All matrix products use bf16 inputs on the Tensor Cores and accumulate in float32. The work and the memory grow linearly with the length: the states take $B \cdot H \cdot (L/64) \cdot F \cdot D$ values for a batch of $B$ sequences with $H$ heads.
+
+The backward pass follows from the forward pass. With the output gradient $d\vy_i$ and $\delta_i = d\vy_i^\top \vy_i$, the gradient of a weight is $dA_{it} = (d\vy_i^\top \vv_t - \delta_i)/D_i$, because the normalization makes the output depend on the weights both through the numerator and through $D_i$. A first backward kernel runs the recurrence of \cref{eq:chunk-state} in reverse order and computes the gradients of the states, $d\vS_{n-1} = e^{\text{end}_n - \text{start}_n} d\vS_n + \hat{\Phi}_{q,n}^\top dY_n$ and the same for $d\vz$, with the scaled query features $\hat{\phi}_q(\vq_i) = \tilde{\phi}_q(\vq_i)/D_i$. A second kernel then computes, for each chunk in parallel, the gradients of the query features, the key features and the values from the weights inside the chunk and the state gradients. The gradient of the gate follows from $\partial A_{it}/\partial G_i = A_{it}$ and $\partial A_{it}/\partial G_t = -A_{it}$, which gives $dG_j = \sum_f (\phi_{q,jf}\, d\phi_{q,jf} - \phi_{k,jf}\, d\phi_{k,jf})$. PyTorch computes this sum and propagates it through the cumulative sum, the logarithm of the sigmoid and the sum over the heads, which share the gate.
+
+Three numerical details keep the kernel close to the dense implementation. First, the weights inside a chunk are rounded to bf16 once, and the same rounded values enter the numerator and the normalizer. For a sequence of a single token, the output is then exactly $\vy_1 = A_{11}\vv_1 / A_{11} = \vv_1$, and the gradients of the features and of the gate are exactly zero, as in the exact formula. Second, the backward pass computes $\delta_i$ from a float32 copy of the output. When the gate decays strongly, a row is dominated by its own token, $\vy_i \approx \vv_i$, and $d\vy_i^\top\vv_i - \delta_i$ is a small difference of large terms. With the bf16 output, this difference is mostly rounding, and the gradient error was 8 to 11\%. With the float32 copy, it is 0.4 to 0.6\%. Third, the chunk size of 64 is a choice that I did not tune. A larger chunk computes more exact weights inside the chunk and stores fewer states, and a smaller chunk does the opposite. Each kernel tunes only its number of parallel threads and pipeline stages automatically at the first call on a GPU.
+
+\section{The window kernel}
+\label{sec:window-kernel}
+
+The window kernel computes the sliding-window attention with sink logits of \cref{eq:window} with the online softmax of FlashAttention~\cite{flashattention}. For each block of 64 queries, it reads the keys and values of the window in blocks of 64, computes the scores and updates a running maximum $m_i$, a running sum $l_i$ of the exponentials and the weighted sum of the values. Whenever a new block has a larger score, the running sum and the weighted sum are multiplied by $e^{m_i^{\text{old}} - m_i^{\text{new}}}$, so that every exponential is computed relative to the current maximum and none can overflow. The running maximum and sum start with the sink logits, $m_i = \max_j b_j$ and $l_i = \sum_j e^{b_j - m_i}$, so the sinks enter the normalization but contribute no value. The kernel never stores the weights. It stores the output and the logarithm of the normalizer, $\mathrm{lse}_i = m_i + \log l_i$. RoPE is applied to the queries and keys before the kernel, so the kernel itself needs no change for RoPE in the window.
+
+The backward pass recomputes the weights from the stored normalizer, $p_{it} = \exp(s_{it} - \mathrm{lse}_i)$, so it needs no stored weight matrix either. With $\delta_i = d\vy_i^\top\vy_i$, the gradient of a score is $ds_{it} = p_{it}(d\vy_i^\top\vv_t - \delta_i)$, which is the standard gradient of a softmax. One kernel computes the gradients of the queries from these score gradients, and a second kernel computes the gradients of the keys and the values. The gradient of a sink logit is $-\sum_i \exp(b_j - \mathrm{lse}_i)\,\delta_i$, because a sink contributes to the normalizer of every row but to no output, and PyTorch computes this sum.
+
+This online form of the softmax is also the standard stabilization that the dense implementation needs. A softmax that computes $\exp(s)$ directly overflows in float32 for scores above approximately 88, which LoRA training can produce. Subtracting the maximum of the row, including the sink logits, before the exponential leaves the result unchanged and prevents the overflow (\cref{sec:verification}).
+
+\section{Verification of the kernels}
+\label{sec:kernel-tests}
+
+The tests compare each kernel with the dense PyTorch implementation, which the tests of \cref{sec:verification} verify against the formulas. Both receive the same bf16 inputs, and the dense functions compute in float32. The tests require a relative error below 1\% for the outputs and below 3\% for the gradients. They cover sequences of 1, 77 and 150 tokens with chunks of 16 and 64, so that a sequence can end in a partial chunk or consist of a single token, a gate for each head, a strong decay with a total log gate below $-1000$, far beyond the range of the exponential, and the forward pass without gradients. For the window kernel, they cover windows of 8, 32 and 128 keys and a window without sinks. A final test compares a whole Lizard layer with both backends, including the gradients of all Lizard parameters. Without a GPU, the tests run in the Triton interpreter on the CPU, where the gated kernel stays within 0.3 to 0.4\% of the dense output and within 0.85\% for the gradients, and the window kernel within approximately 0.5\%.
+
+To check that the tests can detect errors, I removed each of seven terms from the gated kernel, one at a time, and each change made 3 to 5 tests fail. On the A10, 10 of the 11 kernel tests passed. The test of the whole layer failed for one value: the gradient of the window weight $\alpha$ was 96.28 with the kernels and 85.92 with the dense code. This gradient is a single sum of 10,240 products that largely cancel. The random weights of the test produce attention scores with a standard deviation of approximately 12, so the window softmax is almost one-hot, and small bf16 differences in the window output change the sum by several percent. In the interpreter, the same test with weights of a standard deviation of 0.1 kept all gradients within 0.51\% over 24 seeds. A second effect contributes as well: the window backward pass computes $\delta_i$ from the bf16 output, which gave an error of approximately 2\% in the query and key gradients for an almost one-hot softmax, and a float32 copy, as in the gated kernel, lowered it to 0.45\%. Both changes have so far only been tested in the interpreter.
+
+The strongest evidence that the kernels compute the same function comes from training. \Cref{fig:training-curves} shows the training loss of the two paper-following runs, which differ only in the backend. In both stages, the two curves lie on top of each other. Stage 1 ended at a loss of 1.3118 with the dense code and 1.3106 with the kernels, stage 2 at 1.3838 and 1.3828, and the gradient norms at the end of stage 2 differ by 0.0013. After stage 1, the relative error of the block output is 0.4867 and 0.4866 on 16 held-out sequences, the mean total variation distance to the teacher's weights 0.3068 and 0.3067, and no layer differs by more than 0.0017 in its relative error. After stage 2, the differences grow to at most 0.05 in the relative error of a layer, because small differences in the order of the floating-point operations accumulate over 1,012 more steps. On the six benchmarks, the two final models differ by at most 1.2 points per task, within approximately one standard error (\cref{tab:table9}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{training_curves}
+\caption[Training loss with both backends]{Training loss of the paper-following implementation with the dense PyTorch code and with the Triton kernels, as a running mean over 20 steps. (a)~Stage 1, $1000 \times$ MSE of the block outputs (log scale). (b)~Stage 2, the next-token loss. The two runs use the same data, seed and recipe. The legend gives the time per optimizer step on one NVIDIA A10.}
+\label{fig:training-curves}
+\end{figure}
+
+\section{Speed}
+\label{sec:kernel-results}
+
+I repeated the comparison of Table~3 of the paper on the A10, with the same four shapes, 32 heads and a head dimension of 128. The inputs are random features in bf16 and random log gates in float32, and each kernel receives them in its own memory layout. As in the paper, only the forward pass is timed. The time is the median of the Triton benchmarking function after 25~ms of warmup over 100~ms of repetitions, after each kernel has tuned itself. Besides the GLA kernel \code{chunk_gla}, the paper's baseline, I timed \code{chunk_simple_gla} of flash-linear-attention, which has one gate per head, the same gate shape as Lizard. \code{chunk_gla} has one gate value per key feature, so its gate tensor is as large as the keys. All three kernels compute the same numerator, and the Lizard kernel also computes the normalizer, so it does slightly more work. The measurements used PyTorch 2.14 and Triton 3.8 with a release of flash-linear-attention from October 2026.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{A10, this thesis (ms)}} & & \multicolumn{2}{c}{\textbf{A100, paper (ms)}} \\
+\cmidrule(lr){2-4}\cmidrule(l){6-7}
+\textbf{Batch $\times$ length} & \textbf{GLA} & \textbf{Simple GLA} & \textbf{Lizard} & \textbf{GLA / Lizard} & \textbf{GLA} & \textbf{Lizard} \\
+\midrule
+$16 \times 2048$ & 16.93 & 7.88 & 5.58 & 3.03 & 4.29 & 3.25 \\
+$16 \times 4096$ & 34.35 & 16.32 & 11.08 & 3.10 & 8.77 & 6.50 \\
+$16 \times 8192$ & 73.20 & 33.45 & 23.88 & 3.07 & 18.90 & 13.80 \\
+$32 \times 8192$ & out of memory & 64.35 & 45.58 & -- & 36.74 & 27.22 \\
+\bottomrule
+\end{tabular*}
+\caption[Forward time of three kernels for the gated branch]{Median forward time of three kernels for the gated branch on one NVIDIA A10 (24~GB), at the four shapes of Table~3 of the Lizard paper (32 heads, head dimension 128, bf16), compared with the times of the paper on an A100. GLA is \code{chunk_gla} and Simple GLA \code{chunk_simple_gla} of flash-linear-attention, and Lizard is the gated kernel of \cref{sec:kernels}. Each value is a single measurement.}
+\label{tab:kernel-latency}
+\end{table}
+
+\Cref{tab:kernel-latency} shows the result. The Lizard kernel was the fastest at all four shapes: 3.03 to 3.10 times faster than \code{chunk_gla} and 1.40 to 1.47 times faster than \code{chunk_simple_gla}, and at a batch of 32 sequences of 8,192 tokens, \code{chunk_gla} ran out of memory. The claim of the paper therefore holds in its direction. The comparison with \code{chunk_simple_gla} is the fairer one, because it has the same gate shape and computes the same numerator, so its gap of 1.40 to 1.47 comes from the implementation. The larger gap to \code{chunk_gla} has two parts: the gate shape, because \code{chunk_simple_gla} is already 2.1 to 2.2 times faster than \code{chunk_gla}, and the implementation. The gap to \code{chunk_gla} is also much larger on the A10 than the 1.32 to 1.36 that the paper reports on the A100. A probable reason is the memory traffic. The gate tensor of \code{chunk_gla} is stored in float32 and is as large as the queries and keys together, approximately 4~GiB at the largest shape, and the A10 has approximately 3.4 times less memory bandwidth than the A100. The version of flash-linear-attention also differs from the one of the paper, and I did not run a profiler, so this explanation remains a hypothesis.
+
+Two further observations describe the Lizard kernel itself. Its time grows linearly with the number of tokens, with 169 to 182~$\mu$s per 1,000 tokens at all four shapes, as the chunkwise form predicts. An estimate of the bytes that it reads and writes at the smallest shape, approximately 3.2~GB in 5.58~ms, gives approximately 580~GB/s, close to the 600~GB/s of the A10, while its arithmetic uses only approximately 15\% of the bf16 peak of the GPU. The kernel is therefore limited by the memory bandwidth, not by the Tensor Cores, and a faster version would have to move fewer bytes, for example by fusing the computation of the states and the outputs into one kernel.
+
+In training, the kernels replace both branches, in the forward and the backward pass. With the same recipe on the same A10, stage 1 took 2.27 seconds per optimizer step instead of 10.25 seconds with the dense code, 4.5 times faster, and stage 2 took 1 hour 24 minutes instead of 5 hours 35 minutes, 4.0 times faster. The stage 2 times include loading the model and saving the checkpoint, so 4.0 is a lower bound for the training steps alone. A full training of both stages takes approximately two hours with the kernels. This speedup over a dense implementation is much larger than the 32\% that the paper reports for the training throughput, but the two numbers have different baselines: the paper compares with GLA kernels, and this thesis with the dense $L \times L$ computation.
+
+The kernels also speed up the evaluation. \Cref{tab:eval-time} gives the time of a full MMLU evaluation, 56,168 log-likelihood computations with a batch size of 1. No model was compiled with \code{torch.compile}, so all models run with the same level of optimization: the teacher uses the attention of the \code{transformers} library, and the Lizard models use either the dense PyTorch code or the Triton kernels. Each time is a single measurement. The stage 1 and stage 2 checkpoints of the same backend use the same inference code: the stage 1 checkpoint inserts its Lizard parameters into the teacher, and the stage 2 checkpoint has its LoRA corrections merged into the projections. Their differences of 6\% for the dense code and 7\% for the kernels therefore indicate the variation between repeated measurements, which the single runs cannot quantify. With this caveat, the kernels made the evaluation 2.3 to 2.6 times faster than the dense code. The teacher, however, was still 1.7 times faster than the model with the kernels. At the lengths of these benchmarks, at most 2048 tokens, the linearized model is therefore not faster than the teacher's softmax attention. The advantage of linear attention is expected at longer inputs, which this thesis does not measure.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+\textbf{Model} & \textbf{Attention code} & \textbf{Time} & \textbf{Requests per second} \\
+\midrule
+Teacher & Softmax attention of \code{transformers} & 9 min 6 s & 102.7 \\
+Lizard, stage 1 & Dense PyTorch & 36 min 30 s & 25.6 \\
+Lizard, stage 2 & Dense PyTorch & 34 min 28 s & 27.2 \\
+Lizard, stage 1 & Triton kernels & 14 min 14 s & 65.7 \\
+Lizard, stage 2 & Triton kernels & 15 min 14 s & 61.4 \\
+\bottomrule
+\end{tabular*}
+\caption[Time of the MMLU evaluation]{Time of a full MMLU evaluation (56,168 log-likelihood computations, batch size 1) on one NVIDIA A10 in version 0.4 of the harness, from the progress bar of the harness, for the models of the paper-following implementation and the teacher. Each value is a single measurement. The tokenization takes another 2 min 25 s to 2 min 36 s in each run.}
+\label{tab:eval-time}
+\end{table}

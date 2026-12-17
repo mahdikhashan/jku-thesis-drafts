@@ -98,6 +98,35 @@ Issues: #4
 
 ## Entries
 
+### 2026-12-17: Consolidate the two rewrites into one shorter thesis
+
+Issues: none
+
+- Changed: the thesis joins the rewrite of PR #132 and a second, shorter rewrite. It keeps the shorter structure and the careful tone of the second rewrite. It keeps the explanations, the figures and the facts of PR #132.
+- Changed: the thesis has 9 chapters and approximately 41 pages of main text. Discussion and conclusion are one chapter now.
+- Changed: chapter 4 is the methodology. It gives the teacher, the student, the two stages and both training configurations in one table. It also explains the memory needs on the A10, the verification and the evaluation.
+- Changed: chapter 6 ends with the correction. Chapter 7 evaluates the correction in both settings. Chapter 8 starts with a short explanation of GPU kernels.
+- Removed: the duplicate table of the RoPE model after stage 2. Table 7.2 now has a row for the first model.
+- Removed: the predictions, the shared-denominator variant and the paired tests. The second rewrite had them, and the author removed them earlier.
+
+### 2026-12-08: Rewrite the thesis from zero after the feedback of the supervisor
+
+Issues: none
+
+- Changed: the thesis is written again from zero. The story follows the three research questions: the accuracy, the cause of the gap and the speed. The two code bases are no longer the frame of the story.
+- Changed: the title is "Reproducing Lizard: Accuracy and Efficiency of a Linearized Language Model". The abstract has no numbers and no names of code bases.
+- Changed: the thesis has 10 chapters. Chapters 1 to 4 give the introduction, the background, the related work and the method. Chapters 5 to 8 give the accuracy, the cause of the gap, the reported accuracy and the speed. Chapters 9 and 10 give the discussion and the conclusion.
+- Changed: each chapter has sections only, with no subsections. Each section has at least two paragraphs.
+- Changed: chapter 2 defines all terms step by step. It covers softmax, heads, the causal mask, RoPE, gates, sinks, distillation, LoRA, MMLU, 5-shot, the standard error and GPU kernels.
+- Changed: related work is now its own chapter. It cites the xLSTM distillation paper and "Sliding-window beats linear attention".
+- Added: chapter 4 explains the teacher, the student layer, the 256 features, the trainable parameters and the two stages. Section 4.4 quotes what the paper says about RoPE.
+- Added: chapter 6 has full tables of the error by position and of the branch decomposition. The predictions of the old chapter 4 are removed.
+- Added: chapter 8 explains the forward and the backward pass of both kernels, the choice of chunks, the tests and the timing setup.
+- Changed: Figures 6.1, 6.2, 6.3, 6.4 and 6.5 show fewer models. The Triton model is shown only in chapter 8.
+- Changed: Figure 4.2 shows the layer-wise training of stage 1. Figure 8.1 has no grid lines.
+- Removed: the figures of the share of the teacher, of stage 1 against stage 2 and of the kernel latency. The kernel latency is a table now.
+- Added: two references: Hauzenberger et al. (ICML 2026) and Jolicoeur-Martineau et al. (2026).
+
 ### 2026-11-18: Remove four parts and show Figure 3.5 as a bar chart
 
 Issues: none

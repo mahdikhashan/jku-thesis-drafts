@@ -2,94 +2,118 @@
 \chapter{Background}
 \label{ch:background}
 
+This chapter introduces the general concepts that the rest of the thesis builds on: softmax attention, rotary position embeddings, linear and gated linear attention, sliding-window attention with sinks, distillation, low-rank adaptation and the evaluation of language models. Readers who know these concepts can skip the chapter. Everything that is specific to Lizard or to my experiments follows in \cref{ch:method}.
+
 \section{Softmax attention}
 \label{sec:softmax}
 
-A decoder-only transformer~\cite{vaswani2017} is a stack of layers, and each layer has an attention block and an MLP block. In the following, a sequence has the positions $1, \dots, L$. At position $i$, an attention head has the query $\vq_i$, and each position $t$ has a key $\vk_t$ and a value $\vv_t$, with the head dimension $d$. The attention block projects its input $\vx_i$ into queries, keys and values with the matrices $W_Q$, $W_K$ and $W_V$, and each head computes a weighted mean of the earlier values:
+A language model processes a text as a sequence of \emph{tokens}, where a token is a word or a part of a word. Each token has a position in the sequence, $i = 1, \dots, L$, where $L$ is the length of the sequence. The model first maps each token to a vector, its \emph{embedding}, and then transforms these vectors with a stack of layers. In this section, $\vx_i \in \R^{D}$ denotes the vector that an attention layer receives at position $i$, and $D$ is the hidden size of the model. 
+
+An attention layer first computes three vectors at every position with three learned matrices: a \emph{query} $\vq_i = W_Q \vx_i$, a \emph{key} $\vk_i = W_K \vx_i$ and a \emph{value} $\vv_i = W_V \vx_i$, each of dimension $d$. The query of position $i$ describes what this position looks for, the key of position $t$ describes what position $t$ offers, and the value of position $t$ is the information that position $t$ passes on. The \emph{score} of query $i$ and key $t$ is the scaled dot product $s_{it} = \vq_i^\top \vk_t / \sqrt{d}$. The \emph{softmax} function turns a vector of scores into weights that are positive and sum to one,
 \begin{equation}
-\vy_i = \sum_{t=1}^{i} \frac{\exp\!\left(\vq_i^\top \vk_t / \sqrt{d}\right)}{\sum_{j=1}^{i} \exp\!\left(\vq_i^\top \vk_j / \sqrt{d}\right)}\, \vv_t .
+\mathrm{softmax}(\mathbf{s})_t = \frac{\exp(s_t)}{\sum_{j} \exp(s_j)} .
+\label{eq:softmax-fn}
+\end{equation}
+In a language model, a position may only use the positions before it and itself, because the model predicts each token from the tokens before it. This restriction is the \emph{causal mask}. In matrix form, with the queries, keys and values of all positions as the rows of $Q$, $K$ and $V \in \R^{L \times d}$, softmax attention computes
+\begin{equation}
+Y = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d}} + M\right) V, \qquad M_{it} = \begin{cases} 0 & t \le i, \\ -\infty & t > i, \end{cases}
 \label{eq:softmax}
 \end{equation}
-The sum stops at $i$, so a token can only see the tokens before it. This is called the causal mask. The output projection $W_O$ then mixes the heads. The weights of a row are positive and sum to 1, so each output is a weighted mean of the values. These weights can be very sharp. For example, a head can put almost all of its weight on the previous token.
+where the softmax acts on each row and the mask matrix $M$ sets the weights of all later positions to zero. Row $i$ of the result is $\vy_i = \sum_{t \le i} a_{it} \vv_t$ with the \emph{attention weights} $a_{it} = \mathrm{softmax}(\mathbf{s}_i)_t$. The output of a position is therefore a convex combination of the values of the earlier positions. 
 
-The teacher in this thesis is Llama-3.2-1B~\cite{llama3}. It has 16 layers, a hidden size of 2048 and 32 attention heads with a head dimension of 64. The keys and values use only 8 heads, and each of them is shared by a group of query heads. For a sequence of length $L$, \cref{eq:softmax} computes $L^2/2$ scores in each head, so the computation time grows with $L^2$. During generation, each new token needs the keys and values of all earlier tokens, so the cache grows with $L$, and so does the time per new token.
+A layer computes several attentions in parallel, the \emph{heads}. Each head has its own projections of dimension $d$, and the outputs of all heads are concatenated and mixed by an output matrix $W_O$.  To save memory, many recent models share keys and values between heads. In \emph{grouped-query attention}, which Llama~3 uses~\cite{llama3}, a model has fewer key-value heads than query heads, and each key-value head serves a group of query heads.
+
+Each head computes one score for every pair of positions, so the computation time grows with $L^2$. When the model generates text, it produces one token at a time. To avoid recomputing the keys and values of all earlier positions at every step, it stores them in the \emph{key-value cache}. The cache grows by one key and one value per head and layer for every new token, so its memory grows with $L$, and so does the time to compute the attention for each new token.
 
 \section{Rotary position embedding}
 \label{sec:rope}
 
-\Cref{eq:softmax} contains no information about positions, so a transformer must add it in some way. Llama uses the rotary position embedding (RoPE)~\cite{roformer}. RoPE splits each query and key into pairs of numbers and rotates each pair by an angle that grows with the position, and each pair rotates at its own speed. With $R_i$ as the rotation for position $i$, the score becomes
+The scores of \cref{eq:softmax} do not depend on the positions of the tokens, only on their vectors. A transformer therefore needs a way to tell the model where each token is. Many recent models, including Llama, use the \emph{rotary position embedding} (RoPE)~\cite{roformer}, which encodes the position by rotating the query and key vectors.
+
+RoPE splits a vector of even dimension $d$ into $d/2$ pairs of coordinates and rotates each pair in its plane. Pair $j = 0, \dots, d/2 - 1$ has the frequency $\theta_j = b^{-2j/d}$, where $b$ is a fixed base. At position $i$, the pair $(x_{2j}, x_{2j+1})$ is rotated by the angle $i\theta_j$:
 \begin{equation}
-\left(R_i \vq_i\right)^\top \left(R_t \vk_t\right) = \vq_i^\top R_{t-i}\, \vk_t .
+\begin{pmatrix} x'_{2j} \\ x'_{2j+1} \end{pmatrix} = \begin{pmatrix} \cos i\theta_j & -\sin i\theta_j \\ \sin i\theta_j & \cos i\theta_j \end{pmatrix} \begin{pmatrix} x_{2j} \\ x_{2j+1} \end{pmatrix} .
+\label{eq:rope-pair}
+\end{equation}
+The rotation $R_i \in \R^{d \times d}$ of position $i$ is the block-diagonal matrix of these $d/2$ rotations. RoPE applies $R_i$ to the query and the key at position $i$ before the score is computed.
+
+Rotations are orthogonal, and the rotation by angle $i\theta$ followed by the inverse rotation by angle $t\theta$ is the rotation by $(t - i)\theta$. The score of query $i$ and key $t$ therefore depends only on the distance between the two positions:
+\begin{equation}
+\left(R_i \vq_i\right)^\top \left(R_t \vk_t\right) = \vq_i^\top R_i^\top R_t\, \vk_t = \vq_i^\top R_{t-i}\, \vk_t .
 \label{eq:rope}
 \end{equation}
-The rotation matrices are orthogonal, so the score depends only on the distance $t - i$ and not on the absolute positions. Llama-3.2-1B uses the base frequency 500,000. RoPE needs no extra memory, because a key is rotated only once, at its own position, and the cache keeps the rotated key.
+This property lets a head find a token at a fixed distance, for example the previous token, from the positions alone. Llama~3 uses the base $b = 500{,}000$ and adjusts the frequencies for long contexts~\cite{llama3}. A key is rotated once, at its own position, and the cache stores the rotated key. RoPE therefore needs no extra memory. Without any position encoding, a causal transformer can still infer some position information from its hidden states~\cite{haviv2022,kazemnejad2023}, but it has no explicit signal for the distance between two tokens.
 
-RoPE plays a central role in this thesis. With RoPE, a head can find \enquote{the token one position back} from the positions alone. Without RoPE, a head has no explicit position information. It can still use the position information that the hidden states carry, because causal transformers learn positions even without explicit encodings~\cite{haviv2022,kazemnejad2023}.
-
-\section{Linear attention}
+\section{Linear attention and gated linear attention}
 \label{sec:linear}
 
-Linear attention~\cite{katharopoulos2020} replaces the exponential $\exp(\vq^\top\vk/\sqrt{d})$ with a product $\phi(\vq)^\top \phi(\vk)$ of a feature map $\phi$ with positive values. This gives the output
+Linear attention~\cite{katharopoulos2020} replaces the exponential of the score with a product of \emph{feature maps}. A feature map $\phi: \R^d \to \R^f$ maps a query or key to $f$ non-negative features, and the weight of key $t$ for query $i$ becomes proportional to $\phi(\vq_i)^\top \phi(\vk_t)$:
 \begin{equation}
-\vy_i = \frac{\sum_{t=1}^{i} \phi(\vq_i)^\top \phi(\vk_t)\, \vv_t}{\phi(\vq_i)^\top \sum_{j=1}^{i} \phi(\vk_j)} .
+\vy_i = \frac{\sum_{t \le i} \phi(\vq_i)^\top \phi(\vk_t)\, \vv_t}{\sum_{t \le i} \phi(\vq_i)^\top \phi(\vk_t)} .
 \label{eq:linear}
 \end{equation}
-When $\phi(\vq_i)$ is moved out of the sums, the sums no longer depend on the query. The model can therefore keep them as a state and add a single term for each new token:
+The denominator \emph{normalizes} the weights: it divides each weight by the sum of the weights of the row, so that the weights of a row sum to one, as in softmax attention. Because $\phi(\vq_i)$ does not depend on $t$, it can be moved out of both sums. The two sums then depend only on the keys and values up to position $i$, and they can be kept as a \emph{state} that is updated with one term per token:
 \begin{equation}
-\vS_i = \vS_{i-1} + \phi(\vk_i)\, \vv_i^\top, \qquad \vz_i = \vz_{i-1} + \phi(\vk_i), \qquad \vy_i = \frac{\vS_i^\top \phi(\vq_i)}{\phi(\vq_i)^\top \vz_i} .
+\vS_i = \vS_{i-1} + \phi(\vk_i)\, \vv_i^\top, \qquad \vz_i = \vz_{i-1} + \phi(\vk_i), \qquad \vy_i = \frac{\vS_i^\top \phi(\vq_i)}{\vz_i^\top \phi(\vq_i)} .
 \label{eq:linear-recurrent}
 \end{equation}
-The state $\vS_i$ has the fixed size $f \times d$ for $f$ features, so the time per new token is constant. The price is accuracy, because a fixed-size state cannot store every detail of a long text.
+The state $\vS_i \in \R^{f \times d}$ and the normalizer $\vz_i \in \R^{f}$ have a fixed size, so the memory for generation is constant and the time per token does not grow with the length. \Cref{eq:linear} is the \emph{parallel form}, which computes all positions at once, and \cref{eq:linear-recurrent} is the \emph{recurrent form}, which computes one position after the other. Both give the same output.
 
-The choice of $\phi$ decides how well \cref{eq:linear} can copy softmax attention. Hedgehog~\cite{hedgehog} learns the feature map from a matrix $W \in \R^{d \times f}$ and two exponentials:
+The feature map decides how well linear attention can imitate softmax attention. The Hedgehog feature map~\cite{hedgehog} learns a matrix $W \in \R^{d \times f'}$ and applies the softmax to the projected vector and to its negative,
 \begin{equation}
-\phi(\vx) = \left[\, \mathrm{softmax}(W^\top \vx) \oplus \mathrm{softmax}(-W^\top \vx) \,\right] ,
+\phi(\vx) = \mathrm{softmax}(W^\top \vx) \oplus \mathrm{softmax}(-W^\top \vx) ,
 \label{eq:hedgehog}
 \end{equation}
-where $\oplus$ joins two vectors, so each query and each key gets $2f$ positive features. Hedgehog trains $W$ so that the weights of linear attention look like those of softmax attention: positive, monotonic in the score and sometimes sharp. The Lizard paper gives the form with $\exp$ in its Section~4 but the softmax form in its Table~13. The code of this work uses the softmax form.
+where $\oplus$ concatenates two vectors. A query or key of dimension $d$ thus becomes $f = 2f'$ non-negative features. Hedgehog trains $W$ so that the weights of linear attention become close to the weights of softmax attention, including their sharp patterns. Some descriptions use the exponential in place of the softmax in \cref{eq:hedgehog}, and the Lizard paper uses both forms in different places. The two forms differ only by a positive factor for each half of the feature vector, but the difference matters for an efficient implementation (\cref{sec:kernel-claim}).
 
-\section{Gated linear attention}
-\label{sec:gla}
-
-Plain linear attention gives the same weight to old and new tokens. Gated linear attention (GLA)~\cite{gla} therefore adds a gate $\gamma_l \in (0, 1)$ at each position, which makes old tokens less important. In Lizard's form, with one scalar gate per position and separate feature maps $\phi_q$ and $\phi_k$ for queries and keys, the output is
+In \cref{eq:linear}, an old token keeps the same weight as a recent one. Gated linear attention (GLA)~\cite{gla} adds a \emph{gate} that lets the state forget. At each position $l$, the model computes a gate value $\gamma_l \in (0, 1)$ from the input of that position, for example $\gamma_l = \sigma(\mathbf{w}_\gamma^\top \vx_l)$ with the logistic sigmoid $\sigma$ and a learned vector $\mathbf{w}_\gamma$. The gate is therefore not a constant: it depends on the token at each position. Before adding a new token, the recurrent form multiplies the state by the gate, $\vS_i = \gamma_i \vS_{i-1} + \phi(\vk_i)\vv_i^\top$. In the parallel form, the weight of key $t$ for query $i$ is multiplied by the product of the gates between the two positions:
 \begin{equation}
-\vy_i = \frac{\sum_{t=1}^{i} \left( \prod_{l=t+1}^{i} \gamma_l \right) \phi_q(\vq_i)^\top \phi_k(\vk_t)\, \vv_t}
-{\phi_q(\vq_i)^\top \sum_{j=1}^{i} \left( \prod_{l=j+1}^{i} \gamma_l \right) \phi_k(\vk_j)} .
+\vy_i = \frac{\sum_{t \le i} \left( \prod_{l=t+1}^{i} \gamma_l \right) \phi(\vq_i)^\top \phi(\vk_t)\, \vv_t}{\sum_{t \le i} \left( \prod_{l=t+1}^{i} \gamma_l \right) \phi(\vq_i)^\top \phi(\vk_t)} .
 \label{eq:gla}
 \end{equation}
-The recurrent form multiplies the state by the gate before it adds the new token, $\vS_i = \gamma_i \vS_{i-1} + \phi_k(\vk_i)\vv_i^\top$, and an induction over $i$ shows that both forms give the same output. The product of the gates is the weight that a token keeps after some steps. With $\gamma = 0.99$, a token keeps 28\% of its weight after 128 steps, and with $\gamma = 0.999$ it keeps 88\%. The gate is the only explicit source of position information in this branch. The branch can therefore prefer recent tokens, but it cannot select one exact position.
+The product of the gates is the share of its weight that a token keeps after the following tokens. For example, a token keeps $0.99^{128} \approx 28\%$ of its weight after 128 tokens with gates of 0.99, and $0.999^{128} \approx 88\%$ with gates of 0.999. The gate is the only source of position information in \cref{eq:gla}: it can make the branch prefer recent tokens, but it cannot select a token at an exact distance. The original GLA computes one gate value for each feature, and the normalization by the denominator is optional. \Cref{eq:gla} shows the form with one scalar gate per position and normalization, which is the form that Lizard uses.
 
-\section{Sliding window attention and attention sinks}
+\section{Sliding-window attention and attention sinks}
 \label{sec:swa}
 
-Sliding window attention computes \cref{eq:softmax} over the last $w$ tokens only. Its cost per token does not grow with the length, and it is exact inside the window, but it cannot see any token before the window. Softmax models also tend to put a large weight on the first token of a sequence, even when this token has no meaning for the task. Xiao et al.~\cite{streamingllm} call such a token an \emph{attention sink}. They show that a window that drops the first token loses this place for extra weight, which makes the model worse. Lizard therefore adds $m$ learnable sink logits $b_1, \dots, b_m$ to the window's denominator:
+Sliding-window attention computes the softmax attention of \cref{eq:softmax} over the last $w$ positions only. The weight of key $t$ for query $i$ is zero unless $i - w < t \le i$, so the key-value cache never holds more than $w$ keys and values per head, and the cost per token stays constant. Inside the window, the attention is exact. Outside the window, the layer sees nothing.
+
+Attention sinks are a separate phenomenon. Pretrained softmax models tend to put a large weight on the first token of a sequence, even when this token carries no meaning for the task. Xiao et al.~\cite{streamingllm} call such a token an \emph{attention sink} and explain it as follows: the softmax forces the weights of a row to sum to one, so a head that has nothing useful to attend to still has to put its weight somewhere. When a sliding window drops the first token, the model loses this place, and its quality drops.
+
+A simpler way to provide a sink is to add a learned constant to the denominator of the softmax. With $m$ learned \emph{sink logits} $b_1, \dots, b_m$, the window attention becomes
 \begin{equation}
-\hat\vy^{\text{win}}_i = \frac{\sum_{t=i-w+1}^{i} \exp\!\left(\vq_i^\top \vk_t/\sqrt{d}\right) \vv_t}{\sum_{j=1}^{m} \exp(b_j) + \sum_{t=i-w+1}^{i} \exp\!\left(\vq_i^\top \vk_t/\sqrt{d}\right)} .
+\vy^{\text{win}}_i = \frac{\sum_{t=i-w+1}^{i} \exp(s_{it}) \vv_t}{\sum_{j=1}^{m} \exp(b_j) + \sum_{t=i-w+1}^{i} \exp(s_{it})} .
 \label{eq:window}
 \end{equation}
-The sinks take part of the weight but add no value, so the window weights sum to a number $\rho_i \le 1$. \Cref{fig:patterns} shows which keys each type of attention uses.
+The sink logits take part in the normalization but contribute no value. The weights of the window keys therefore sum to a number $\rho_i < 1$, and the remaining weight $1 - \rho_i$ goes to the sinks. A head can thus put weight on nothing in particular, which is what the first token provides in the full softmax attention. \Cref{fig:patterns} compares the keys that softmax attention, a window with sinks and gated linear attention use.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{attention_patterns}
-\caption[Keys that each type of attention uses]{Keys that each type of attention uses, in a toy example with 20 positions. Each row is a query and each column is a key, and darker cells have more weight. (a)~Softmax attention can use every earlier key. (b)~The window branch uses only the last $w$ keys, plus the sink logits on the left. (c)~The gated branch uses every earlier key, but the gate reduces the weight with the distance (here a constant gate of 0.82).}
+\caption[Keys used by three types of attention]{Keys used by three types of attention, in a toy example with 20 positions. Each row is a query and each column a key, and darker cells have more weight. (a)~Softmax attention uses every earlier key. (b)~Sliding-window attention uses only the last $w$ keys, plus the sink logits on the left. (c)~Gated linear attention uses every earlier key, and the gate lowers the weight with the distance (here a constant gate of 0.82 for illustration).}
 \label{fig:patterns}
 \end{figure}
 
-\section{Knowledge distillation}
+\section{Distillation, linearization and low-rank adaptation}
 \label{sec:distill}
 
-In knowledge distillation~\cite{hinton2015}, a student model learns from the outputs of a teacher model. Linearization uses a special form of it, because the student and the teacher share all weights except the attention. Each student attention layer can therefore learn directly from the corresponding teacher layer by minimizing the mean squared error (MSE) between their outputs. This is called \emph{attention transfer}. Each student layer receives the input of the teacher layer, not the output of the previous student layer, so an error in one layer does not change the input of the next layer during this training.
+In knowledge distillation~\cite{hinton2015}, a \emph{student} model learns to reproduce the outputs of a \emph{teacher} model. The student is usually smaller or cheaper than the teacher, and the outputs of the teacher provide a richer training signal than the labels of the data alone.
 
-\section{Low-rank adaptation}
-\label{sec:lora}
+Linearization is distillation in which the student is the teacher with a different attention. The student keeps all weights of the teacher except the attention layers, which are replaced by a linear form, so it can start from the teacher's knowledge. LoLCATs~\cite{lolcats} trains each new layer to produce the output of the corresponding teacher layer and calls this step \emph{attention transfer}. In attention transfer, each student layer receives the input of the teacher layer and is trained to minimize the mean squared error (MSE) between its output and the teacher's output. The layers are therefore trained independently: an error in one layer does not change the input of the next layer during this training.
 
-Attention transfer trains each layer separately, so the full model can still lose quality. A second stage therefore trains the whole model with the next-token loss, and low-rank adaptation (LoRA)~\cite{lora} makes this stage cheap. LoRA keeps a weight matrix $W$ frozen and adds the product of two small matrices, $W + \frac{\alpha_{\text{LoRA}}}{r} BA$, with the rank $r$. In this work, $r = 8$ and $\alpha_{\text{LoRA}} = 16$. With LoRA on the four attention projections, as in the LoLCATs pipeline, the second stage trains 1,703,936 parameters, approximately 0.14\% of the model. With LoRA on $W_Q$, $W_K$ and $W_V$ only, as in the paper and the reproduction pipeline, it trains 1,179,648 parameters.
+Attention transfer trains each layer in isolation, so the errors of all layers can still add up in the full model. LoLCATs therefore adds a second stage, in which the whole model is trained with the usual next-token loss, and it uses low-rank adaptation (LoRA)~\cite{lora} for this stage. LoRA keeps a weight matrix $W \in \R^{n \times k}$ frozen and learns a low-rank correction,
+\begin{equation}
+W' = W + \frac{\alpha_{\text{LoRA}}}{r} B A, \qquad B \in \R^{n \times r},\ A \in \R^{r \times k},
+\label{eq:lora}
+\end{equation}
+with a rank $r$ that is much smaller than $n$ and $k$ and a scaling factor $\alpha_{\text{LoRA}}$. LoRA does not save computation: the forward pass computes the frozen product and the correction, and the backward pass still propagates gradients through all layers. It saves memory. Only $A$ and $B$ need gradients and optimizer states, which are a small fraction of the full model, and after training the correction can be merged into $W$, so the final model is as fast as before.
 
 \section{Evaluation of language models}
 \label{sec:scoring}
 
-In the evaluation, the model does not write an answer. Instead, the evaluation harness builds one text for each answer option and computes the log-likelihood of the option after the question. The option with the highest value counts as the model's answer. The metric \code{acc} uses the raw log-likelihood, while \code{acc_norm} divides it by the length of the option text, so long options are not at a disadvantage. MMLU uses a different format. Its prompt lists four options with the letters A to D and ends with \enquote{Answer:}, and the harness compares the log-likelihoods of the four tokens \enquote{ A} to \enquote{ D}. The model therefore has to connect its knowledge with the right letter. PIQA and ARC use the full text of each option instead, so a preference for one letter has no effect there.
+This thesis uses multiple-choice benchmarks, the standard way to compare linearized models with their teachers~\cite{lolcats,liger,lizard}. Each question has a fixed set of answer options, exactly one of which is correct. The model does not generate an answer. Instead, the evaluation computes the log-likelihood that the model assigns to the text of each option after the question, and the option with the highest log-likelihood counts as the model's answer. The \emph{accuracy} is the share of the questions where this answer is correct. Two variants are common. The metric \code{acc} uses the raw log-likelihood, and \code{acc_norm} divides it by the length of the option text, so that long options are not at a disadvantage. All evaluations in this thesis use the LM Evaluation Harness~\cite{lmeval}, an open framework that implements these rules for many benchmarks.
+
+\Cref{tab:benchmarks} lists the six benchmarks of this thesis. Five of them are \emph{zero-shot}: the model sees only the question. MMLU~\cite{mmlu} tests knowledge in 57 subjects and is evaluated \emph{5-shot}: the prompt starts with five solved example questions of the same subject, followed by the actual question. Each MMLU prompt lists the four options with the letters A to D and ends with \enquote{Answer:}, and the harness compares the log-likelihoods of the four letters. On MMLU, the model therefore has to connect its knowledge with the right letter, while on the other tasks it scores the full text of each option. The 5-shot prompts of MMLU are much longer than the prompts of the other tasks. The MMLU score is the mean of the accuracies of the 57 subjects.
 
 \begin{table}[ht]
 \centering
@@ -102,79 +126,17 @@ MMLU~\cite{mmlu} & Knowledge in 57 subjects, from high school to professional le
 PIQA~\cite{piqa} & Physical commonsense: a goal and two solutions & 1,838 & 2 & \code{acc} \\
 ARC-Easy~\cite{arc} & Grade-school science questions, Easy set & 2,376 & 4 & \code{acc} \\
 ARC-Challenge~\cite{arc} & Grade-school science questions, Challenge set & 1,172 & 4 & \code{acc_norm} \\
-HellaSwag~\cite{hellaswag} & The most probable end of a short story & 10,042 & 4 & \code{acc_norm} \\
+HellaSwag~\cite{hellaswag} & The most plausible continuation of a short description & 10,042 & 4 & \code{acc_norm} \\
 WinoGrande~\cite{winogrande} & Pronoun resolution in a sentence & 1,267 & 2 & \code{acc} \\
 \bottomrule
 \end{tabularx}
-\caption[The six benchmarks]{The six benchmarks of Table~9 of the Lizard paper, which this thesis uses. All tasks are multiple choice. MMLU gives 5 solved examples before each question (5-shot), and the other tasks give no examples (0-shot). The metric is the one that the paper reports.}
+\caption[The six benchmarks]{The six benchmarks of this thesis, with the number of questions, the number of options and the metric that the Lizard paper reports. MMLU is 5-shot, and the other tasks are zero-shot.}
 \label{tab:benchmarks}
 \end{table}
 
-\Cref{tab:benchmarks} lists the six benchmarks. The chance level is 25\% for four options and 50\% for two options. The teacher is a small model and scores only 31.0 on MMLU in the paper. The MMLU scores of all 1B models therefore lie close to chance, and small differences need many questions to detect.
-
-\section{Challenges}
-\label{sec:challenges}
-
-Linearization replaces exact attention with a cheaper approximation. For a small pretrained model, five further aspects make this task difficult:
-
-\begin{itemize}
-\item fixed-size state: a linear state cannot store every detail of a long text, while some teacher heads put almost all of their weight on a single nearby token, a pattern that a smooth linear kernel can hardly copy
-\item position information: the teacher computes its attention with RoPE, while the kernel of a linear branch has no position information, and Lizard's window has no RoPE by design
-\item averaged objective: the distillation loss is an average over all layers and all positions of long training sequences, so a small average error can hide large errors in a few heads or at short positions, while the benchmarks mostly use short prompts
-\item a small teacher: the teacher is only 6--9 points above chance on MMLU, so a model with moderate damage can already fall back to chance, and differences between models need many questions
-\item numerical precision: bf16 keeps only approximately 3 significant digits, so small weight updates can be lost in rounding
-\end{itemize}
-
-\section{Related works}
-\label{sec:related}
-
-There are many ways to build language models with attention that is cheaper than softmax attention. Katharopoulos et al.~\cite{katharopoulos2020} showed that linear attention is a recurrent network with a matrix state. Later work changed the feature map, added a decay or a gate, or changed the state update. Performer~\cite{performer} approximates the softmax kernel with positive random features, and cosFormer~\cite{cosformer} uses a ReLU feature map with a cosine weight that gives nearby tokens a larger weight. RetNet~\cite{retnet} and RWKV~\cite{rwkv} add an exponential decay, GLA~\cite{gla} computes a gate for each key dimension from the input, Mamba~\cite{mamba} makes the parameters of a state space model depend on the input, and Mamba-2~\cite{mamba2} connects state space models with linear attention. DeltaNet~\cite{deltanet} and Gated DeltaNet~\cite{gateddeltanet} replace the additive update with the delta rule for a better recall of associations. The mLSTM of xLSTM~\cite{xlstm}, developed at the Institute for Machine Learning at JKU, keeps a matrix memory with a forget gate, an exponential input gate and a normalizer state. This makes it a gated linear attention with a normalized output, close to Lizard's gated branch. However, all these models need a full pretraining run.
-
-Linearization avoids this cost. T2R~\cite{t2r} replaces the softmax of a pretrained transformer with a learned feature map and fine-tunes the whole model. SUPRA~\cite{supra} converts pretrained models into recurrent networks for approximately 5\% of the cost of training from scratch, but its models are weaker on in-context learning and long inputs. MOHAWK~\cite{mohawk} distills a Mamba-2 variant in three steps with 3 billion tokens, compared with approximately 19 million tokens per stage in this thesis. Mamba in the Llama~\cite{mambainllama} distills a transformer into a hybrid that keeps some attention layers. Both use the teacher's logits in training. \Cref{tab:methods} compares the three methods closest to this thesis. LoLCATs~\cite{lolcats} trains Hedgehog feature maps with attention transfer and then LoRA weights. Its window has RoPE, and its linear part covers only the tokens before the window, with one denominator shared by both parts. On Llama-3-8B, LoLCATs with 50\% softmax layers scores 65.8 on MMLU after attention transfer alone, compared with 52.8 for the fully linear model and 66.6 for the teacher. Liger~\cite{liger} has no attention transfer stage and adds no new parameters. It uses the teacher's projections in a GLA form with a fixed feature map, mixes a gated branch and a window with a factor of 0.5 each, and trains only LoRA weights. Its paper writes the window without RoPE, but the Liger code applies RoPE. Lizard~\cite{lizard} keeps the attention transfer of LoLCATs and adds a learned scalar gate, four sink logits and the weight $\alpha$. Its window has no RoPE by design, because the paper wants the gate to learn the relative position, so that the model can work on inputs longer than those seen in training.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}lLLLL@{}}
-\toprule
-\textbf{Part} & \textbf{Lizard} & \textbf{LoLCATs} & \textbf{Liger} & \textbf{GLA} \\
-\midrule
-Feature map & Hedgehog, learned, shared by the heads & Hedgehog, learned, one for each head & Softmax over the head dimension, no weights & None \\
-Gate & One scalar for each token & None & From the key, power 1/16 (code) & One value for each key dimension \\
-Window & 128 keys, 4 sinks, no RoPE & 64 keys, RoPE & 64 keys, RoPE in the code & None \\
-Linear part & All earlier tokens & Only tokens before the window & All earlier tokens & All earlier tokens \\
-Denominator & Own row sum for each branch & Shared by both parts & None in the linear part & None \\
-Weight of a row & $1 + \alpha\rho_i$ & 1 & $0.5 + 0.5\mu_i$ & -- \\
-Training & Attention transfer, then LoRA & Attention transfer, then LoRA & LoRA only & Pretraining \\
-\bottomrule
-\end{tabularx}
-\caption[Comparison of Lizard, LoLCATs, Liger and GLA]{Comparison of Lizard, LoLCATs, Liger and GLA, based on the papers and the code of each method. The LoLCATs control in this thesis uses a window of 128 (\cref{sec:control}).}
-\label{tab:methods}
-\end{table}
-
-Other papers also report weak MMLU scores for linearized 1B models, as \cref{tab:rw-1b} summarizes. The Liger and Lizard papers report the same six teacher values, but their values for LoLCATs differ: 23.1 compared with 27.3 on MMLU, and 51.2 compared with 63.7 on HellaSwag. The difference probably comes from the training of the LoLCATs baseline rather than from the evaluation, but neither paper describes this training. The same happens at 8B, where LoLCATs scores 52.8 on MMLU in its own paper but 42.8 in the Liger paper. STILL~\cite{still} keeps exact softmax attention over selected tokens and reports 29.8. Its own teacher run gives 31.9 on MMLU and 74.4 on PIQA, close to the harness of this thesis. RADLADS~\cite{radlads} uses the Kullback--Leibler (KL) divergence to the teacher's logits in its second stage instead of the next-token loss on new data. A report titled \enquote{Stuck on A}~\cite{stuckona} describes a linearized 0.6B model with a perplexity close to the teacher's but with chance accuracy on multiple-choice tasks, where it answers \enquote{A} for 81\% of the questions. It also finds that bf16 optimizer states swallow small updates. My first reproduction showed the same two effects.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
-\toprule
-\textbf{Source} & \textbf{Model} & \textbf{MMLU} & \textbf{PIQA} & \textbf{ARC-Easy} \\
-\midrule
-Lizard paper, Table 9 & Teacher & 31.0 & 74.1 & 65.4 \\
- & LoLCATs & 27.3 & 74.6 & 63.0 \\
- & Lizard & 29.8 & 74.8 & 65.6 \\
-Liger paper, Table 11 & Teacher & 31.0 & 74.1 & 65.4 \\
- & LoLCATs & 23.1 & 74.1 & 63.7 \\
- & Liger & 22.4 & 75.0 & 65.4 \\
-STILL paper, Table 8 & Teacher & 31.9 & 74.4 & 65.5 \\
- & STILL & 29.8 & 74.9 & 65.3 \\
-\bottomrule
-\end{tabular*}
-\caption[Reported accuracies of linearized Llama-3.2-1B models]{Reported accuracies (\code{acc}, in \%) of linearized Llama-3.2-1B models. Each paper uses its own evaluation harness, and MMLU is 5-shot. The STILL paper copies its LoLCATs and Liger rows from the Liger paper.}
-\label{tab:rw-1b}
-\end{table}
-
-Several methods keep a small part of the softmax attention next to a cheaper part. Based~\cite{based} combines linear attention with a small sliding window, the same idea that Lizard uses, and the DeltaNet papers also report hybrids with sliding-window layers. Bick et al.~\cite{bick2025} study \emph{gather-and-aggregate} (G\&A) heads, a few of which perform the letter step of MMLU. In a pruned Llama-3.1-8B, disabling a single G\&A head drops MMLU from 66\% to 25\%, and recurrent models give smoother attention patterns without the sharp attention that these heads need. DuoAttention~\cite{duoattention} keeps full attention for a few retrieval heads, a KL-guided method~\cite{klselect} selects which layers stay softmax, and LoLA~\cite{lola} adds a small cache for the tokens that linear attention cannot recall. To inspect distilled attention, the LoLCATs paper plots the error of each layer after attention transfer and compares the attention weights of teacher and student. My analysis builds on both ideas. Other methods, such as activation patching~\cite{heimersheim2024}, induction heads~\cite{olsson2022} and the tuned lens~\cite{belrose2023}, are not used here.
-
-Finally, a published result has more value if others can obtain it again. Pineau et al.~\cite{pineau2021} describe the reproducibility program of NeurIPS 2019, with a code submission policy, a reproducibility challenge and a checklist. The Lizard paper has no public code, so a reproduction has to build the method from the text, and each open point of the text becomes a choice. A web search for this work found no independent reproduction of Lizard.
+An accuracy measured on $n$ questions is an estimate, and its uncertainty depends on $n$. If each question is answered correctly with probability $p$, independently of the others, the number of correct answers follows a binomial distribution, and the \emph{standard error} (SE) of the accuracy is $\mathrm{SE} = \sqrt{p(1-p)/n}$. The harness reports this value for each task. For PIQA, with $p \approx 0.74$ and $n = 1{,}838$, it is approximately one percentage point. To compare the accuracies $p_1$ and $p_2$ of two models with the standard errors $\mathrm{SE}_1$ and $\mathrm{SE}_2$, I use
+\begin{equation}
+z = \frac{p_1 - p_2}{\sqrt{\mathrm{SE}_1^2 + \mathrm{SE}_2^2}} ,
+\label{eq:z}
+\end{equation}
+which treats the two accuracies as independent estimates. In this thesis, a difference counts as \emph{clear} if $|z| \ge 2$. Both models answer the same questions, so their errors are correlated, and \cref{eq:z} overestimates the uncertainty of the difference. The test is therefore conservative. Finally, a model that guesses at random reaches 25\% on a task with four options and 50\% on a task with two. This \emph{chance level} is the natural lower reference point of each task. The standard error only describes the selection of the questions. It does not include the variation between training runs with different random seeds.

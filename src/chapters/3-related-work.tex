@@ -1,0 +1,49 @@
+% Chapter 3
+\chapter{Related work}
+\label{ch:related}
+
+Lizard combines ideas from recurrent sequence models, attention distillation and hybrid local--global attention. This chapter separates these lines of work. Published benchmark values of related methods are discussed only later, where they give context to the results of this thesis.
+
+\section{Efficient recurrent sequence models}
+\label{sec:rw-architectures}
+
+Linear attention established a direct connection between attention and recurrence through feature maps~\cite{katharopoulos2020}. Later work changed the features or the state update. Performer approximates softmax attention with positive random features~\cite{performer}, and cosFormer combines a simple activation with a distance-dependent weighting~\cite{cosformer}. RetNet and RWKV multiply the state by a fixed decay at every step~\cite{retnet,rwkv}.
+
+A second line of work makes the memory update depend on the input. GLA introduces data-dependent gates and a hardware-efficient chunkwise algorithm~\cite{gla}. Mamba makes the parameters of a state-space model input dependent~\cite{mamba}, and Mamba-2 shows that such models are a form of gated linear attention~\cite{mamba2}. DeltaNet and Gated DeltaNet replace the additive update with the delta rule, which improves the recall of associations~\cite{deltanet,gateddeltanet}. The mLSTM cell of xLSTM keeps a gated matrix memory with a normalizer state~\cite{xlstm}, which makes it technically close to the normalized gated branch of Lizard.
+
+These architectures are trained as sequence models from the start. To compete with pretrained transformers, each of them needs a full pretraining run. This is the cost that linearization avoids.
+
+\section{Linearizing pretrained transformers}
+\label{sec:rw-linearization}
+
+T2R replaces the softmax of a pretrained transformer with a learned feature map and fine-tunes the whole model~\cite{t2r}. SUPRA follows a related conversion strategy and reports that the converted models remain weaker at in-context learning and on long inputs~\cite{supra}. MOHAWK distills a transformer into a Mamba-2 variant in three phases that align the mixing matrices, the hidden states and finally the outputs of the model~\cite{mohawk}. Mamba in the Llama keeps a part of the teacher's attention layers and replaces the others with Mamba layers initialized from the attention weights, which gives a hybrid rather than a fully recurrent student~\cite{mambainllama}. RADLADS trains its final stage on the teacher's output distribution instead of the next-token loss~\cite{radlads}. Hauzenberger et al.\ distill several transformer families into hybrid students based on xLSTM, add a stage that merges separately linearized experts, and evaluate lossless distillation with win-and-tie rates against the teacher~\cite{hauzenberger2026}. These methods differ in the student architecture, the supervision and the number of training stages. The distinction that matters for this thesis is the supervision: Lizard combines layer-wise attention transfer with a later stage of low-rank adaptation.
+
+LoLCATs is the closest predecessor of Lizard~\cite{lolcats}. It learns Hedgehog feature maps by attention transfer and then applies LoRA. Its local softmax component uses RoPE, and its linear component covers only the tokens before the local window, with one normalization for both parts. Liger reuses the teacher's projections in a gated recurrent form, mixes it with a sliding window, and trains only LoRA weights~\cite{liger}. The window equation in the Liger paper has no RoPE, but the Liger code applies RoPE in the window, an example of why implementation-level reporting matters. Lizard keeps the two-stage training of LoLCATs but changes the layer~\cite{lizard}: its gated branch covers all earlier tokens, and it adds a learned scalar gate, sink logits and a scalar weight for the local branch. Its written formulation has no RoPE in either branch and assigns the gate a role in length extrapolation. \Cref{tab:methods} compares the three methods.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lLLL@{}}
+\toprule
+\textbf{Part} & \textbf{Lizard~\cite{lizard}} & \textbf{LoLCATs~\cite{lolcats}} & \textbf{Liger~\cite{liger}} \\
+\midrule
+Feature map & Hedgehog, learned, shared by the heads of a layer & Hedgehog, learned, one per head & Fixed, no parameters \\
+Gate & One learned scalar per position & None & Computed from the key \\
+Local component & 128 keys, 4 sink logits & 64 keys & 64 keys \\
+RoPE in the local component & Not in the written method & Yes & Not in the paper, yes in the code \\
+Recurrent part covers & All earlier tokens & Only tokens before the window & All earlier tokens \\
+Training & Attention transfer, then LoRA & Attention transfer, then LoRA & LoRA only \\
+\bottomrule
+\end{tabularx}
+\caption[Comparison of Lizard, LoLCATs and Liger]{The three linearization methods closest to this thesis, based on their papers and, where stated, their code.}
+\label{tab:methods}
+\end{table}
+
+\section{Hybrid and local alternatives}
+\label{sec:rw-hybrid}
+
+Hybrid architectures keep exact attention where precise retrieval matters most. Based combines linear attention with a small local window~\cite{based}. DuoAttention keeps the full cache only for retrieval heads and gives the other heads a short window~\cite{duoattention}. Other methods select which layers keep softmax attention using the teacher's output distribution~\cite{klselect}, or add a small cache for the tokens that linear attention cannot recall~\cite{lola}. Bick et al.\ describe gather-and-aggregate heads, a few sharp heads that perform the answer step of multiple-choice questions, and find that recurrent models produce smoother attention patterns than these heads need~\cite{bick2025}.
+
+A more direct baseline is sliding-window attention with attention sinks alone. Jolicoeur-Martineau et al.\ compare this training-free alternative with retrofitted linear-attention models and report that it performs as well as or better than most of them~\cite{swabeatslinear}. Their result makes a window-only control important for a hybrid such as Lizard: an improvement over pure linear attention does not show that the recurrent branch is necessary.
+
+Finally, LoLCATs evaluates its students by their layer-wise distillation error and by visualizing their attention weights~\cite{lolcats}. The measurements of \cref{ch:diagnosis} build on these two ideas. They are diagnostic measurements tailored to the Lizard layer, not general interpretability methods.

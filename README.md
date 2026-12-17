@@ -4,7 +4,7 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 | File | Contents |
 |---|---|
-| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: 44 pages of main text in 6 chapters, the front matter and appendix A (Story Summary) |
+| [Latest release](https://github.com/mahdikhashan/jku-thesis-drafts/releases/latest) | The PDF of the latest revision: the main text in 9 chapters, the front matter and appendix A (Story Summary) |
 | [`CHANGELOG.md`](CHANGELOG.md) | The guideline for agents and the list of changes |
 | [`outline.md`](outline.md) | The base outline with the sources of each section |
 | [`src/`](src/) | The LaTeX source, the JKU template files, the plot script, the plot data and the analysis tools |
@@ -24,7 +24,7 @@ This repository holds the drafts of the master thesis about Lizard on Llama-3.2-
 
 The thesis uses the [JKU LaTeX thesis template](https://github.com/michaelroland/jku-templates-report-latex) by Michael Roland (commit `080904c`). The template sets the title page, the fonts and the colors.
 
-- The structure, the layout and the language follow the reference thesis "Direct prediction of retinal layer boundaries in OCT images" (D. Lörinczy, JKU 2022). The thesis has 6 chapters and one appendix.
+- The structure, the layout and the language follow the reference thesis "Direct prediction of retinal layer boundaries in OCT images" (D. Lörinczy, JKU 2022). The thesis has 9 chapters and one appendix. The chapters follow the supervisor's feedback of December 2026.
 - The headings, the captions, the tables and the page head use Latin Modern Roman. The text uses Latin Modern Sans with indented paragraphs. Each page head has the chapter title and a rule.
 - The references use the style `trad-plain` of `biblatex-trad`: numbers in the order of the authors, as in BibTeX `plain`.
 

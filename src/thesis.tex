@@ -28,14 +28,14 @@
 \frontmatter
 
 %% Thesis information
-\title{Reproducing Lizard on Llama-3.2-1B: A Missing Position Encoding Explains Most of the Accuracy Gap}
-\titleshort{Reproducing Lizard on Llama-3.2-1B}
+\title{Reproducing Lizard: Accuracy and Efficiency of a Linearized Language Model}
+\titleshort{Reproducing Lizard}
 \author{Mahdi~Khashan}
 \supervisor{\prefix{Dipl.-Ing. Dr.} Pieter-Jan~Hoedt}
 \degree{Master of Science}{Artificial Intelligence}
 \submissiondepartment{Institute for Machine Learning}
 %% No \keywords: the title page shows no keywords. The PDF metadata keeps them.
-\hypersetup{pdfkeywords={linear attention, linearization, distillation, Lizard, LoLCATs, rotary position embedding, reproduction study, interpretability}}
+\hypersetup{pdfkeywords={linear attention, linearization, distillation, Lizard, LoLCATs, rotary position embedding, reproduction study, Triton kernels}}
 %% The title page has no link boxes (the reference thesis has none there). The preamble sets them for the other pages.
 \hypersetup{pdfborder={0 0 0}}
 \maketitle
@@ -56,10 +56,13 @@
 \mainmatter
 \input{chapters/1-introduction}
 \input{chapters/2-background}
-\input{chapters/3-reproduction}
+\input{chapters/3-related-work}
 \input{chapters/4-method}
-\input{chapters/5-experiments}
-\input{chapters/6-closure}
+\input{chapters/5-accuracy}
+\input{chapters/6-diagnosis}
+\input{chapters/7-correction}
+\input{chapters/8-speed}
+\input{chapters/9-discussion}
 
 \cleardoubleoddpage
 \printbibliography[title=References]
