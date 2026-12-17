@@ -1,0 +1,123 @@
+% Chapter 7
+\chapter{Evaluating the window-RoPE correction}
+\label{ch:correction}
+
+This chapter evaluates the correction derived in \cref{ch:diagnosis}. It first reports the controlled comparison after stage 1, then the final accuracy in both settings, and finally what the final models do inside. Results are organized by training stage, so that stage 1 checkpoints are compared only with stage 1 references.
+
+\section{Controlled comparison after stage 1}
+\label{sec:rope-stage1}
+
+To test the change in isolation, I trained a model with RoPE in the window in the LoLCATs-based implementation and kept everything else of the first model: the LoLCATs recipe, the feature dimension 128, bf16, the seed and the start values of the Lizard parameters. As for the first model, stage 2 trained only the LoRA weights. Any difference from the first model can therefore only come from the window. \Cref{tab:rope-stage1} compares the two after stage 1, together with the LoLCATs control as the stage 1 reference. The stage 1 loss fell by 62\%, from 3.25 to 1.23, and PIQA and ARC-Easy rose clearly, by 3.9 and 4.3 points, to the highest values of all Lizard stage 1 checkpoints of this thesis. The collapse to \enquote{A} on MMLU mostly disappeared, and the window weight $\alpha$ of layer 0 rose from 0.042 to 0.660 instead of falling. However, the model is still far below the control after stage 1, which reaches 73.5 on PIQA and 62.8 on ARC-Easy.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Measure, after stage 1} & \makecell[r]{\textbf{No RoPE}\\\textbf{(S1)}} & \makecell[r]{\textbf{RoPE in}\\\textbf{the window}} & \makecell[r]{\textbf{LoLCATs}\\\textbf{control}} \\
+\midrule
+Stage 1 loss ($1000 \times$ MSE) & 3.25 & 1.23 & 0.44 \\
+PIQA & 57.6 $\pm$ 1.2 & 61.5 $\pm$ 1.1 & 73.5 $\pm$ 1.0 \\
+ARC-Easy & 39.0 $\pm$ 1.0 & 43.3 $\pm$ 1.0 & 62.8 $\pm$ 1.0 \\
+MMLU subset & 22.5 & 24.6 & 26.0 \\
+Share of \enquote{A} in MMLU answers & 95.4\% & 40.0\% & 19.3\% \\
+Window weight $\alpha$ of layer 0 & 0.042 & 0.660 & -- \\
+\bottomrule
+\end{tabular*}
+\caption[RoPE in the window after stage 1]{RoPE in the window after stage 1, compared with the same model without RoPE (S1) and the LoLCATs control. All three use the LoLCATs-based implementation with the LoLCATs recipe and are evaluated without LoRA. Accuracy (\code{acc}) in \%.}
+\label{tab:rope-stage1}
+\end{table}
+
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\linewidth]{rope_branch_fit}
+\caption[Branch decomposition at the positions 0--127]{Branch decomposition at the positions 0 to 127 after stage 1, for each layer: the model without RoPE (S1), the model with RoPE in the window and the LoLCATs recipe, and the model with RoPE in the window and the paper's recipe. Each cell is the remaining error of the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). With RoPE, the window W alone is almost exact, but the trained output (last column) is not.}
+\label{fig:rope-branch}
+\end{figure}
+
+The branch decomposition explains why the accuracy rose less than the loss. With RoPE, the trained window alone leaves only 0.048 of the teacher's output unexplained at the positions 0 to 127, compared with 0.403 without RoPE, and the best mix of the two trained branches leaves 0.025 (\cref{fig:rope-branch}). The trained layer, however, leaves 0.321. At short positions, most of the remaining error now comes from the \emph{mix} of the branches. The best weight of the gated branch is 0.08 at the positions 0 to 127, 0.65 at 128 to 511 and 0.79 at 512 to 2047, while the layer gives it the weight 1 at every position. Since 94\% of the positions of the training sequences are beyond position 127, the training adapts the mix to long contexts, and the short prompts of PIQA and ARC-Easy receive a mix that does not fit them. The gated branch itself became a worse approximation of the teacher on its own: alone, it leaves 0.70 instead of 0.68 at short positions and 0.69 instead of 0.59 at long positions. Together with the exact window, however, it fits the long positions better than before (0.10 instead of 0.31 for G+W at the positions 512 to 2047), so it has specialized in complementing the window. \Cref{fig:position-heatmap} shows that the short positions now have the largest error, especially in the layers 2 and 3.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\linewidth]{rope_position_heatmap}
+\caption[Relative error by layer and position]{Relative error by layer and query position after stage 1 for the same three models as \cref{fig:rope-branch}. Values above 0.72 have the darkest color.}
+\label{fig:position-heatmap}
+\end{figure}
+
+\section{Final accuracy in both settings}
+\label{sec:final}
+
+\Cref{tab:table9} gives the final accuracy of all corrected models together with their teachers and the paper. In the controlled setting, the effect of RoPE in the window grew in stage 2. On PIQA and ARC-Easy, the model reached 73.1 and 63.8, which is 1.3 and 1.5 points below the teacher and 5.1 and 9.0 points above the first model. On ARC-Challenge and WinoGrande, it is within 0.5 points of the teacher. HellaSwag, however, stayed 3.0 points below the teacher, and on MMLU, the model reached 27.2 compared with 31.7 for the teacher. This is 3.9 points above the first model, but it keeps only a third of the teacher's margin above chance, $(27.2 - 25)/(31.7 - 25)$. The validation loss of stage 2 fell from 2.25 to 1.24. \Cref{fig:layer-mse-rope} shows that the error fell in every layer, most in the layers 15 and 0, and heads 14 and 23 of layer 15 now contribute 4.4\% of the stage 1 loss instead of 21\%. The missing position information in the window is therefore the main cause of the gap on the short tasks. It does not explain all of the gap on HellaSwag and MMLU.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{rope_layer_mse}
+\caption[Error of each layer with RoPE in the window]{Error of each layer for the model without RoPE (S1), the model with RoPE in the window and the LoLCATs recipe, the model with RoPE in the window and the paper's recipe, and the LoLCATs control. The models of the LoLCATs-based implementation are shown after stage 1 on the validation sequences. The model with the paper's recipe is shown after stage 1 (solid) and stage 2 (dashed) on 16 held-out sequences of 2048 tokens. (a)~$1000 \times$ MSE before $W_O$. (b)~Relative error (log scale).}
+\label{fig:layer-mse-rope}
+\end{figure}
+
+In the paper-following setting, the corrected model reaches the reported scores. Its mean over the five zero-shot tasks is 60.1, the same as Lizard in the paper, and its MMLU score is 29.7, compared with 29.8 in the paper. Each task differs from the paper by at most 1.5 points, which is within approximately one standard error. Compared with the teacher in the same harness, the model is within 1.3 points on all zero-shot tasks: it equals the teacher on PIQA, is 1.3 points lower on ARC-Easy and slightly higher on ARC-Challenge, HellaSwag and WinoGrande. The Triton run gives a mean of 60.4 and 29.8 on MMLU.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{PIQA} & \textbf{ARC-e} & \textbf{ARC-c} & \makecell[r]{\textbf{Hella-}\\\textbf{Swag}} & \makecell[r]{\textbf{Wino-}\\\textbf{Grande}} & \textbf{Avg.} & \textbf{MMLU} \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Harness version 0.4, paper-following implementation}} \\
+Teacher & 74.6 & 65.4 & 36.3 & 63.7 & 59.8 & 60.0 & 31.9 \\
+RoPE window, paper recipe, dense code & 74.6 & 64.1 & 36.9 & 64.0 & 61.0 & 60.1 & 29.7 \\
+RoPE window, paper recipe, Triton & 74.9 & 65.3 & 37.5 & 64.2 & 60.1 & 60.4 & 29.8 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Harness at commit b281b09, LoLCATs-based implementation}} \\
+Teacher & 74.4 & 65.3 & 36.3 & 63.7 & 60.1 & 60.0 & 31.7 \\
+First model (no RoPE) & 68.0 & 54.8 & -- & -- & -- & -- & 23.3 \\
+RoPE window, LoLCATs recipe & 73.1 & 63.8 & 36.1 & 60.7 & 59.6 & 58.7 & 27.2 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Lizard paper, Table 9}} \\
+Teacher & 74.1 & 65.4 & 36.4 & 63.8 & 60.0 & 59.9 & 31.0 \\
+LoLCATs & 74.6 & 63.0 & 35.1 & 63.7 & 61.5 & 59.6 & 27.3 \\
+Lizard & 74.8 & 65.6 & 36.5 & 64.1 & 59.7 & 60.1 & 29.8 \\
+\bottomrule
+\end{tabular*}
+\caption[Comparison with the Lizard paper]{The final models of this thesis, each with its teacher in the same harness, compared with Table~9 of the Lizard paper (accuracy in \%). ARC-Challenge and HellaSwag use \code{acc_norm}, the other tasks \code{acc}, and MMLU is 5-shot, as in the paper. Avg.\ is the mean of the five zero-shot tasks. Dashes mark tasks that were not measured for the first model. The binomial standard errors are approximately 1.0 (PIQA, ARC-Easy), 1.4 (ARC-Challenge, WinoGrande), 0.5 (HellaSwag) and 0.4 (MMLU) points.}
+\label{tab:table9}
+\end{table}
+
+MMLU is the only task with a clear gap to the teacher. The model scores 29.7 compared with 31.9 for the teacher in the same harness, a difference of 2.2 points or $z \approx -4$ with \cref{eq:z}. Relative to the chance level of 25\%, the model keeps $(29.7 - 25)/(31.9 - 25) = 68\%$ of the teacher's margin, compared with 33\% for the model with the LoLCATs recipe. The paper reports a gap of 1.2 points to its teacher, so the model of this thesis loses one point more on MMLU than the paper's model, but reaches the paper's absolute score, because the teacher scores higher in the newer harness. \Cref{fig:mmlu-groups} breaks down the MMLU accuracy into the four subject groups of the benchmark. The model with the LoLCATs recipe loses most where the teacher knows most: its gap is 2.8 and 2.7 points in STEM and the humanities, where the teacher is close to chance, but 4.7 and 7.2 points in the social sciences and the remaining subjects, where the teacher knows more. The model with the paper's recipe has a gap of 0.9 to 2.2 points in every group. Over the 57 subjects, its mean absolute difference to the teacher is 3.8 points, compared with 5.7 points for the model with the LoLCATs recipe and 8.9 points for the first model.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{mmlu_groups}
+\caption[MMLU accuracy by subject group]{MMLU accuracy (5-shot, in \%) by subject group for the final models and their teachers, with $\pm 1$ binomial standard error. The first model, the model with RoPE in the window and the LoLCATs recipe, and their teacher use the harness at commit \code{b281b09}. The models with the paper's recipe and their teacher use version 0.4. The numbers in brackets give the number of questions of each group.}
+\label{fig:mmlu-groups}
+\end{figure}
+
+The model with the paper's recipe is clearly better than the model with the LoLCATs recipe on the two tasks that the latter did not recover: by 3.3 points on HellaSwag and 2.5 points on MMLU. The two teachers agree within 0.3 points on these tasks, so the difference is not an effect of the harness version. However, the two models differ in many settings at once: the learning rates, schedules and clipping of both stages, LoRA on three instead of four projections, Lizard parameters that are trained in stage 2, the stage 1 loss on the block output instead of the head outputs, the last instead of the best checkpoint, slightly less data and a different seed. These two models are therefore not a controlled comparison, and they cannot show which of these settings causes the gain. One observation narrows the candidates. After stage 1, the model with the paper's recipe was weak: its mean over the zero-shot tasks was 41.0, it was at chance on ARC-Challenge, WinoGrande and MMLU, and it selected \enquote{B} for 52.1\% of the MMLU questions. Stage 2 alone raised the mean by 19 points and the MMLU subset from 24.2 to 31.9. The stage 2 settings, with a five times higher learning rate than the LoLCATs recipe and trainable Lizard parameters, are therefore plausible causes. This is a hypothesis that \cref{sec:conclusion} proposes to test. The weak stage 1 result also shows again that the score after stage 1 does not predict the score after stage 2: after stage 1, this model was below both models of the LoLCATs-based implementation on ARC-Easy, and after stage 2, it was above both.
+
+\section{Inside the final models}
+\label{sec:inside}
+
+The bf16 storage of the trainable weights affected this model as \cref{sec:gap} predicts. The window weight $\alpha$ is exactly 1.0 in all 16 layers after both stages, although both stages train it: at the learning rates of the paper, every update of a value near 1.0 is rounded away. The sink logits start at 0, where bf16 is much finer, and they did move, to means between 0.25 and 0.39 per layer. The model therefore reached the paper's scores with a fixed window weight of one, not with a learned one. Whether a learned window weight would improve the result is open. Testing it requires float32 copies of the Lizard parameters during training, which I did not run within this thesis.
+
+The fixed window weight has a visible effect in layer 0. With $\alpha = 1$, the share of the window in a row is at most $\alpha/(1 + \alpha) = 0.5$ (\cref{sec:teacher}), and the measured share in layer 0 is 0.499, at this limit. Layer 0 is the layer with the largest total variation distance to the teacher, 0.50 after stage 1 and 0.52 after stage 2, while the model with the LoLCATs recipe, whose training raised the $\alpha$ of layer 0 to 0.660, reaches 0.27 there. Over all layers, RoPE in the window lowers the mean distance to the teacher's weights in both implementations: from 0.32 to 0.33 for the first model to 0.22 to 0.24 for the model with the LoLCATs recipe and 0.23 to 0.28 for the model with the paper's recipe. All Lizard models put more weight on keys outside the window than the teacher, 76 to 80\% compared with 58\% on the sample of \cref{fig:weights}.
+
+The error of the model grows with the position, as \cref{tab:ref-position} shows. This measurement uses the output of the whole attention block, the target of its stage 1. At the positions 0 to 127, where the window with RoPE covers all keys, the model misses 23.5\% of the teacher's output after stage 1, and at the positions 1024 to 2047 it misses 61\%. The window with RoPE therefore provides most of the short-range output, and the gated branch is the limit at long range. The branch decomposition confirms this: at the positions 0 to 127, the window alone leaves 0.037, the best mix of the branches 0.020, and the trained layer 0.387, with best weights of the gated branch of 0.04, 0.52 and 0.58 in the three position ranges. Stage 2 raises the error at all positions, most at the long ones, because LoRA optimizes the next-token loss and not the agreement with the teacher's layers. The gate of the gated branch hardly forgets: the median of $1/(1-\gamma)$, the number of tokens after which a constant gate keeps approximately $1/e$ of a token's weight, is 3,800 to 15,500 tokens in the layers 1 to 15 after stage 1, longer than any training sequence, and 910 to 960 tokens in layer 0. In these layers, the gated branch acts almost as an unweighted linear attention over the whole context.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\textbf{Checkpoint} & \textbf{0--127} & \textbf{128--511} & \textbf{512--1023} & \textbf{1024--2047} & \textbf{All} \\
+\midrule
+After stage 1 & 0.235 & 0.325 & 0.472 & 0.609 & 0.487 \\
+After stage 2 & 0.290 & 0.406 & 0.626 & 0.885 & 0.682 \\
+\bottomrule
+\end{tabular*}
+\caption[Relative error by position of the model with the paper's recipe]{Relative error of the attention block output (after $W_O$) by query position for the model with RoPE in the window and the paper's recipe, as the mean over the 16 layers on 16 held-out sequences of 2048 tokens.}
+\label{tab:ref-position}
+\end{table}

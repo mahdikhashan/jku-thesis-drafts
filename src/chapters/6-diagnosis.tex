@@ -2,7 +2,7 @@
 \chapter{Why the Lizard layer fails}
 \label{ch:diagnosis}
 
-The previous chapter showed that the gap comes from the Lizard attention layer, but not where in the layer it arises. This chapter answers the second research question for the first reproduction. It compares the trained Lizard layers with the teacher's attention in four ways, locates the error in the window branch, and explains it by the missing position information. It then adds the teacher's rotary position embedding to the window branch and tests whether this change closes the gap.
+The previous chapter showed that the gap comes from the Lizard attention layer, but not where in the layer it arises. This chapter addresses the second research question for the first reproduction. It compares the trained Lizard layers with the teacher's attention in four ways, locates the error in the window branch, explains it by the missing position information, and derives a targeted correction. \Cref{ch:correction} evaluates the correction.
 
 \section{Measurements inside the attention layers}
 \label{sec:analysis}
@@ -11,7 +11,7 @@ All measurements compare a trained Lizard layer with the teacher's attention blo
 
 The first measurement is the error of each layer. Following the stage 1 loss of the LoLCATs-based implementation, it is the MSE of the head outputs before $W_O$, and the sum over the layers reproduces the stored stage 1 loss within 0.2\%. The size of the teacher's output grows with the depth of the layer, so the MSE alone overweights the deep layers. I therefore also report the \emph{relative error}: the MSE divided by the mean square of the teacher's output of the same layer. A relative error of 0.4 means that the error has 40\% of the mean square of the target, and a relative error of 1 means that the Lizard layer is as far from the teacher as an output of zero. The second measurement splits the relative error by the position of the query into three ranges: positions 0 to 127, where all keys are inside the window, and the positions 128 to 511 and 512 to 2047, where the window covers only the most recent part of the context.
 
-The third measurement compares the attention weights directly. For one sample of 1,024 tokens, it computes the full weight matrix of every head. For Lizard, the weight of key $t$ for query $i$ is the gated weight plus $\alpha$ times the window weight, and the product of these weights with the values reproduces the layer's output. Each row of weights is a discrete distribution over the keys $t \le i$ once it is divided by its sum, which is $1 + \alpha\rho_i$ for Lizard (\cref{sec:lizard-attn}) and one for the teacher. The \emph{total variation distance} of two such rows $p$ and $q$ is $\frac{1}{2}\sum_t |p_t - q_t|$. It is zero for identical rows and one for rows without common support. I report its mean over the queries from position 128 on. To describe how local a teacher head is, I use the share of its weight on keys outside the window, that is, more than 127 positions back.
+The third measurement compares the attention weights directly. For one sample of 1,024 tokens, it computes the full weight matrix of every head. For Lizard, the weight of key $t$ for query $i$ is the gated weight plus $\alpha$ times the window weight, and the product of these weights with the values reproduces the layer's output. Each row of weights is a discrete distribution over the keys $t \le i$ once it is divided by its sum, which is $1 + \alpha\rho_i$ for Lizard (\cref{sec:teacher}) and one for the teacher. The \emph{total variation distance} of two such rows $p$ and $q$ is $\frac{1}{2}\sum_t |p_t - q_t|$. It is zero for identical rows and one for rows without common support. I report its mean over the queries from position 128 on. To describe how local a teacher head is, I use the share of its weight on keys outside the window, that is, more than 127 positions back.
 
 The fourth measurement, the \emph{branch decomposition}, asks which branch limits the fit. For each head and position range, it fits the teacher's output $\vy$ with a weighted sum of candidate outputs by least squares, $\min_{\mathbf{c}} \|\vy - \sum_s c_s \vy_s\|^2$, and reports the remaining error divided by $\|\vy\|^2$. The candidates are the trained gated branch (G), the trained window branch with its sinks (W), and an oracle window (WR), which applies softmax attention with the teacher's RoPE scores to the same 128 keys, without sinks and without trained parameters. The fit of a set such as G+W gives every branch its own free weight $c_s$ for each head and range. Its error is therefore a lower bound for any model that combines the same two trained branches with other weights, and the trained output, which uses the weights 1 and $\alpha$, can only be worse. The fitted weights are what I call the \emph{best weights} of the branches below. At the positions 0 to 127, the oracle WR equals the teacher's attention, and its remaining error is indeed only $1.3 \times 10^{-5}$, the size of bf16 rounding.
 
@@ -56,7 +56,7 @@ The attention weights show which heads suffer most. Over the eight Lizard checkp
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{attention_weights}
-\caption[Attention weights of head 0]{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher, and the other rows are the first model (no RoPE), the model of \cref{sec:rope-window} (RoPE in the window, LoLCATs recipe) and the model of \cref{ch:paper-recipe} (RoPE in the window, paper's recipe), each after stage 1 and after stage 2. Each panel shows the weights of the last 32 queries on the first 32 keys (left of the dashed line) and the last 32 keys. Each Lizard row is divided by its mean sum, and the color scale goes from 0 to the largest value of each column. TV is the mean total variation distance of the head. The teacher has a sharp local pattern in layer 0, which the model without RoPE loses.}
+\caption[Attention weights of head 0]{Attention weights of head 0 in five layers for one sample of 1,024 tokens. The first row is the teacher, and the other rows are the first model (no RoPE), the corrected models of \cref{ch:correction} with the LoLCATs recipe and with the paper's recipe, each after stage 1 and after stage 2. Each panel shows the weights of the last 32 queries on the first 32 keys (left of the dashed line) and the last 32 keys. Each Lizard row is divided by its mean sum, and the color scale goes from 0 to the largest value of each column. TV is the mean total variation distance of the head. The teacher has a sharp local pattern in layer 0, which the model without RoPE loses.}
 \label{fig:weights}
 \end{figure}
 
@@ -103,75 +103,11 @@ ARC-Easy & 139 & 311 & 802 & 0.3\% \\
 \label{tab:prompt-length}
 \end{table}
 
-\section{RoPE in the window}
+\section{The correction: RoPE in the window}
 \label{sec:rope-window}
 
-The diagnosis suggests a direct fix: apply the teacher's RoPE to the queries and keys of the window branch, and leave the gated branch without position encoding. The window then computes the teacher's scores $(R_i\vq_i)^\top(R_t\vk_t)/\sqrt{d}$ for the keys inside it. Its weights are proportional to the teacher's weights on these keys and differ from them only by the normalization over the window and the sinks instead of over all earlier keys. LoLCATs applies RoPE in its window, and the Liger code does the same, although the Liger paper does not write it (\cref{sec:rw-linearization}). The change contradicts the literal reading of the Lizard paper, which calls its mechanism RoPE-free (\cref{sec:gaps}). I therefore do not present it as a new method, but as a reintroduction of the teacher's position encoding that the reproduction needs.
+The diagnosis suggests a direct fix: apply the teacher's RoPE to the queries and keys of the window branch, and leave the gated branch without position encoding. The window then computes the teacher's scores $(R_i\vq_i)^\top(R_t\vk_t)/\sqrt{d}$ for the keys inside it. Its weights are proportional to the teacher's weights on these keys and differ from them only by the normalization over the window and the sinks instead of over all earlier keys. LoLCATs applies RoPE in its window, and the Liger code does the same, although the Liger paper does not write it (\cref{sec:rw-linearization}). The change contradicts the literal reading of the Lizard paper, which calls its mechanism RoPE-free (\cref{sec:stages}). I therefore do not present it as a new method, but as a reintroduction of the teacher's position encoding that the reproduction needs.
 
 The change does not alter the cost of the layer. The window is exact softmax attention over at most 128 keys and is not linearized in any case. During generation, the cache of the window holds the keys of the last 128 tokens. With RoPE, it holds them rotated, as the teacher's cache does, and each key is rotated once, at its own position. Because a RoPE score depends only on the distance (\cref{eq:rope}), the rotated keys remain valid as new tokens arrive. The gated branch adds each key to its state when the token arrives, from the unrotated key, so the cache never needs both versions of a key. The change also gives the two branches separate tasks. The window can reproduce the teacher's local attention, which makes its training easier. The gated branch then mainly has to supply the part of the teacher's output that comes from keys outside the window. Whether this makes the training of the gated branch harder is an empirical question, which the branch decomposition below answers in part.
 
-To test the change in isolation, I trained a model with RoPE in the window in the LoLCATs-based implementation and kept everything else of the first model: the LoLCATs recipe, the feature dimension 128, bf16, the seed and the start values of the Lizard parameters. As for the first model, stage 2 trained only the LoRA weights. Any difference from the first model can therefore only come from the window. \Cref{tab:rope-stage1} compares the two after stage 1, together with the LoLCATs control as the stage 1 reference. The stage 1 loss fell by 62\%, from 3.25 to 1.23, and PIQA and ARC-Easy rose clearly, by 3.9 and 4.3 points, to the highest values of all Lizard stage 1 checkpoints of this thesis. The collapse to \enquote{A} on MMLU mostly disappeared, and the window weight $\alpha$ of layer 0 rose from 0.042 to 0.660 instead of falling. However, the model is still far below the control after stage 1, which reaches 73.5 on PIQA and 62.8 on ARC-Easy.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-\textbf{Measure, after stage 1} & \makecell[r]{\textbf{No RoPE}\\\textbf{(S1)}} & \makecell[r]{\textbf{RoPE in}\\\textbf{the window}} & \makecell[r]{\textbf{LoLCATs}\\\textbf{control}} \\
-\midrule
-Stage 1 loss ($1000 \times$ MSE) & 3.25 & 1.23 & 0.44 \\
-PIQA & 57.6 $\pm$ 1.2 & 61.5 $\pm$ 1.1 & 73.5 $\pm$ 1.0 \\
-ARC-Easy & 39.0 $\pm$ 1.0 & 43.3 $\pm$ 1.0 & 62.8 $\pm$ 1.0 \\
-MMLU subset & 22.5 & 24.6 & 26.0 \\
-Share of \enquote{A} in MMLU answers & 95.4\% & 40.0\% & 19.3\% \\
-Window weight $\alpha$ of layer 0 & 0.042 & 0.660 & -- \\
-\bottomrule
-\end{tabular*}
-\caption[RoPE in the window after stage 1]{RoPE in the window after stage 1, compared with the same model without RoPE (S1) and the LoLCATs control. All three use the LoLCATs-based implementation with the LoLCATs recipe and are evaluated without LoRA. Accuracy (\code{acc}) in \%.}
-\label{tab:rope-stage1}
-\end{table}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.85\linewidth]{rope_branch_fit}
-\caption[Branch decomposition at the positions 0--127]{Branch decomposition at the positions 0 to 127 after stage 1, for each layer: the model without RoPE (S1), the model with RoPE in the window and the LoLCATs recipe, and the model with RoPE in the window and the paper's recipe of \cref{ch:paper-recipe}. Each cell is the remaining error of the best fit of a set of branches, divided by $\|\vy\|^2$ (log color scale). With RoPE, the window W alone is almost exact, but the trained output (last column) is not.}
-\label{fig:rope-branch}
-\end{figure}
-
-The branch decomposition explains why the accuracy rose less than the loss. With RoPE, the trained window alone leaves only 0.048 of the teacher's output unexplained at the positions 0 to 127, compared with 0.403 without RoPE, and the best mix of the two trained branches leaves 0.025 (\cref{fig:rope-branch}). The trained layer, however, leaves 0.321. At short positions, most of the remaining error now comes from the \emph{mix} of the branches. The best weight of the gated branch is 0.08 at the positions 0 to 127, 0.65 at 128 to 511 and 0.79 at 512 to 2047, while the layer gives it the weight 1 at every position. Since 94\% of the positions of the training sequences are beyond position 127, the training adapts the mix to long contexts, and the short prompts of PIQA and ARC-Easy receive a mix that does not fit them. The gated branch itself became a worse approximation of the teacher on its own: alone, it leaves 0.70 instead of 0.68 at short positions and 0.69 instead of 0.59 at long positions. Together with the exact window, however, it fits the long positions better than before (0.10 instead of 0.31 for G+W at the positions 512 to 2047), so it has specialized in complementing the window. \Cref{fig:position-heatmap} shows that the short positions now have the largest error, especially in the layers 2 and 3.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.85\linewidth]{rope_position_heatmap}
-\caption[Relative error by layer and position]{Relative error by layer and query position after stage 1 for the same three models as \cref{fig:rope-branch}. Values above 0.72 have the darkest color.}
-\label{fig:position-heatmap}
-\end{figure}
-
-After stage 2, the effect of RoPE in the window grew. \Cref{tab:rope-stage2} compares the final model with the first model and the teacher. On PIQA and ARC-Easy, the model reached 73.1 and 63.8, which is 1.3 and 1.5 points below the teacher and 5.1 and 9.0 points above the first model. On ARC-Challenge and WinoGrande, it is within 0.5 points of the teacher. HellaSwag, however, stayed 3.0 points below the teacher, and on MMLU, the model reached 27.2 compared with 31.7 for the teacher. This is 3.9 points above the first model, but it keeps only a third of the teacher's margin above chance, $(27.2 - 25)/(31.7 - 25)$. \Cref{fig:layer-mse-rope} shows that the error fell in every layer, most in the layers 15 and 0, and heads 14 and 23 of layer 15 now contribute 4.4\% of the stage 1 loss instead of 21\%. The missing position information in the window is therefore the main cause of the gap on the short tasks. It does not explain all of the gap on HellaSwag and MMLU, which the next chapter addresses.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-\textbf{Task} & \textbf{First model} & \textbf{RoPE in the window} & \textbf{Teacher} \\
-\midrule
-PIQA & 68.0 $\pm$ 1.1 & 73.1 $\pm$ 1.0 & 74.4 $\pm$ 1.0 \\
-ARC-Easy & 54.8 $\pm$ 1.0 & 63.8 $\pm$ 1.0 & 65.3 $\pm$ 1.0 \\
-ARC-Challenge (\code{acc_norm}) & -- & 36.1 $\pm$ 1.4 & 36.3 $\pm$ 1.4 \\
-HellaSwag (\code{acc_norm}) & -- & 60.7 $\pm$ 0.5 & 63.7 $\pm$ 0.5 \\
-WinoGrande & -- & 59.6 $\pm$ 1.4 & 60.1 $\pm$ 1.4 \\
-MMLU, all questions & 23.3 $\pm$ 0.4 & 27.2 $\pm$ 0.4 & 31.7 $\pm$ 0.4 \\
-Stage 2 validation loss & 2.25 & 1.24 & -- \\
-\bottomrule
-\end{tabular*}
-\caption[RoPE in the window after stage 2]{The model with RoPE in the window and the LoLCATs recipe after both stages, compared with the first model and the teacher in the same harness. Accuracy in \%. The first model was evaluated only on PIQA, ARC-Easy and MMLU.}
-\label{tab:rope-stage2}
-\end{table}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{rope_layer_mse}
-\caption[Error of each layer with RoPE in the window]{Error of each layer for the model without RoPE (S1), the model with RoPE in the window and the LoLCATs recipe, the model with RoPE in the window and the paper's recipe of \cref{ch:paper-recipe}, and the LoLCATs control. The models of the LoLCATs-based implementation are shown after stage 1 on the validation sequences. The model with the paper's recipe is shown after stage 1 (solid) and stage 2 (dashed) on 16 held-out sequences of 2048 tokens. (a)~$1000 \times$ MSE before $W_O$. (b)~Relative error (log scale).}
-\label{fig:layer-mse-rope}
-\end{figure}
+The correction is evaluated in two settings, which serve different purposes. In the LoLCATs-based implementation, the window RoPE is the only change relative to the first model: data, recipe, feature width, precision, seed and start values stay the same, so any difference can be attributed to the window. In the paper-following implementation, the same correction is combined with the paper's recipe (\cref{tab:recipes}). These runs test whether the corrected layer reaches the published values, but because several settings change at once, they cannot attribute additional gains to a single setting. Since the written Lizard equations have no RoPE, both settings evaluate a corrected variant, not the written method, and neither can show whether the authors' unpublished code contains the same detail.

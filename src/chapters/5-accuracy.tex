@@ -1,82 +1,15 @@
 % Chapter 5
-\chapter{Reproducing the accuracy}
+\chapter{Initial reproduction and controlled comparisons}
 \label{ch:accuracy}
 
-This chapter answers the first research question: does a model that is built and trained as the paper describes reach the reported accuracy? It first describes the experimental setup and how I verified the implementation. It then reports the first reproduction, which stays far below the paper, and the experiments that exclude the training setup as the main cause. A control experiment with the attention of LoLCATs finally shows that the gap comes from the Lizard attention layer itself.
-
-\section{Experimental setup}
-\label{sec:setup}
-
-All experiments share the same setting. The teacher is Llama-3.2-1B in bf16 (\cref{sec:teacher}). Both training stages use the cleaned Alpaca data set~\cite{alpaca}, as in the paper. The training examples are concatenated and cut into sequences of exactly 2048 tokens, so every position of a training sequence holds a real token and no padding is needed. Each optimizer step uses 8 sequences, and each stage runs for two epochs. The Lizard layer has the configuration of the paper: Hedgehog maps with 128 projected features, a window of 128 keys and 4 sink logits.
-
-For the experiments of this and the next chapter, I implemented Lizard inside the open code base of LoLCATs~\cite{lolcats}, which already provides both training stages, the data pipeline and the evaluation. I call this the \emph{LoLCATs-based implementation}. A wrapper class replaces each attention block of the teacher with a Lizard layer that reuses the teacher's projections. The Lizard formulas themselves are taken from a separate implementation in plain PyTorch, which \cref{sec:verification} describes. The code base uses all 51,560 training examples of Alpaca-cleaned, which gives 4,714 sequences or approximately 9.7 million tokens per epoch, and 1,178 optimizer steps per stage. Two details of the code base differ from the paper. First, its stage 1 loss compares the outputs of the attention heads before the output projection $W_O$, not the outputs of the whole block. Second, it multiplies the MSE by 1000. The factor only rescales the loss: the updates of the Adam optimizer do not depend on a constant factor of the loss, apart from the small constant $\epsilon$. I report all stage 1 losses on this scale, so that they match the values that the training logged. The code base evaluates the validation loss on 200 held-out examples every 100 steps and keeps the checkpoint with the lowest validation loss. The runs used a single rented NVIDIA H200 GPU, where both stages together take approximately 3 hours 50 minutes.
-
-The code base also brings its own training recipe, and the first runs used it. The project started by porting Lizard into this code base, and the existing configurations were the natural starting point. \Cref{tab:recipes} compares this \emph{LoLCATs recipe} with the recipe of the paper. The largest differences are a ten times higher learning rate in stage 1, a schedule that reduces the learning rate only when the validation loss stops improving, and no gradient clipping. The precision differs as well. The model and the trainable Lizard parameters are stored in bf16, and the optimizer applies its updates directly to these bf16 values. The Lizard computations themselves run in float32. A common practice in mixed-precision training is to keep a float32 copy of the trainable weights, which this code base does not do.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}LL@{}}
-\toprule
-\textbf{Setting} & \textbf{Paper} & \textbf{LoLCATs recipe} \\
-\midrule
-Tokens per epoch & approximately 10 million & 9.7 million \\
-Optimizer steps per stage & not given & 1,178 \\
-Stage 1 loss & MSE of the block output & $1000 \times$ MSE of the head outputs before $W_O$ \\
-\textbf{Learning rate, stage 1} & $10^{-3}$ & $\mathbf{10^{-2}}$ \\
-Learning rate, stage 2 & $5 \times 10^{-4}$ & $10^{-4}$ \\
-\textbf{Schedule} & Cosine, 10\% warmup, minimum $0.1 \times$ peak & \textbf{Reduce on plateau}, factor 0.1, patience 10, no warmup \\
-\textbf{Gradient clipping} & 1.0 & \textbf{none} \\
-AdamW $\beta$ & (0.9, 0.99) & (0.9, 0.999) \\
-Storage of trainable weights & bf16, probably with float32 copies & bf16, no float32 copies \\
-LoRA in stage 2 & $W_Q$, $W_K$, $W_V$ & $W_Q$, $W_K$, $W_V$, $W_O$ \\
-Lizard parameters in stage 2 & not stated & frozen \\
-Checkpoint & not stated & lowest validation loss \\
-Seed & not stated & 0 \\
-\bottomrule
-\end{tabularx}
-\caption[The recipe of the paper and the LoLCATs recipe]{The recipe of the paper and the LoLCATs recipe of the first runs. Bold entries mark the largest differences. Both recipes use 8 sequences of 2048 tokens per optimizer step and two epochs per stage. The paper trains with FSDP-2, which usually keeps float32 copies of the weights.}
-\label{tab:recipes}
-\end{table}
-
-The evaluation uses the LM Evaluation Harness at commit \code{b281b09}, the version that the LoLCATs repository specifies. The batch size is 1, and no beginning-of-text token is added, so that the teacher and the student receive identical inputs. A full MMLU evaluation takes 56,168 log-likelihood computations, four per question, and is slow. For quick checks, I therefore also use an \emph{MMLU subset} with 5 questions per subject, 285 questions in total. Its standard error is approximately 2.6 percentage points, which is enough to detect large differences but not small ones. All MMLU results of final models use all 14,042 questions. The paper used a newer version of the harness. \Cref{tab:teacher} shows that the teacher reaches almost the same scores in this version as in the paper: the five zero-shot tasks agree within 0.3 points, and MMLU within 0.7 points. The values after $\pm$ in this and the following tables are the binomial standard errors that the harness reports (\cref{sec:scoring}). The real target of the reproduction is therefore the teacher in the same harness, and a student that matches its teacher also matches the teacher scores of the paper.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
-\toprule
-\textbf{Task} & \textbf{Harness at commit b281b09} & \textbf{Paper (Table 9)} \\
-\midrule
-PIQA & 74.4 $\pm$ 1.0 & 74.1 \\
-ARC-Easy & 65.3 $\pm$ 1.0 & 65.4 \\
-ARC-Challenge (\code{acc_norm}) & 36.3 $\pm$ 1.4 & 36.4 \\
-HellaSwag (\code{acc_norm}) & 63.7 $\pm$ 0.5 & 63.8 \\
-WinoGrande & 60.1 $\pm$ 1.4 & 60.0 \\
-Mean of the five zero-shot tasks & 60.0 & 59.9 \\
-MMLU (5-shot, all questions) & 31.7 $\pm$ 0.4 & 31.0 \\
-MMLU subset (285 questions) & 33.7 & -- \\
-\bottomrule
-\end{tabular*}
-\caption[Teacher accuracy]{Accuracy (in \%) of the teacher in the harness of the LoLCATs-based implementation and in the Lizard paper. The values after $\pm$ are the binomial standard errors that the harness reports. The paper reports no standard errors.}
-\label{tab:teacher}
-\end{table}
-
-\section{Verifying the implementation}
-\label{sec:verification}
-
-A reproduction that misses the reported results raises the question whether the implementation is wrong. I therefore wrote the Lizard formulas twice before training any model. The first version is a direct PyTorch implementation of the parallel forms: the feature map, the gated branch of \cref{eq:gla}, the window branch of \cref{eq:window} and their combination in \cref{eq:lizard}. It computes the full $L \times L$ weight matrix of every head, which is simple to check but slow for long sequences. The second version consists of slow reference implementations that follow the definitions literally: loops over the positions for every formula and the recurrent form of \cref{eq:linear-recurrent} with the gate for the gated branch. The tests compare the two versions in float64 and require a relative error below $10^{-10}$.
-
-The tests check every property that the formulas imply. The two halves of each Hedgehog feature vector are positive and sum to one, the gated branch agrees with its loop form and with its recurrent form, the window branch with sinks agrees with its loop form, future tokens receive no gradient, and the gradients agree with finite differences. A second level of tests builds a tiny Llama with random weights in float64 and tests the conversion of the model, the wrapper of the LoLCATs-based implementation and the cache for generation: the output computed token by token with the cache equals the output of the parallel form up to float64 rounding. The functions of the LoLCATs-based implementation passed 26 of these 28 tests. The two remaining tests require a newer version of the \code{transformers} library and fail in the same way for the reference code, and the second level checks the same behavior.
-
-The numerical form of the formulas also needs care. The exponentials of the window branch overflow in float32 for scores above approximately 88, and the denominator of the gated branch becomes $0/0$ when all weights of a row underflow. The implementations therefore subtract the largest score of each row, including the sink logits, before the exponential, as every softmax implementation does, and they give the denominator of the gated branch a small lower bound. Both changes leave the values of the formulas unchanged. With these tests, a bug in the formulas can be excluded as the cause of any later gap. What the tests cannot show is whether training finds good values for the Lizard parameters.
+This chapter answers the first research question: does the method as written, implemented and checked as \cref{ch:method} describes, reach the reported accuracy? It reports the first model, tests the training setup as an explanation, and finally trains a known-working attention in the same code to separate the training environment from the Lizard layer.
 
 \section{The first reproduction}
 \label{sec:first-results}
 
-The first model follows the paper's description of the layer and the LoLCATs recipe for training. Its first training run stopped in stage 2 with a numerical overflow, before the stabilized formulas of \cref{sec:verification} were in place. I repeated stage 2 from the stage 1 checkpoint of this run with the stabilized formulas. In the following, the \emph{first model} is this stage 1 checkpoint combined with the repeated stage 2.
+The first model follows the paper's description of the layer and the LoLCATs recipe for training, in the LoLCATs-based implementation. Its stage 1 completed 1,178 steps with a best validation loss of 3.25. Stage 2 was repeated from this checkpoint after the numerical stabilization of \cref{sec:verification}, which changed the floating-point evaluation but not the architecture, and finished with a validation loss of 2.25. In the following, the \emph{first model} is this stage 1 checkpoint combined with the repeated stage 2.
 
-\Cref{tab:first-scores} and \cref{fig:first-scores} compare the first model with the teacher and the paper. The model is clearly below the reported values on all three tasks of this first evaluation: by approximately 6 standard errors on PIQA and 11 on ARC-Easy. On MMLU, it scores 23.3, which is the level of random guessing and even slightly below it. Most PIQA and ARC-Easy prompts are shorter than the window of 128 tokens (\cref{sec:missing-position}), so the damage is not limited to long texts or to MMLU.
+\Cref{tab:first-scores} and \cref{fig:first-scores} compare the first model with the teacher and the paper. The model is clearly below the reported values on all three tasks of this first evaluation: by approximately 6 standard errors on PIQA and 11 on ARC-Easy. On MMLU, it scores 23.3, which is the level of random guessing and even slightly below it. Most PIQA and ARC-Easy prompts are shorter than the window of 128 tokens (\cref{sec:missing-position}), so the damage is not limited to long texts.
 
 \begin{table}[ht]
 \centering
@@ -188,4 +121,4 @@ Probability of the four letters after \enquote{Answer:} & 1.8\% & 96.2\% & -- \\
 \label{tab:control}
 \end{table}
 
-This result is expected from the design of the control. On a prompt shorter than 128 tokens, every key lies inside the window of the control, and its window applies the teacher's own scores with RoPE. The control therefore computes the teacher's attention on such prompts almost exactly, and it only has to learn an approximation for the tokens farther back. The Lizard layer, in contrast, has to approximate the teacher's attention even on short prompts, with a window that has no RoPE and a gated branch that adds weight to the same keys. The training pipeline can therefore produce a good linearized model, and the gap of the first reproduction comes from the Lizard attention layer itself, not from the recipe, the precision, the data or the evaluation. The next chapter locates the error inside this layer.
+This result is expected from the design of the control. On a prompt shorter than 128 tokens, every key lies inside the window of the control, and its window applies the teacher's own scores with RoPE. The control therefore computes the teacher's attention on such prompts almost exactly, and it only has to learn an approximation for the tokens farther back. The Lizard layer, in contrast, has to approximate the teacher's attention even on short prompts, with a window that has no RoPE and a gated branch that adds weight to the same keys. The training pipeline can therefore produce a good linearized model, and the gap of the first reproduction comes from the Lizard attention layer itself, not from the recipe, the precision, the data or the evaluation. The control does not yet show that RoPE is the decisive difference, because LoLCATs and Lizard also differ in how they share feature maps, how they normalize, and which tokens enter the recurrent state. The next chapter narrows these possibilities by locating the error inside the layer.
